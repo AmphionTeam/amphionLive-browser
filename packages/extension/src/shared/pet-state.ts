@@ -1,4 +1,4 @@
-import {DISTRIBUTION} from '@littlea/kit';
+import {DISTRIBUTION, t} from '@littlea/kit';
 
 /** How the desktop pet is doing, for the pages that show or make room for it. */
 export type PetState =
@@ -27,9 +27,9 @@ export function onPetState(listener: (state: PetState) => void): void {
 
 export const PET_STATE_TEXT: Record<PetState, string> = {
   off: '',
-  starting: '正在打开…',
-  on: '已在桌面上，可以拖到任意位置',
-  missing: `这台电脑还没装桌面宠物：${DISTRIBUTION.petInstall}就有了（Mac）`,
-  elsewhere: '另一个浏览器或 Chrome 用户正在用桌面宠物，它关掉后这里自动接上',
-  gone: '桌面宠物退出了，关掉再打开试试',
+  starting: t('正在打开…'),
+  on: t('已在桌面上，可以拖到任意位置'),
+  missing: t('这台电脑还没装桌面宠物：{how}就有了（Mac）', {how: DISTRIBUTION.petInstall}),
+  elsewhere: t('另一个浏览器或 Chrome 用户正在用桌面宠物，它关掉后这里自动接上'),
+  gone: t('桌面宠物退出了，关掉再打开试试'),
 };

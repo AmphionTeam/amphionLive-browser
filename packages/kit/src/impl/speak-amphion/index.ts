@@ -11,12 +11,16 @@ import {PcmPlayer, base64ToBytes, ndjsonLines} from '../../audio/pcm.js';
 import type {ImplEnv, ImplFactory, Speaker} from '../../types.js';
 import {speakNumbers} from './numbers.js';
 import {DISTRIBUTION} from '../../distribution.js';
+import {t} from '../../i18n.js';
 
 /** '' in a build without the company's services: the address is then to be filled in. */
 export const AMPHION_TTS_DEFAULT_BASE = DISTRIBUTION.ttsBase;
 const SAMPLE_RATE = 24000;
 /** A sentence is short; the service's limit is 2000 characters, longer replies are cut by the session. */
 const MAX_INPUT = 500;
+
+/** A failure the service reported, passed on as it is (anything else: it could not be reached). */
+class SynthError extends Error {}
 
 interface TtsEvent {
   type: string;
@@ -58,7 +62,7 @@ export class AmphionSpeaker implements Speaker {
           max_new_tokens: 1024,
         }),
       });
-      if (!response.ok || !response.body) throw new Error(`语音合成失败（HTTP ${response.status}）`);
+      if (!response.ok || !response.body) throw new SynthError(t('语音合成失败（HTTP {status}）', {status: response.status}));
       let expected = 0;
       for await (const line of ndjsonLines(response.body)) {
         const event = line as TtsEvent;
@@ -67,14 +71,14 @@ export class AmphionSpeaker implements Speaker {
           if (event.sequence !== undefined && event.sequence !== expected) this.env.log(`tts: chunk ${event.sequence} after ${expected - 1}`);
           expected = (event.sequence ?? expected) + 1;
           this.player.enqueue(base64ToBytes(event.pcm));
-        } else if (event.type === 'error') throw new Error(`语音合成中断：${event.detail ?? '未知错误'}`);
+        } else if (event.type === 'error') throw new SynthError(t('语音合成中断：{detail}', {detail: event.detail ?? t('未知错误')}));
         else if (event.type === 'done') break;
       }
       await this.player.drained(controller.signal);
     } catch (error) {
       if (controller.signal.aborted) return;
-      if (error instanceof Error && error.message.startsWith('语音合成')) throw error;
-      throw new Error('语音合成服务连不上');
+      if (error instanceof SynthError) throw error;
+      throw new Error(t('语音合成服务连不上'));
     } finally {
       signal.removeEventListener('abort', abort);
       if (this.current === controller) this.current = undefined;
@@ -92,14 +96,14 @@ export const amphionSpeaker: ImplFactory<Speaker> = {
   meta: {
     id: 'amphion-tts',
     slot: 'speaker',
-    label: '安菲翁语音合成',
-    summary: '安菲翁自研 TTS（Emilia2），自然女声，边合成边播放。',
+    get label() { return t('安菲翁语音合成'); },
+    get summary() { return t('安菲翁自研 TTS（Emilia2），自然女声，边合成边播放。'); },
     dataFlow: config =>
-      `要朗读的文字会发送到安菲翁语音合成服务（${hostOf(config.baseUrl?.trim() || AMPHION_TTS_DEFAULT_BASE)}）生成声音；当前是测试环境，不需要账号。`,
+      t('要朗读的文字会发送到安菲翁语音合成服务（{host}）生成声音；当前是测试环境，不需要账号。', {host: hostOf(config.baseUrl?.trim() || AMPHION_TTS_DEFAULT_BASE)}),
     fields: [
-      {key: 'voice', label: '音色', kind: 'text', placeholder: 'preset_ts-050-cn-neutral-17000001', help: '内置音色 ID，留空用默认的自然女声'},
-      {key: 'language', label: '语言', kind: 'text', placeholder: 'Chinese', help: 'Chinese、English 或 Auto'},
-      {key: 'baseUrl', label: '服务地址', kind: 'url', placeholder: AMPHION_TTS_DEFAULT_BASE || 'https://…', ...(AMPHION_TTS_DEFAULT_BASE ? {} : {required: true})},
+      {key: 'voice', get label() { return t('音色'); }, kind: 'text', placeholder: 'preset_ts-050-cn-neutral-17000001', get help() { return t('内置音色 ID，留空用默认的自然女声'); }},
+      {key: 'language', get label() { return t('语言'); }, kind: 'text', placeholder: 'Chinese', get help() { return t('Chinese、English 或 Auto'); }},
+      {key: 'baseUrl', get label() { return t('服务地址'); }, kind: 'url', placeholder: AMPHION_TTS_DEFAULT_BASE || 'https://…', ...(AMPHION_TTS_DEFAULT_BASE ? {} : {required: true})},
     ],
   },
   supported: () => typeof globalThis.AudioContext !== 'undefined' && typeof globalThis.fetch !== 'undefined',

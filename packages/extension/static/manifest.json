@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "LittleA",
-  "short_name": "LittleA",
+  "name": "AmphionLive Browser",
+  "short_name": "AmphionLive",
   "version": "0.1.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuq59FUCiqc8BWECs4B10nMpXFNM7hW/MThzHK0DcgoR6YJnq5oHhfwXUBTfoqLC8wvans+DWCfEPjOScnHWvtm7Zsfgtsy9I9u+zb5Bxzvk3HNSVBkhqxyddIw4vX7DmIJZjkc5UXZ2YJS21tqME9V0q7pR88dmsaT6/1/75p0ftgPwGftjDOX1I/2ABiYSStVsKu/y6XDSuuriCzaehqop+J8/bHp7LmEBD7aGXK0LW0jtakFbRNeR61nHXAbXbCTUN1W1B5M4knVL9rAjICb1vqbK4Olmz2mQZ2V7k/OG8hxDmMf7sVL38Zy3CoYfsEdZfsnYinAMQcLd3EQy5RQIDAQAB",
-  "description": "和小安说话：它回答问题，也能读当前网页、填表、点按钮。识别、理解、播报、执行都可以自己选。",
+  "description": "__MSG_description__",
   "minimum_chrome_version": "120",
   "permissions": [
     "storage",
@@ -52,7 +52,7 @@
     "default_path": "sidepanel.html"
   },
   "action": {
-    "default_title": "LittleA",
+    "default_title": "AmphionLive Browser",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/16.png",
@@ -75,5 +75,6 @@
       },
       "description": "开始或结束和小安的对话"
     }
-  }
+  },
+  "default_locale": "en"
 }

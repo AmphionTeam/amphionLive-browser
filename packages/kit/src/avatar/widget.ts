@@ -9,6 +9,7 @@ import type {Activity, SessionView} from '../types.js';
 import {AVATAR_CSS, PHASE_LABEL, createAvatar, onAssistedClick, type AvatarKind, type AvatarRenderer} from './avatars.js';
 import type {AvatarPack} from './pack.js';
 import {DISTRIBUTION} from '../distribution.js';
+import {t, uiLang} from '../i18n.js';
 
 export interface WidgetHandlers {
   /** A click on the avatar: start, end, or wake from standby. */
@@ -44,10 +45,10 @@ export function activityTime(activity: Activity, now: number): string {
   const seconds = Math.floor((now - activity.since) / 1000);
   const idle = Math.floor((now - activity.updatedAt) / 1000);
   // Long still: often a system dialog on the computer (macOS asking whether DSH may open a folder) waits for a click.
-  if (idle * 1000 >= ASK_MS && activity.elsewhere) return `${idle} 秒没有新进展，可以在 ${DISTRIBUTION.dshApp} 里看看`;
-  if (idle * 1000 >= ASK_MS) return `${idle} 秒没动静，看看电脑上有没有要你点的弹窗`;
-  if (idle * 1000 >= STALLED_MS && idle >= 1) return `${idle} 秒没有新进展`;
-  return seconds >= 2 ? `${seconds} 秒` : '';
+  if (idle * 1000 >= ASK_MS && activity.elsewhere) return t('{idle} 秒没有新进展，可以在 {app} 里看看', {idle, app: t(DISTRIBUTION.dshApp)});
+  if (idle * 1000 >= ASK_MS) return t('{idle} 秒没动静，看看电脑上有没有要你点的弹窗', {idle});
+  if (idle * 1000 >= STALLED_MS && idle >= 1) return t('{idle} 秒没有新进展', {idle});
+  return seconds >= 2 ? t('{seconds} 秒', {seconds}) : '';
 }
 
 const CSS = `
@@ -174,8 +175,8 @@ export class FloatingWidget implements Highlighter {
       button.addEventListener('click', act);
       return button;
     };
-    this.stopButton = pillButton('停止', () => handlers.onStop?.());
-    this.endButton = pillButton('结束对话', () => (handlers.onEnd ?? handlers.onToggle)());
+    this.stopButton = pillButton(t('停止'), () => handlers.onStop?.());
+    this.endButton = pillButton(t('结束对话'), () => (handlers.onEnd ?? handlers.onToggle)());
     this.pill.append(el(doc, 'span', 'dot'), this.pillText, this.pillTime, this.stopButton, this.endButton);
     this.anchor = el(doc, 'div', 'anchor');
     this.menu = el(doc, 'div', 'menu');
@@ -192,11 +193,11 @@ export class FloatingWidget implements Highlighter {
       this.menu.append(button);
       return button;
     };
-    if (handlers.onOpenPanel) item('打开侧边栏', () => handlers.onOpenPanel?.());
-    this.endItem = item('结束对话', () => (handlers.onEnd ?? handlers.onToggle)());
-    if (handlers.onHideHere) item('在本站隐藏', () => handlers.onHideHere?.());
-    if (handlers.onHideAvatar) item('隐藏宠物（所有网站）', () => handlers.onHideAvatar?.());
-    if (handlers.onSettings) item('设置', () => handlers.onSettings?.());
+    if (handlers.onOpenPanel) item(t('打开侧边栏'), () => handlers.onOpenPanel?.());
+    this.endItem = item(t('结束对话'), () => (handlers.onEnd ?? handlers.onToggle)());
+    if (handlers.onHideHere) item(t('在本站隐藏'), () => handlers.onHideHere?.());
+    if (handlers.onHideAvatar) item(t('隐藏宠物（所有网站）'), () => handlers.onHideAvatar?.());
+    if (handlers.onSettings) item(t('设置'), () => handlers.onSettings?.());
     this.avatar = createAvatar(options.avatar, doc);
     this.anchor.append(this.menu, this.avatar.element);
     row.append(this.pill, this.anchor);
@@ -264,7 +265,7 @@ export class FloatingWidget implements Highlighter {
     this.avatar.update({phase: view.phase, ...(badge ? {badge} : {})});
     const active = view.phase !== 'off';
     this.avatar.element.setAttribute('aria-label',
-      view.phase === 'standby' ? '小安：待机中，点击唤醒' : active ? `小安：${PHASE_LABEL[view.phase]}，点击结束对话` : '小安：点击开始对话');
+      view.phase === 'standby' ? t('小安：待机中，点击唤醒') : active ? t('小安：{phase}，点击结束对话', {phase: PHASE_LABEL[view.phase]}) : t('小安：点击开始对话'));
     this.endItem.hidden = !active;
 
     let label = PHASE_LABEL[view.phase];
@@ -273,14 +274,14 @@ export class FloatingWidget implements Highlighter {
       label = shortIssue(issue.message);
       tone = 'bad';
     }
-    if (view.muted && view.phase === 'listening') label = '已静音';
+    if (view.muted && view.phase === 'listening') label = t('已静音');
     const activity = view.activity;
     const last = view.transcript.at(-1);
     // Speaking says so itself; a note (「已补充给…」) is shown for a moment, then what is going on again.
     const noted = last?.role === 'note' && active && Date.now() - last.at < NOTICE_MS ? last : undefined;
     const busy = activity && view.phase !== 'speaking' && badge !== 'error' ? activity : undefined;
     if (view.partial && view.phase !== 'error') {
-      label = '正在听你说';
+      label = t('正在听你说');
       tone = 'live';
     } else if (noted && badge !== 'error') {
       label = noted.text;
@@ -315,7 +316,7 @@ export class FloatingWidget implements Highlighter {
     const text = view.partial || (view.phase !== 'speaking' && !streaming ? view.activity?.heard : '') || '';
     if (!text) return false;
     clearTimeout(this.lingerTimer);
-    this.who.textContent = view.partial ? '你 · 正在说' : '你说';
+    this.who.textContent = view.partial ? t('你 · 正在说') : t('你说');
     this.bubble.hidden = false;
     this.bubble.dataset.live = String(Boolean(view.partial));
     this.bubbleText.textContent = text.length > HEARD_CHARS ? `${view.partial ? '…' : ''}${view.partial ? text.slice(-HEARD_CHARS) : `${text.slice(0, HEARD_CHARS)}…`}` : text;
@@ -324,7 +325,7 @@ export class FloatingWidget implements Highlighter {
 
   private renderCaption(view: SessionView): void {
     if (this.renderHeard(view)) return;
-    this.who.textContent = '小安';
+    this.who.textContent = t('小安');
     const reply = [...view.transcript].reverse().find(entry => entry.role === 'assistant');
     const now = Date.now();
     // While a confirmation card is up it asks the same question; the bubble would only crowd it.
@@ -389,7 +390,7 @@ export class FloatingWidget implements Highlighter {
     btns.append(no, yes);
     const hint = el(this.doc, 'div', 'hint');
     hint.dataset.deadline = String(confirm.deadline);
-    hint.dataset.words = `也可以直接说「${confirm.approveLabel}」或「${confirm.denyLabel}」`;
+    hint.dataset.words = t('也可以直接说「{approve}」或「{deny}」', {approve: confirm.approveLabel, deny: confirm.denyLabel});
     this.card.append(btns, hint);
     this.card.hidden = false;
     this.positionCard();
@@ -401,7 +402,7 @@ export class FloatingWidget implements Highlighter {
     const hint = this.card.querySelector<HTMLElement>('.hint');
     if (!hint) return;
     const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-    hint.textContent = `${hint.dataset.words ?? ''} · ${seconds} 秒后自动取消`;
+    hint.textContent = t('{words} · {seconds} 秒后自动取消', {words: hint.dataset.words ?? '', seconds});
   }
 
   /** Above the element being confirmed when there is one, else above the avatar. */
@@ -593,5 +594,6 @@ function el(doc: Document, tag: string, className?: string): HTMLElement {
 }
 
 function shortIssue(message: string): string {
-  return message.length > 16 ? `${message.slice(0, 15)}…` : message;
+  const max = uiLang() === 'en' ? 32 : 16; // English takes about twice the letters
+  return message.length > max ? `${message.slice(0, max - 1)}…` : message;
 }

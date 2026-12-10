@@ -1,9 +1,11 @@
 /** The conversation as the device protocol's brain: what the desktop pet is told, and what it asks for. */
 import {Brain} from '@littlea/device/brain';
-import {activityTime, type SessionView} from '@littlea/kit';
+import {activityTime, t, type SessionView} from '@littlea/kit';
 import type {Command} from './shared/messages.js';
 
 const START_MS = 30_000;
+/** Still this long, the activity's time is a hint to look for a dialog on the computer (activityTime's ASK_MS). */
+const DIALOG_MS = 30_000;
 
 /** What the pet shows next to 小安 beyond the state: what is being done, and what is wrong. */
 export interface PetStatus {
@@ -20,7 +22,8 @@ export function statusOf(view: SessionView, now = Date.now()): PetStatus {
   const issue = view.issue && (view.phase === 'error' || view.issue.slot !== 'understander') ? view.issue.message : '';
   const time = view.activity ? activityTime(view.activity, now) : '';
   // A long wait for a dialog on the computer: say that alone (the pet's bubble is short).
-  const label = view.partial ? '正在听你说' : view.activity && view.phase !== 'speaking' ? (time.includes('弹窗') ? time : [view.activity.text, time].filter(Boolean).join(' · ')) : '';
+  const dialog = view.activity !== undefined && !view.activity.elsewhere && now - view.activity.updatedAt >= DIALOG_MS;
+  const label = view.partial ? t('正在听你说') : view.activity && view.phase !== 'speaking' ? (dialog ? time : [view.activity.text, time].filter(Boolean).join(' · ')) : '';
   return {label, issue, muted: on && view.muted, busy: on && view.activity !== undefined, openable: on && view.task?.openable === true};
 }
 
@@ -64,7 +67,7 @@ export class PetBrain extends Brain {
         this.awake = false;
         this.emit('end', {state: view.phase});
       }
-      if (view.phase === 'error') this.waiting?.reject(new Error(view.issue?.message ?? '没能开始'));
+      if (view.phase === 'error') this.waiting?.reject(new Error(view.issue?.message ?? t('没能开始')));
     }
     const caption = captionOf(view);
     const mark = JSON.stringify(caption ?? '');
@@ -91,7 +94,7 @@ export class PetBrain extends Brain {
   override async start(): Promise<void> {
     if (this.awake) return;
     const begun = new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('没有及时开始')), START_MS);
+      const timer = setTimeout(() => reject(new Error(t('没有及时开始'))), START_MS);
       const end = <T>(act: (value: T) => void) => (value: T) => {
         clearTimeout(timer);
         this.waiting = undefined;

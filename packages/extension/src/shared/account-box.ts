@@ -1,4 +1,5 @@
 /** account login as the pages show it: logged out, waiting for the user in the other tab, logged in. */
+import {t} from '@littlea/kit';
 import {ACCOUNT_HOST, ssoLogin, ssoOffered, startLogin, type LoginStep} from './account.js';
 import {saveAccount} from './account-store.js';
 import {h} from './dom.js';
@@ -18,35 +19,35 @@ export class AccountBox {
   element(name: string, lead: string, expired = false): HTMLElement {
     if (name && expired && !this.sso && !this.step) {
       return h('div', {class: 'box account', id: 'account-box'},
-        h('div', {class: 'row'}, h('span', {class: 'dot bad'}), h('b', {}, `账号登录过期了：${name}`)),
-        h('p', {class: 'small'}, '重新登录一次就好，不用再授权。'),
-        h('div', {class: 'row'}, h('button', {class: 'btn btn-primary', id: 'login', disabled: this.busy, onclick: () => void this.login()}, this.busy ? '正在打开…' : '重新登录')),
+        h('div', {class: 'row'}, h('span', {class: 'dot bad'}), h('b', {}, t('账号登录过期了：{name}', {name}))),
+        h('p', {class: 'small'}, t('重新登录一次就好，不用再授权。')),
+        h('div', {class: 'row'}, h('button', {class: 'btn btn-primary', id: 'login', disabled: this.busy, onclick: () => void this.login()}, this.busy ? t('正在打开…') : t('重新登录'))),
         this.error ? h('div', {class: 'error-text', role: 'alert'}, this.error) : null);
     }
     if (name) {
       return h('div', {class: 'box account', id: 'account-box'},
-        h('div', {class: 'row'}, h('span', {class: 'dot ok'}), h('b', {}, `已登录：${name}`)),
-        h('p', {class: 'small'}, '全双工和办事都用你自己的账号，不用连接码。'),
-        h('div', {class: 'row'}, h('button', {class: 'btn btn-quiet', disabled: this.busy, onclick: () => void this.logout()}, this.busy ? '正在退出…' : '退出登录')));
+        h('div', {class: 'row'}, h('span', {class: 'dot ok'}), h('b', {}, t('已登录：{name}', {name}))),
+        h('p', {class: 'small'}, t('全双工和办事都用你自己的账号，不用连接码。')),
+        h('div', {class: 'row'}, h('button', {class: 'btn btn-quiet', disabled: this.busy, onclick: () => void this.logout()}, this.busy ? t('正在退出…') : t('退出登录'))));
     }
     if (this.sso) {
       return h('div', {class: 'box account', id: 'account-box'},
-        h('b', {}, '在弹出的窗口里用账号登录'),
-        h('p', {class: 'small', role: 'status'}, '登录完成后会自动回到这里。不想登录了，关掉那个窗口即可。'));
+        h('b', {}, t('在弹出的窗口里用账号登录')),
+        h('p', {class: 'small', role: 'status'}, t('登录完成后会自动回到这里。不想登录了，关掉那个窗口即可。')));
     }
     if (this.step) {
       return h('div', {class: 'box account', id: 'account-box'},
-        h('b', {}, '在刚打开的页面里登录，再点「授权」'),
-        h('p', {class: 'small'}, '页面上的代码应该是 ', h('b', {class: 'usercode'}, this.step.userCode), '，一样再授权。完成后会自动回到这里。'),
+        h('b', {}, t('在刚打开的页面里登录，再点「授权」')),
+        h('p', {class: 'small'}, t('页面上的代码应该是 '), h('b', {class: 'usercode'}, this.step.userCode), t('，一样再授权。完成后会自动回到这里。')),
         h('div', {class: 'row'},
-          h('button', {class: 'btn btn-quiet', onclick: () => void this.open()}, '重新打开页面'),
-          h('button', {class: 'btn btn-quiet', onclick: () => this.cancel()}, '取消')),
-        h('p', {class: 'small', role: 'status'}, '正在等你授权…'));
+          h('button', {class: 'btn btn-quiet', onclick: () => void this.open()}, t('重新打开页面')),
+          h('button', {class: 'btn btn-quiet', onclick: () => this.cancel()}, t('取消'))),
+        h('p', {class: 'small', role: 'status'}, t('正在等你授权…')));
     }
     return h('div', {class: 'box account', id: 'account-box'},
-      h('b', {}, '有 AmphionLive 账号（企业登录或邀请码注册）：账号登录'),
+      h('b', {}, t('有 AmphionLive 账号（企业登录或邀请码注册）：账号登录')),
       h('p', {class: 'small'}, lead),
-      h('div', {class: 'row'}, h('button', {class: 'btn btn-primary', id: 'login', disabled: this.busy, onclick: () => void this.login()}, this.busy ? '正在打开…' : '账号登录')),
+      h('div', {class: 'row'}, h('button', {class: 'btn btn-primary', id: 'login', disabled: this.busy, onclick: () => void this.login()}, this.busy ? t('正在打开…') : t('账号登录'))),
       this.error ? h('div', {class: 'error-text', role: 'alert'}, this.error) : null);
   }
 

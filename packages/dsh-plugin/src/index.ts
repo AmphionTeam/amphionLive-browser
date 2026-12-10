@@ -41,7 +41,7 @@ export function apply(ctx: DshContext): void {
     const commands = ctx.get('commands') as CommandRuntime;
     const unregister = commands.register({
       name: COMMAND,
-      description: '让 LittleA浏览器插件把任务交给这个会话（on | pair | off | status | settings | forget）',
+      description: '让 AmphionLive Browser浏览器插件把任务交给这个会话（on | pair | off | status | settings | forget）',
       input: {hint: 'on | pair | off | status | settings | forget'},
       handler: async invocation => {
         const action = invocation.rawInput.trim().toLowerCase();

@@ -37,6 +37,7 @@ import type {
 } from '../../types.js';
 import {dshPass} from '../../dsh-pass.js';
 import {DISTRIBUTION} from '../../distribution.js';
+import {t} from '../../i18n.js';
 
 export const TOKEN_KEY = 'exec-local-dsh.token';
 /** Set when DSH let this extension in without a token: its installer trusted it. */
@@ -115,19 +116,19 @@ export async function pairLocalDsh(
   env: Pick<ImplEnv, 'WebSocket' | 'storage'>,
   port = LOCAL_LINK_PORT
 ): Promise<string> {
-  if (!LINK_PAIR_CODE.test(code)) throw new Error('配对码是 6 位数字');
+  if (!LINK_PAIR_CODE.test(code)) throw new Error(t('配对码是 6 位数字'));
   return new Promise<string>((resolve, reject) => {
     let socket: WebSocket;
     try {
       socket = new env.WebSocket(linkUrl(port, `pair=${code}`), [AGENT_PROTOCOL]);
     } catch {
-      reject(new Error(`连不上这台电脑的 ${DISTRIBUTION.dshApp}`));
+      reject(new Error(t('连不上这台电脑的 {app}', {app: DISTRIBUTION.dshApp})));
       return;
     }
     let paired = false;
     const timer = setTimeout(() => {
       socket.close();
-      reject(new Error(`这台电脑的 ${DISTRIBUTION.dshApp} 没有响应`));
+      reject(new Error(t('这台电脑的 {app} 没有响应', {app: DISTRIBUTION.dshApp})));
     }, READY_TIMEOUT_MS);
     socket.addEventListener('message', async event => {
       const pairedFrame = parseLinkPaired(event.data);
@@ -149,8 +150,8 @@ export async function pairLocalDsh(
       reject(
         new Error(
           event.code === LINK_CLOSE_UNAUTHORIZED
-            ? `配对码不对或已过期，请在 ${DISTRIBUTION.dshApp} 里重新显示配对码`
-            : `连不上这台电脑的 ${DISTRIBUTION.dshApp}：请确认 ${DISTRIBUTION.dshApp} 已打开，并且${DISTRIBUTION.dshAdd}`
+            ? t('配对码不对或已过期，请在 {app} 里重新显示配对码', {app: DISTRIBUTION.dshApp})
+            : t('连不上这台电脑的 {app}：请确认 {app} 已打开，并且{add}', {app: DISTRIBUTION.dshApp, add: t(DISTRIBUTION.dshAdd)})
         )
       );
     });
@@ -179,8 +180,9 @@ class LocalDshExecutor implements Executor {
     return () => this.listeners.delete(listener);
   }
 
-  private get relayName(): string {
-    return this.target.kind === 'relay' && (this.target.accessCode || this.target.pass) ? '云端' : '网站服务';
+  /** Through AmphionLive's cloud (a code or a pass), or a site's own service: whole sentences, so each reads right in English. */
+  private get cloud(): boolean {
+    return this.target.kind === 'relay' && Boolean(this.target.accessCode || this.target.pass);
   }
 
   private emit(event: ExecutorEvent): void {
@@ -222,7 +224,7 @@ class LocalDshExecutor implements Executor {
     const code = this.target.kind === 'relay' ? (this.target.pass ? dshPass.get() : this.target.accessCode) : undefined;
     if (this.target.kind === 'relay' && this.target.pass && !code) {
       // The pass comes with the call: it connects then (connect() listens for it).
-      this.state({state: 'offline', reason: '开始通话后连上云端'});
+      this.state({state: 'offline', reason: t('开始通话后连上云端')});
       return;
     }
     if (this.target.kind === 'relay' && code) {
@@ -236,7 +238,7 @@ class LocalDshExecutor implements Executor {
     try {
       socket = new this.env.WebSocket(url, [AGENT_PROTOCOL]);
     } catch {
-      this.retry(this.target.kind === 'local' ? `连不上这台电脑的 ${DISTRIBUTION.dshApp}` : `连不上${this.relayName}`);
+      this.retry(this.target.kind === 'local' ? t('连不上这台电脑的 {app}', {app: DISTRIBUTION.dshApp}) : this.cloud ? t('连不上云端') : t('连不上网站服务'));
       return;
     }
     this.socket = socket;
@@ -258,10 +260,10 @@ class LocalDshExecutor implements Executor {
       if (this.target.kind === 'relay') {
         this.retry(
           event.code === RELAY_CLOSE_BUSY
-            ? this.target.accessCode ? '云端正忙，稍后会自动重试' : '小安正在帮别的访客办事，稍后再试'
+            ? this.target.accessCode ? t('云端正忙，稍后会自动重试') : t('小安正在帮别的访客办事，稍后再试')
             : event.code === LINK_CLOSE_UNAUTHORIZED || event.code === RELAY_CLOSE_UNAVAILABLE
-              ? `${this.relayName}暂时不可用`
-              : `和${this.relayName}断开了`
+              ? this.cloud ? t('云端暂时不可用') : t('网站服务暂时不可用')
+              : this.cloud ? t('和云端断开了') : t('和网站服务断开了')
         );
         return;
       }
@@ -271,7 +273,7 @@ class LocalDshExecutor implements Executor {
         this.state({state: 'pairing'});
         return;
       }
-      this.retry(`${DISTRIBUTION.dshApp} 没有打开（打开后会自动连上）`);
+      this.retry(t('{app} 没有打开（打开后会自动连上）', {app: DISTRIBUTION.dshApp}));
     });
   }
 
@@ -279,12 +281,12 @@ class LocalDshExecutor implements Executor {
     try {
       const response = await this.env.fetch(url.replace(/^ws/, 'http').replace(/\/dsh$/, '/ticket'), {method: 'POST', headers: {Authorization: `Bearer ${accessCode}`}});
       if (response.status === 401 || response.status === 403)
-        return {reason: this.target.kind === 'relay' && this.target.pass ? '云端没认出这次通话，重新开始通话再试' : refusedText(accessCode)};
-      if (response.status === 429) return {reason: '请求太频繁，稍后再试'};
+        return {reason: this.target.kind === 'relay' && this.target.pass ? t('云端没认出这次通话，重新开始通话再试') : refusedText(accessCode)};
+      if (response.status === 429) return {reason: t('请求太频繁，稍后再试')};
       const body = (await response.json().catch(() => ({}))) as {ticket?: string};
-      return response.ok && body.ticket ? {ticket: body.ticket} : {reason: '云端暂时不可用'};
+      return response.ok && body.ticket ? {ticket: body.ticket} : {reason: t('云端暂时不可用')};
     } catch {
-      return {reason: '连不上云端'};
+      return {reason: t('连不上云端')};
     }
   }
 
@@ -316,7 +318,7 @@ class LocalDshExecutor implements Executor {
         this.sendCapabilities();
         this.state({
           state: 'online',
-          name: this.target.kind === 'relay' ? this.relayName : frame.workspace ? `${DISTRIBUTION.dshApp} · ${frame.workspace}` : `${DISTRIBUTION.dshApp}`,
+          name: this.target.kind === 'relay' ? (this.cloud ? t('云端') : t('网站服务')) : frame.workspace ? `${DISTRIBUTION.dshApp} · ${frame.workspace}` : `${DISTRIBUTION.dshApp}`,
         });
         return;
       case 'input.text':
@@ -426,10 +428,17 @@ export const localDshExecutor: ImplFactory<Executor> = {
   meta: {
     id: 'local-dsh',
     slot: 'executor',
-    label: `这台电脑的 ${DISTRIBUTION.dshApp}`,
-    summary: `交给这台电脑上的 ${DISTRIBUTION.dshApp} 执行，${DISTRIBUTION.dshAdd}即可。`,
-    dataFlow: () => `页面内容只发送给这台电脑的 ${DISTRIBUTION.dshApp}，由它调用你在 ${DISTRIBUTION.dshApp} 里用的模型。`,
-    fields: [{key: 'port', label: '本机端口', kind: 'text', placeholder: String(LOCAL_LINK_PORT), help: '一般不用改'}],
+    // Getters: the words are those of the language shown when they are read.
+    get label() {
+      return t('这台电脑的 {app}', {app: DISTRIBUTION.dshApp});
+    },
+    get summary() {
+      return t('交给这台电脑上的 {app} 执行，{add}即可。', {app: DISTRIBUTION.dshApp, add: t(DISTRIBUTION.dshAdd)});
+    },
+    dataFlow: () => t('页面内容只发送给这台电脑的 {app}，由它调用你在 {app} 里用的模型。', {app: DISTRIBUTION.dshApp}),
+    get fields() {
+      return [{key: 'port', label: t('本机端口'), kind: 'text' as const, placeholder: String(LOCAL_LINK_PORT), help: t('一般不用改')}];
+    },
   },
   create: (config, env) => new LocalDshExecutor({kind: 'local', port: portOf(config), ...(config.standing === '1' ? {standing: true} : {})}, env),
 };
@@ -437,12 +446,12 @@ export const localDshExecutor: ImplFactory<Executor> = {
 /** The ws(s) URL of a site relay: absolute, or a path on this page's origin. */
 function relayUrl(value: string | undefined): string {
   const raw = value?.trim();
-  if (!raw) throw new Error('网站服务需要中转地址');
+  if (!raw) throw new Error(t('网站服务需要中转地址'));
   const base = typeof location === 'undefined' ? undefined : location.href;
   const url = new URL(raw, base);
   if (url.protocol === 'http:') url.protocol = 'ws:';
   if (url.protocol === 'https:') url.protocol = 'wss:';
-  if (url.protocol !== 'ws:' && url.protocol !== 'wss:') throw new Error('网站服务的中转地址要以 ws(s):// 或 / 开头');
+  if (url.protocol !== 'ws:' && url.protocol !== 'wss:') throw new Error(t('网站服务的中转地址要以 ws(s):// 或 / 开头'));
   return url.href;
 }
 
@@ -450,10 +459,16 @@ export const siteDshExecutor: ImplFactory<Executor> = {
   meta: {
     id: 'site-dsh',
     slot: 'executor',
-    label: '云端',
-    summary: '交给服务器上的执行端，经网站自己的代理中转，不需要配对。',
-    dataFlow: () => '页面内容经网站的代理发送给服务器上的执行端，由它调用网站配置的模型。',
-    fields: [{key: 'url', label: '中转地址', kind: 'text', required: true, placeholder: 'https://…/xiaoan/dsh'}, {key: 'accessCode', label: '访问码', kind: 'secret'}],
+    get label() {
+      return t('云端');
+    },
+    get summary() {
+      return t('交给服务器上的执行端，经网站自己的代理中转，不需要配对。');
+    },
+    dataFlow: () => t('页面内容经网站的代理发送给服务器上的执行端，由它调用网站配置的模型。'),
+    get fields() {
+      return [{key: 'url', label: t('中转地址'), kind: 'text' as const, required: true, placeholder: 'https://…/xiaoan/dsh'}, {key: 'accessCode', label: t('访问码'), kind: 'secret' as const}];
+    },
   },
   create: (config, env) =>
     new LocalDshExecutor({kind: 'relay', url: relayUrl(config.url), ...(config.pass === '1' ? {pass: true} : config.accessCode ? {accessCode: config.accessCode} : {})}, env),

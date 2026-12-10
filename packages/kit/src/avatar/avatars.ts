@@ -11,6 +11,7 @@
  * Each phase has its own face; motion is gentle and stops entirely under prefers-reduced-motion.
  */
 import type {Phase} from '../types.js';
+import {t} from '../i18n.js';
 import {packImage, type AvatarPack} from './pack.js';
 import {WHALE_ACTIONS, WHALE_CSS, WHALE_SVG} from './whale.js';
 
@@ -20,11 +21,12 @@ export type AvatarKind = 'orb' | 'pet' | 'night' | 'robot' | 'whale';
 
 /** The avatars that come with 小安, in the order they are offered. */
 export const BUILTIN_AVATARS: readonly {kind: AvatarKind; name: string; about: string}[] = ([
-  {kind: 'pet', name: '小安', about: '安菲翁的小伙伴，头顶的小竖琴会随你的声音亮起'},
-  {kind: 'night', name: '夜空小安', about: '小安的深蓝配色，适合深色网页'},
-  {kind: 'robot', name: '方方', about: '屏幕脸小机器人，表情写在屏幕上'},
-  {kind: 'whale', name: '鲸鱼娘', about: '女仆鲸鱼娘；右键可以让她睡觉、吃饭、钓鱼'},
-  {kind: 'orb', name: '悬浮球', about: '更小、更安静的圆形按钮'},
+  // Getters: the words are looked up when shown, in the language shown then (i18n.ts).
+  {kind: 'pet', get name() { return t('小安'); }, get about() { return t('安菲翁的小伙伴，头顶的小竖琴会随你的声音亮起'); }},
+  {kind: 'night', get name() { return t('夜空小安'); }, get about() { return t('小安的深蓝配色，适合深色网页'); }},
+  {kind: 'robot', get name() { return t('方方'); }, get about() { return t('屏幕脸小机器人，表情写在屏幕上'); }},
+  {kind: 'whale', get name() { return t('鲸鱼娘'); }, get about() { return t('女仆鲸鱼娘；右键可以让她睡觉、吃饭、钓鱼'); }},
+  {kind: 'orb', get name() { return t('悬浮球'); }, get about() { return t('更小、更安静的圆形按钮'); }},
 ] as {kind: AvatarKind; name: string; about: string}[]).filter(a => a.kind !== 'whale' || WHALE_SVG !== '');
 export const isBuiltinAvatar = (value: string): value is AvatarKind => BUILTIN_AVATARS.some(a => a.kind === value);
 
@@ -583,12 +585,12 @@ export function createAvatar(kind: AvatarKind | AvatarPack, doc: Document = docu
 /** What the status pill says for each phase; empty means no pill. */
 export const PHASE_LABEL: Record<Phase, string> = {
   off: '',
-  starting: '正在连接',
-  listening: '正在听',
-  standby: '待机 · 叫「小安小安」',
-  thinking: '正在想',
-  working: '正在办',
-  speaking: '正在说',
-  confirm: '等你确认',
-  error: '出错了',
+  get starting() { return t('正在连接'); },
+  get listening() { return t('正在听'); },
+  get standby() { return t('待机 · 叫「小安小安」'); },
+  get thinking() { return t('正在想'); },
+  get working() { return t('正在办'); },
+  get speaking() { return t('正在说'); },
+  get confirm() { return t('等你确认'); },
+  get error() { return t('出错了'); },
 };

@@ -2,6 +2,7 @@
  * The login as it is kept, and its renewal. For the service worker; the pages only save a new login.
  * Kept in the extension's IndexedDB: chrome.storage can be read from the content scripts in web pages.
  */
+import {t} from '@littlea/kit';
 import {ACCOUNT_HOST, handoffExchange, handoffOffered, ssoLogin, ssoOffered, type Grant} from './account.js';
 import {loadSettings, saveSettings} from './settings.js';
 
@@ -67,7 +68,7 @@ export async function loginAgain(): Promise<string> {
   // Signed in to Amphion Work on this computer with the company login: that is the login, no window.
   const handed = await handoffLogin({manual: true});
   if (handed) return handed;
-  if (!(await ssoOffered())) throw new Error('请在小安设置里用账号登录');
+  if (!(await ssoOffered())) throw new Error(t('请在小安设置里用账号登录'));
   loggingIn = true;
   try {
     return await saveAccount(await ssoLogin());

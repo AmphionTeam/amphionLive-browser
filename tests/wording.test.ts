@@ -14,7 +14,7 @@ const LITERAL = /'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
 // Said to the model, not to the person (executor.ts asks the model not to use DSH's own dialogs).
 const FOR_THE_MODEL = ['packages/dsh-plugin/src/executor.ts'];
 // What the DSH app is called is the distribution's to say (the open-source build calls it DSH).
-const NAMED_BY_DISTRIBUTION = ['packages/kit/src/distribution.ts', 'packages/kit/src/distribution.open.ts'];
+const NAMED_BY_DISTRIBUTION = ['packages/kit/src/distribution.ts', 'packages/kit/src/distribution.open.ts', 'packages/kit/src/i18n/en-kit.ts'];
 
 // A build whose people run DSH itself (open source) calls it by that name.
 describe.skipIf(DISTRIBUTION.dshApp === 'DSH')('wording', () => {

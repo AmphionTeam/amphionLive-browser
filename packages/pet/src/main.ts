@@ -1,11 +1,13 @@
 /** In the pet's window: the bridge to the program around it (native/main.swift). */
 import type {DeviceTransport} from '@littlea/device/host';
-import {useWhalePack, type AvatarPack} from '@littlea/kit';
+import {htmlLang, t, useWhalePack, type AvatarPack} from '@littlea/kit';
 import whale from '../../kit/assets/whale.json';
 import {DesktopPet, type PetWindow} from './pet.js';
 
 // 鲸鱼娘's pictures come inside pet.html: the window fetches nothing.
 useWhalePack(whale as AvatarPack | null);
+document.documentElement.lang = htmlLang();
+document.title = t('小安');
 
 interface NativeWindow extends Window {
   webkit?: {messageHandlers: {pet: {postMessage(message: unknown): void}}};

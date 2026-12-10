@@ -1,10 +1,10 @@
 /** The open-source build's trial.ts: no trial page; a connection link is pasted as it is, and an invite of
  * AmphionLive's hosted service (its admin page makes "https://live.amphiondev.com/#invite=…") opens an account. */
-import {DISTRIBUTION, parseService} from '@littlea/kit';
+import {DISTRIBUTION, parseService, t} from '@littlea/kit';
 
 export const TRIAL_PAGE = '';
-export const LINK_NAME = '连接链接或邀请链接';
-export const LINK_NAMES = '连接链接或邀请链接';
+export const LINK_NAME = t('连接链接或邀请链接');
+export const LINK_NAMES = t('连接链接或邀请链接');
 
 export const isTrialPage = (_href: string | undefined): boolean => false;
 export const trialService = (_text: string | undefined): string | undefined => undefined;

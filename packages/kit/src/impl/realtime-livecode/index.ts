@@ -37,12 +37,13 @@
  */
 import {refusedText} from '../../presets.js';
 import {DISTRIBUTION} from '../../distribution.js';
+import {t} from '../../i18n.js';
 import {asksUser, bare, covers, isCutShort, isDenial, isFollowUp, isPageRequest, isUnclear, mentions, WAKE_WORDS} from './page-request.js';
 import {PcmPlayer, openMicrophone, MicrophoneError, type Microphone} from '../../audio/pcm.js';
 import type {DelegateKind, ToolEvent} from '@littlea/protocol';
 import {dshPass} from '../../dsh-pass.js';
 import {MODEL_PAGE_NOTES, MODEL_PAGE_NOTES_ALONE, MODEL_PAGE_TOOLS, MODEL_TOOL_NAMES} from '../../page/model-tools.js';
-import type {Decision, FieldSpec, ImplConfig, ImplEnv, ImplFactory, IssueCode, Recognizer, RecognizerEvent, Speaker, Turn, Understander, Unsubscribe} from '../../types.js';
+import type {Decision, FieldSpec, ImplConfig, ImplEnv, ImplFactory, ImplMeta, IssueCode, Recognizer, RecognizerEvent, Speaker, Turn, Understander, Unsubscribe} from '../../types.js';
 
 /** '' in a build without the company's services: a connection link (its gateway) is then needed. */
 export const LIVECODE_DEFAULT_GATEWAY = DISTRIBUTION.gateway;
@@ -201,21 +202,21 @@ export class RealtimeLink {
     try {
       response = await this.env.fetch(ticketUrl, {method: 'POST', headers: {Authorization: `Bearer ${accessCode}`}});
     } catch {
-      throw new Fatal('network', '云端服务连不上');
+      throw new Fatal('network', t('云端服务连不上'));
     }
     if (response.status === 401 || response.status === 403) throw new Fatal('auth', refusedText(accessCode));
-    if (response.status === 429) throw new Fatal('unavailable', '请求太频繁，请稍后再试');
+    if (response.status === 429) throw new Fatal('unavailable', t('请求太频繁，请稍后再试'));
     if (!response.ok) {
       // Not set up on that service: no use trying again; whoever runs it has to.
       const said = String(((await response.json().catch(() => ({}))) as {error?: unknown}).error ?? '');
-      if (/not configured/.test(said)) throw new Fatal('other', '这个服务还没有接上全双工语音，请联系给你连接链接的管理员');
-      if (/seat/.test(said)) throw new Fatal('unavailable', '这个服务的全双工通话已满，请稍后再试');
-      throw new Fatal('unavailable', '云端服务的全双工语音暂时不可用');
+      if (/not configured/.test(said)) throw new Fatal('other', t('这个服务还没有接上全双工语音，请联系给你连接链接的管理员'));
+      if (/seat/.test(said)) throw new Fatal('unavailable', t('这个服务的全双工通话已满，请稍后再试'));
+      throw new Fatal('unavailable', t('云端服务的全双工语音暂时不可用'));
     }
     const body = (await response.json().catch(() => ({}))) as {ticket?: string; gateway?: string};
     // The gateway, or (a path) the service itself passing the call on (proxy.mjs XIAOAN_VOICE_RELAY).
     const gateway = body.gateway?.startsWith('/') ? new URL(body.gateway, ticketUrl).href : body.gateway;
-    if (!body.ticket || !/^https?:\/\//.test(gateway ?? '')) throw new Fatal('other', '云端服务没有返回语音凭证');
+    if (!body.ticket || !/^https?:\/\//.test(gateway ?? '')) throw new Fatal('other', t('云端服务没有返回语音凭证'));
     return `${gateway!.replace(/\/+$/, '').replace(/^http/, 'ws')}/v1/realtime?ticket=${encodeURIComponent(body.ticket)}`;
   }
 
@@ -231,15 +232,15 @@ export class RealtimeLink {
         body: JSON.stringify({resource: 'speech.realtime', expires_in_seconds: 60}),
       });
     } catch {
-      throw new Fatal('network', `连不上 4Hz（${site}）`);
+      throw new Fatal('network', t('连不上 4Hz（{site}）', {site}));
     }
     const text = response.ok ? '' : await response.text().catch(() => '');
-    if (response.status === 401 || response.status === 403) throw new Fatal('auth', `4Hz 的 API Key 无效：请在 ${site} 控制台的「API Keys」里新建一个，填到设置里`);
-    if (response.status === 402 || /balance|credit|余额/i.test(text)) throw new Fatal('auth', `4Hz 账号余额不足，Amphion Live 用不了：请在 ${site} 充值或领取体验额度`);
-    if (response.status === 429) throw new Fatal('unavailable', '4Hz 请求太频繁，请稍后再试');
-    if (!response.ok) throw new Fatal('unavailable', `4Hz 的 Amphion Live 暂时不可用（HTTP ${response.status}）`);
+    if (response.status === 401 || response.status === 403) throw new Fatal('auth', t('4Hz 的 API Key 无效：请在 {site} 控制台的「API Keys」里新建一个，填到设置里', {site}));
+    if (response.status === 402 || /balance|credit|余额/i.test(text)) throw new Fatal('auth', t('4Hz 账号余额不足，Amphion Live 用不了：请在 {site} 充值或领取体验额度', {site}));
+    if (response.status === 429) throw new Fatal('unavailable', t('4Hz 请求太频繁，请稍后再试'));
+    if (!response.ok) throw new Fatal('unavailable', t('4Hz 的 Amphion Live 暂时不可用（HTTP {status}）', {status: response.status}));
     const body = (await response.json().catch(() => ({}))) as {access_token?: string};
-    if (!body.access_token) throw new Fatal('other', '4Hz 没有返回语音凭证');
+    if (!body.access_token) throw new Fatal('other', t('4Hz 没有返回语音凭证'));
     return body.access_token;
   }
 
@@ -256,16 +257,16 @@ export class RealtimeLink {
         body: JSON.stringify({purpose: 'voice'}),
       });
     } catch {
-      throw new Fatal('network', 'AmphionLive 服务连不上');
+      throw new Fatal('network', t('AmphionLive 服务连不上'));
     }
     // A gateway without tickets yet takes the key on the socket.
     if (response.status === 404 || response.status === 405) return `${base}/v1/realtime?access_token=${encodeURIComponent(this.key)}`;
-    if (response.status === 403 && (await response.clone().text().catch(() => '')).includes('origin_not_allowed')) throw new Fatal('unavailable', 'AmphionLive 托管服务没有放行这个插件：manifest.json 里的 key 不要改（托管服务只认 LittleA 的固定扩展 ID）');
-    if (response.status === 401 || response.status === 403) throw new Fatal('auth', 'AmphionLive 密钥无效或已过期');
-    if (!response.ok) throw new Fatal('network', `AmphionLive 服务暂时不可用（HTTP ${response.status}）`);
+    if (response.status === 403 && (await response.clone().text().catch(() => '')).includes('origin_not_allowed')) throw new Fatal('unavailable', t('AmphionLive 托管服务没有放行这个插件：manifest.json 里的 key 不要改（托管服务只认 AmphionLive Browser 的固定扩展 ID）'));
+    if (response.status === 401 || response.status === 403) throw new Fatal('auth', t('AmphionLive 密钥无效或已过期'));
+    if (!response.ok) throw new Fatal('network', t('AmphionLive 服务暂时不可用（HTTP {status}）', {status: response.status}));
     const body = (await response.json().catch(() => ({}))) as {ticket?: string; ws_ticket?: string};
     const ticket = body.ticket ?? body.ws_ticket;
-    if (!ticket) throw new Fatal('other', 'AmphionLive 服务没有返回凭证');
+    if (!ticket) throw new Fatal('other', t('AmphionLive 服务没有返回凭证'));
     return `${base}/v1/realtime?ticket=${encodeURIComponent(ticket)}`;
   }
 
@@ -277,7 +278,7 @@ export class RealtimeLink {
     socket.binaryType = 'arraybuffer';
     this.socket = socket;
     await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Fatal('network', 'AmphionLive 实时语音没有响应')), READY_TIMEOUT_MS);
+      const timer = setTimeout(() => reject(new Fatal('network', t('AmphionLive 实时语音没有响应'))), READY_TIMEOUT_MS);
       let ready = false;
       socket.onopen = () => {
         // APIHub takes the token as the first message, then passes the call on to the gateway.
@@ -304,14 +305,14 @@ export class RealtimeLink {
         } else this.onEvent(event);
       };
       socket.onerror = () => {
-        if (!ready) reject(new Fatal('network', this.direct ? `连不上自建的模型服务（${hostOf(this.direct)}）：请确认它在运行、地址和端口对` : '连不上 AmphionLive 实时语音：服务可能还没有放行这个来源'));
+        if (!ready) reject(new Fatal('network', this.direct ? t('连不上自建的模型服务（{host}）：请确认它在运行、地址和端口对', {host: hostOf(this.direct)}) : t('连不上 AmphionLive 实时语音：服务可能还没有放行这个来源')));
       };
       socket.onclose = event => {
         clearTimeout(timer);
-        if (!ready) reject(new Fatal('network', `AmphionLive 实时语音拒绝了连接（${event.code}）`));
+        if (!ready) reject(new Fatal('network', t('AmphionLive 实时语音拒绝了连接（{code}）', {code: event.code})));
         else if (this.socket === socket) {
           this.socket = undefined;
-          const ended = this.ended === 'duration_limit_reached' || this.ended === 'max_duration' ? '这次体验已到单次最长时长，可以再开始一次' : 'AmphionLive 实时语音已断开';
+          const ended = this.ended === 'duration_limit_reached' || this.ended === 'max_duration' ? t('这次体验已到单次最长时长，可以再开始一次') : t('AmphionLive 实时语音已断开');
           this.emit({type: 'error', code: 'network', message: ended, fatal: true});
           this.close();
         }
@@ -741,32 +742,32 @@ function gatewayMessage(code?: string, message?: string): string {
   switch (code) {
     case 'busy':
     case 'queue_timeout':
-      return 'AmphionLive 实时语音现在太忙，请稍后再试';
+      return t('AmphionLive 实时语音现在太忙，请稍后再试');
     case 'user_limit':
-      return '这个账号的实时语音用量已达上限';
+      return t('这个账号的实时语音用量已达上限');
     case 'revoked':
-      return 'AmphionLive 密钥已被撤销';
+      return t('AmphionLive 密钥已被撤销');
     case 'idle_timeout':
-      return '太久没有说话，实时语音已结束';
+      return t('太久没有说话，实时语音已结束');
     case 'max_duration':
     case 'duration_limit_reached':
-      return '这次实时语音已达到最长时长';
+      return t('这次实时语音已达到最长时长');
     case 'daily_limit':
-      return '今天的体验时长已经用完，明天再来';
+      return t('今天的体验时长已经用完，明天再来');
     case 'insufficient_balance':
-      return '4Hz 账号余额不足，Amphion Live 用不了';
+      return t('4Hz 账号余额不足，Amphion Live 用不了');
     case 'capacity_exceeded':
-      return '体验的人太多，请稍后再试';
+      return t('体验的人太多，请稍后再试');
     case 'upstream_unavailable':
-      return 'AmphionLive 语音模型暂时不可用';
+      return t('AmphionLive 语音模型暂时不可用');
     default:
-      return message ? `AmphionLive 实时语音：${message}` : 'AmphionLive 实时语音出错了';
+      return message ? t('AmphionLive 实时语音：{message}', {message}) : t('AmphionLive 实时语音出错了');
   }
 }
 
 function describe(error: unknown): {code: IssueCode; message: string} {
   if (error instanceof Fatal || error instanceof MicrophoneError) return {code: error.code, message: error.message};
-  return {code: 'other', message: 'AmphionLive 实时语音出错了'};
+  return {code: 'other', message: t('AmphionLive 实时语音出错了')};
 }
 
 /** One link per gateway, key and voice: the three slots of a session share it. */
@@ -777,10 +778,10 @@ function link(config: ImplConfig, env: ImplEnv): RealtimeLink {
   const key = config.apiKey?.trim() ?? '';
   const ticketUrl = config.ticketUrl?.trim();
   const direct = config.modelUrl?.trim().replace(/\/+$/, '') ?? '';
-  if (direct && !/^wss?:\/\/[^\s/]+/.test(direct)) throw new Error('自建模型服务的地址要以 ws:// 或 wss:// 开头');
+  if (direct && !/^wss?:\/\/[^\s/]+/.test(direct)) throw new Error(t('自建模型服务的地址要以 ws:// 或 wss:// 开头'));
   const fourhzKey = direct ? '' : config.fourhzKey?.trim() ?? '';
   const fourhz = fourhzKey ? {key: fourhzKey, region: (config.fourhzRegion === 'cn' ? 'cn' : 'ai') as FourHzRegion} : undefined;
-  if (!key && !ticketUrl && !direct && !fourhz) throw new Error('AmphionLive 实时语音还需要填写密钥');
+  if (!key && !ticketUrl && !direct && !fourhz) throw new Error(t('AmphionLive 实时语音还需要填写密钥'));
   const voice = config.voice?.trim() || 'serena';
   const service = !direct && !key && ticketUrl ? {ticketUrl, accessCode: config.accessCode ?? ''} : undefined;
   const computer = config.computer === '1';
@@ -793,29 +794,48 @@ function link(config: ImplConfig, env: ImplEnv): RealtimeLink {
   return existing;
 }
 
-const FOURHZ_FIELDS = [
-  {key: 'fourhzKey', label: '4Hz API Key', kind: 'secret' as const, placeholder: 'sk-…', help: '用 4Hz 账号体验 Amphion Live：在 fourhz.cn（国内）或 fourhz.ai（海外）注册，到控制台「API Keys」新建一个。限时体验：单次和每天的时长、同时通话数都有限，是否计费以 4Hz 的说明为准'},
-  {key: 'fourhzRegion', label: '4Hz 站点', kind: 'text' as const, placeholder: 'cn', help: 'cn：fourhz.cn 注册的账号；ai：fourhz.ai 注册的账号'},
+// Functions: the words are those of the language shown when they are read.
+const fourhzFields = (): FieldSpec[] => [
+  {key: 'fourhzKey', label: '4Hz API Key', kind: 'secret' as const, placeholder: 'sk-…', help: t('用 4Hz 账号体验 Amphion Live：在 fourhz.cn（国内）或 fourhz.ai（海外）注册，到控制台「API Keys」新建一个。限时体验：单次和每天的时长、同时通话数都有限，是否计费以 4Hz 的说明为准')},
+  {key: 'fourhzRegion', label: t('4Hz 站点'), kind: 'text' as const, placeholder: 'cn', help: t('cn：fourhz.cn 注册的账号；ai：fourhz.ai 注册的账号')},
 ];
-const FIELDS: FieldSpec[] = [
-  {key: 'apiKey', label: 'AmphionLive 密钥', kind: 'secret' as const, required: true, requiredUnless: ['ticketUrl', 'modelUrl', 'fourhzKey'], placeholder: 'lck_…', help: '在 AmphionLive 托管服务（live.amphiondev.com）「设置 → 账号 → API / SK」里申请的个人密钥'},
-  {key: 'voice', label: '声音', kind: 'text' as const, placeholder: 'serena', help: 'serena、vivian、sohee、ono_anna 或 ryan'},
-  {key: 'gateway', label: '网关地址', kind: 'url' as const, placeholder: LIVECODE_DEFAULT_GATEWAY || 'https://…', ...(LIVECODE_DEFAULT_GATEWAY ? {} : {required: true, requiredUnless: ['ticketUrl', 'modelUrl', 'fourhzKey']})},
-  {key: 'modelUrl', label: '自建模型服务地址', kind: 'text' as const, placeholder: 'ws://127.0.0.1:8765', help: '自己部署的 AmphionLive-1.0 模型服务（ws:// 或 wss://）：填了就直接连它，不用密钥和网关地址。启动它时加 --user-asr，说「确认」「不提交」才听得懂'},
-];
-// A 4Hz account is offered only by a build with AmphionLive's hosted DSH for it (the open-source one).
-if (DISTRIBUTION.fourhzDsh) FIELDS.splice(2, 0, ...FOURHZ_FIELDS);
-const SUMMARY = 'AmphionLive 端到端实时语音：一个模型同时听、想、说，可以随时打断。识别、理解、播报三项要一起选它。';
+const fields = (): FieldSpec[] => {
+  const list: FieldSpec[] = [
+    {key: 'apiKey', label: t('AmphionLive 密钥'), kind: 'secret' as const, required: true, requiredUnless: ['ticketUrl', 'modelUrl', 'fourhzKey'], placeholder: 'lck_…', help: t('在 AmphionLive 托管服务（live.amphiondev.com）「设置 → 账号 → API / SK」里申请的个人密钥')},
+    {key: 'voice', label: t('声音'), kind: 'text' as const, placeholder: 'serena', help: t('serena、vivian、sohee、ono_anna 或 ryan')},
+    {key: 'gateway', label: t('网关地址'), kind: 'url' as const, placeholder: LIVECODE_DEFAULT_GATEWAY || 'https://…', ...(LIVECODE_DEFAULT_GATEWAY ? {} : {required: true, requiredUnless: ['ticketUrl', 'modelUrl', 'fourhzKey']})},
+    {key: 'modelUrl', label: t('自建模型服务地址'), kind: 'text' as const, placeholder: 'ws://127.0.0.1:8765', help: t('自己部署的 AmphionLive-1.0 模型服务（ws:// 或 wss://）：填了就直接连它，不用密钥和网关地址。启动它时加 --user-asr，说「确认」「不提交」才听得懂')},
+  ];
+  // A 4Hz account is offered only by a build with AmphionLive's hosted DSH for it (the open-source one).
+  if (DISTRIBUTION.fourhzDsh) list.splice(2, 0, ...fourhzFields());
+  return list;
+};
 const dataFlow = (config: ImplConfig) =>
   config.modelUrl?.trim()
-    ? `你的声音会持续发送到你自建的模型服务（${hostOf(config.modelUrl.trim())}），回答也由它生成和朗读；它默认把每次通话（录音和事件）存在服务器的 --record-dir 里，设为空就不存。选了执行端时，要办的事由它转交执行端去做。`
+    ? t('你的声音会持续发送到你自建的模型服务（{host}），回答也由它生成和朗读；它默认把每次通话（录音和事件）存在服务器的 --record-dir 里，设为空就不存。选了执行端时，要办的事由它转交执行端去做。', {host: hostOf(config.modelUrl.trim())})
     : config.fourhzKey?.trim()
-      ? `你的声音会持续发送到 4Hz（${config.fourhzRegion === 'cn' ? 'api.fourhz.cn' : 'api.fourhz.ai'}），由它转给 AmphionLive 的实时语音模型，回答也由它生成和朗读；是否计费以 4Hz 的说明为准。要办的复杂事会交给 AmphionLive 托管的执行端，在这个网页上做。`
-      : `你的声音会持续发送到 AmphionLive 服务（${hostOf(config.gateway?.trim() || LIVECODE_DEFAULT_GATEWAY)}）上的实时语音模型，回答也由它生成和朗读，通话会在服务器上录音。选了执行端时，要办的事由它转交执行端去做。`;
+      ? t('你的声音会持续发送到 4Hz（{host}），由它转给 AmphionLive 的实时语音模型，回答也由它生成和朗读；是否计费以 4Hz 的说明为准。要办的复杂事会交给 AmphionLive 托管的执行端，在这个网页上做。', {host: config.fourhzRegion === 'cn' ? 'api.fourhz.cn' : 'api.fourhz.ai'})
+      : t('你的声音会持续发送到 AmphionLive 服务（{host}）上的实时语音模型，回答也由它生成和朗读，通话会在服务器上录音。选了执行端时，要办的事由它转交执行端去做。', {host: hostOf(config.gateway?.trim() || LIVECODE_DEFAULT_GATEWAY)});
+/** The same for the three slots it fills. */
+const meta = (slot: 'recognizer' | 'understander' | 'speaker'): ImplMeta => ({
+  id: 'livecode-realtime',
+  slot,
+  get label() {
+    return t('AmphionLive 实时语音');
+  },
+  get summary() {
+    return t('AmphionLive 端到端实时语音：一个模型同时听、想、说，可以随时打断。识别、理解、播报三项要一起选它。');
+  },
+  dataFlow,
+  get fields() {
+    return fields();
+  },
+  group: 'livecode-realtime',
+});
 const supported = () => typeof globalThis.WebSocket !== 'undefined' && typeof globalThis.AudioContext !== 'undefined';
 
 export const realtimeRecognizer: ImplFactory<Recognizer> = {
-  meta: {id: 'livecode-realtime', slot: 'recognizer', label: 'AmphionLive 实时语音', summary: SUMMARY, dataFlow, fields: FIELDS, group: 'livecode-realtime'},
+  meta: meta('recognizer'),
   supported,
   create: (config, env) => {
     const shared = link(config, env);
@@ -829,7 +849,7 @@ export const realtimeRecognizer: ImplFactory<Recognizer> = {
 };
 
 export const realtimeUnderstander: ImplFactory<Understander> = {
-  meta: {id: 'livecode-realtime', slot: 'understander', label: 'AmphionLive 实时语音', summary: SUMMARY, dataFlow, fields: FIELDS, group: 'livecode-realtime'},
+  meta: meta('understander'),
   supported,
   create: (config, env) => {
     const shared = link(config, env);
@@ -851,7 +871,7 @@ export const realtimeUnderstander: ImplFactory<Understander> = {
 };
 
 export const realtimeSpeaker: ImplFactory<Speaker> = {
-  meta: {id: 'livecode-realtime', slot: 'speaker', label: 'AmphionLive 实时语音', summary: SUMMARY, dataFlow, fields: FIELDS, group: 'livecode-realtime'},
+  meta: meta('speaker'),
   supported,
   create: (config, env) => {
     const shared = link(config, env);

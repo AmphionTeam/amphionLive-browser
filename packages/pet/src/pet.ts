@@ -5,7 +5,7 @@
 import {connectDevice, type Device, type Question} from '@littlea/device/client';
 import type {DeviceTransport} from '@littlea/device/host';
 import {AVATAR_CSS, PHASE_LABEL, createAvatar, isBuiltinAvatar, onAssistedClick, type AvatarKind, type AvatarPack, type AvatarRenderer, type Phase} from '@littlea/kit';
-import {DISTRIBUTION} from '@littlea/kit';
+import {DISTRIBUTION, t} from '@littlea/kit';
 
 export interface PetWindow {
   /** The size it needs, the avatar's own, and where it can be clicked: the rest lets clicks through. */
@@ -33,10 +33,10 @@ export const MANIFEST = {
 };
 
 /** Said for a moment before it hides: where it comes back from. */
-export const HIDE_NOTE = `好的，先藏起来。想叫我回来：${DISTRIBUTION.petSwitch}Chrome 工具栏里的小安`;
+export const HIDE_NOTE = t('好的，先藏起来。想叫我回来：{where}Chrome 工具栏里的小安', {where: DISTRIBUTION.petSwitch});
 const HIDE_NOTE_MS = 4000;
 /** After the reason, when a tap on a pet that has a problem tries again. */
-export const RETRY_NOTE = '我再试一次；还不行的话，右键我选「设置」看看。';
+export const RETRY_NOTE = t('我再试一次；还不行的话，右键我选「设置」看看。');
 
 /** As on a page: a reply stays this long after it is complete. */
 const LINGER_MS = 12_000;
@@ -280,7 +280,7 @@ export class DesktopPet {
   /** The whole of what went wrong, in the bubble (the pill is short), and that it is tried again. */
   private explain(issue: string): void {
     clearTimeout(this.linger);
-    this.who.textContent = '小安';
+    this.who.textContent = t('小安');
     this.text.textContent = `${issue}\n${RETRY_NOTE}`;
     this.bubble.hidden = false;
     this.fit();
@@ -297,7 +297,7 @@ export class DesktopPet {
   /** Says where it comes back from, then asks to be hidden (the extension's switch goes off). */
   private hide(): void {
     clearTimeout(this.linger);
-    this.who.textContent = '小安';
+    this.who.textContent = t('小安');
     this.text.textContent = HIDE_NOTE;
     this.bubble.hidden = false;
     this.fit();
@@ -308,19 +308,19 @@ export class DesktopPet {
     const on = this.phase !== 'off' && this.phase !== 'error';
     const items: [string, () => void][] = this.aloneWith ? [
       ...(this.avatar.actions ?? []).map(a => [a.label, () => this.avatar.play?.(a.id)] as [string, () => void]),
-      [`打开 ${this.aloneWith}`, () => this.openBrowser()],
-      ['先关掉（下次打开浏览器再出现）', () => this.frame.quit?.()],
+      [t('打开 {browser}', {browser: this.aloneWith}), () => this.openBrowser()],
+      [t('先关掉（下次打开浏览器再出现）'), () => this.frame.quit?.()],
     ] : [
       // What she can be asked to do, while nobody is talking.
       ...(on ? [] : (this.avatar.actions ?? []).map(a => [a.label, () => this.avatar.play?.(a.id)] as [string, () => void])),
-      ...(this.phase === 'standby' ? ([['唤醒', () => this.device?.sensor('tap', 1)]] as [string, () => void][]) : []),
-      on ? ['结束对话', () => this.act('end')] : ['开始对话', () => this.device?.sensor('tap', 1)],
-      ...(on ? ([[this.status.muted ? '取消静音' : '静音', () => this.act('mute')]] as [string, () => void][]) : []),
-      ...(this.status.openable ? ([[`在 ${DISTRIBUTION.dshApp} 里看`, () => this.act('open-task')]] as [string, () => void][]) : []),
-      ...(this.status.busy ? ([['停止正在做的事', () => this.act('stop-task')]] as [string, () => void][]) : []),
-      ['回到右下角', () => this.frame.home?.()],
-      ['设置', () => this.act('settings')],
-      ['隐藏桌面宠物', () => this.hide()],
+      ...(this.phase === 'standby' ? ([[t('唤醒'), () => this.device?.sensor('tap', 1)]] as [string, () => void][]) : []),
+      on ? [t('结束对话'), () => this.act('end')] : [t('开始对话'), () => this.device?.sensor('tap', 1)],
+      ...(on ? ([[this.status.muted ? t('取消静音') : t('静音'), () => this.act('mute')]] as [string, () => void][]) : []),
+      ...(this.status.openable ? ([[t('在 {app} 里看', {app: DISTRIBUTION.dshApp}), () => this.act('open-task')]] as [string, () => void][]) : []),
+      ...(this.status.busy ? ([[t('停止正在做的事'), () => this.act('stop-task')]] as [string, () => void][]) : []),
+      [t('回到右下角'), () => this.frame.home?.()],
+      [t('设置'), () => this.act('settings')],
+      [t('隐藏桌面宠物'), () => this.hide()],
     ];
     this.menu.replaceChildren(...items.map(([label, run]) => {
       const button = this.doc.createElement('button');
@@ -346,7 +346,7 @@ export class DesktopPet {
     const text = String(caption.text ?? '');
     clearTimeout(this.linger);
     this.bubble.hidden = !text;
-    this.who.textContent = caption.role === 'user' ? '你' : '小安';
+    this.who.textContent = caption.role === 'user' ? t('你') : t('小安');
     this.text.textContent = text;
     if (caption.live !== true) this.linger = setTimeout(() => this.fadeCaption(), LINGER_MS);
     this.fit();
@@ -376,7 +376,7 @@ export class DesktopPet {
         b.addEventListener('click', () => this.answer(approve));
         return b;
       };
-      buttons.append(button(String(question.denyLabel ?? '不同意'), false), button(String(question.approveLabel ?? '同意'), true));
+      buttons.append(button(String(question.denyLabel ?? t('不同意')), false), button(String(question.approveLabel ?? t('同意')), true));
       this.card.replaceChildren(title, detail, buttons);
       this.card.setAttribute('aria-label', question.title);
       this.card.hidden = false;
@@ -397,7 +397,7 @@ export class DesktopPet {
   private draw(): void {
     const {status, phase} = this;
     this.avatar.update({phase, ...(phase === 'error' || status.issue ? {badge: 'error' as const} : this.question ? {badge: 'warn' as const} : {})});
-    this.avatar.element.setAttribute('aria-label', this.aloneWith ? `小安：${this.aloneWith} 已退出，点击打开` : phase === 'standby' ? '小安：待机中，点击唤醒' : phase === 'off' || phase === 'error' ? '小安：点击开始对话' : `小安：${PHASE_LABEL[phase]}，点击结束对话`);
+    this.avatar.element.setAttribute('aria-label', this.aloneWith ? t('小安：{browser} 已退出，点击打开', {browser: this.aloneWith}) : phase === 'standby' ? t('小安：待机中，点击唤醒') : phase === 'off' || phase === 'error' ? t('小安：点击开始对话') : t('小安：{state}，点击结束对话', {state: PHASE_LABEL[phase]}));
     // What went wrong is shown for a while after the conversation ended, not for ever.
     if (status.issue !== this.issueSeen) {
       this.issueSeen = status.issue;
@@ -407,8 +407,8 @@ export class DesktopPet {
         this.draw();
       }, ISSUE_MS);
     }
-    const label = this.aloneWith ? (this.opening ? `正在打开 ${this.aloneWith}…` : `点我打开 ${this.aloneWith}`)
-      : status.issue || (status.muted && phase === 'listening' ? '已静音' : status.label || PHASE_LABEL[phase]);
+    const label = this.aloneWith ? (this.opening ? t('正在打开 {browser}…', {browser: this.aloneWith}) : t('点我打开 {browser}', {browser: this.aloneWith}))
+      : status.issue || (status.muted && phase === 'listening' ? t('已静音') : status.label || PHASE_LABEL[phase]);
     this.pill.hidden = !label || (phase === 'error' && !status.issue);
     this.pill.dataset.tone = status.issue ? 'bad' : '';
     if (this.pill.textContent !== label) this.pill.textContent = label;

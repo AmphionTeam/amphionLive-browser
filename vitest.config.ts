@@ -11,5 +11,5 @@ export default defineConfig({
       '@littlea/kit': resolve(__dirname, 'packages/kit/src/index.ts'),
     },
   },
-  test: {include: ['tests/**/*.test.ts']},
+  test: {include: ['tests/**/*.test.ts'], setupFiles: ['tests/setup.ts']},
 });

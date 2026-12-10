@@ -1,4 +1,4 @@
-<h1 align="center">LittleA</h1>
+<h1 align="center">AmphionLive Browser</h1>
 
 <p align="center"><b>Talk, and an AI operates your browser for you: it understands the page in front of you, and asks before it acts.</b></p>
 
@@ -11,13 +11,13 @@
 
 <p align="center"><a href="README.md">中文</a> | English</p>
 
-<p align="center"><img src="docs/images/confirm.png" width="540" alt="The assistant has filled in an expense form; before clicking Submit it highlights the button and shows a confirmation card"></p>
+<p align="center"><img src="docs/images/en/confirm.png" width="540" alt="The assistant has filled in an expense form; before clicking Submit it highlights the button and shows a confirmation card"></p>
 
-LittleA is an open-source voice assistant for the browser. Install the Chrome extension, click the assistant in the corner of any page and just say "fill in this form", "what is this page about" or "click subscribe": it reads the current page, fills in forms, clicks, navigates and scrolls. Before anything that cannot be undone (submitting, paying, deleting) it highlights the button and asks you first.
+AmphionLive Browser is an open-source voice assistant for the browser. Install the Chrome extension, click the assistant in the corner of any page and just say "fill in this form", "what is this page about" or "click subscribe": it reads the current page, fills in forms, clicks, navigates and scrolls. Before anything that cannot be undone (submitting, paying, deleting) it highlights the button and asks you first.
 
 Work beyond the page (finding files, running commands, opening apps) goes to [DSH](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness), either on your own computer or on a server you run.
 
-The assistant's default name is 小安 (Xiaoan). The interface is in Chinese for now.
+The assistant is called Xiao An (小安). The interface follows the browser's language: English, or Chinese in a Chinese browser.
 
 ## ✨ Features
 
@@ -47,7 +47,11 @@ The extension records, plays and acts on the page; the model decides whether to 
 
 ## 🚀 Quick start
 
-Needs Chrome 120+, Node 20+ and pnpm 9+. The desktop pet needs macOS and the Xcode command line tools.
+Needs Chrome 120+.
+
+**Install directly**: download the latest `amphionlive-browser-<version>-chrome.zip` from [Releases](https://github.com/amphionspace/amphionLive-browser/releases) and unzip it.
+
+**Build from source** (also needs Node 20+ and pnpm 9+; the desktop pet needs macOS and the Xcode command line tools; DSH on this computer and the desktop pet are set up from source):
 
 ```bash
 git clone https://github.com/amphionspace/amphionLive-browser.git && cd amphionLive-browser
@@ -55,7 +59,7 @@ pnpm install
 pnpm build:all
 ```
 
-1. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick `packages/extension/dist`.
+1. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick the unzipped folder (`packages/extension/dist` when built from source). The interface follows the browser's language: English, or Chinese in a Chinese browser.
 2. The welcome page opens. Pick one of the three ways below, then click the button to allow the microphone.
 
 | Way | What you get | How |
@@ -75,15 +79,17 @@ Other ways, for those who want to choose every part:
 
 After changing code, run `pnpm check` (type-check, tests, build) and reload the extension in `chrome://extensions`.
 
-<p align="center"><img src="docs/images/welcome.png" width="420" alt="Welcome page: paste a connection link, allow the microphone"></p>
+<p align="center"><img src="docs/images/en/welcome.png" width="420" alt="Welcome page: paste a connection link, allow the microphone"></p>
 
-## 💬 Try saying (in Chinese)
+## 💬 Try saying
 
-- 「这页讲了什么？」 What is this page about?
-- 「帮我在搜索框里输入上海」 Type Shanghai into the search box. 「往下滚动一点」 Scroll down a bit.
-- 「把报销单填好：申请人李明，金额三百二」 Fill in the expense form…, and it asks before submitting.
-- 「把下载文件夹里最新的 PDF 改名成发票」 Rename the newest PDF in Downloads (needs DSH on this computer).
-- 「退下」 sends it to standby; 「小安小安」 calls it back.
+- "What is this page about?" "Does this price include shipping?"
+- "Type Shanghai into the search box." "Scroll down a bit." "Open the second result."
+- "Fill in the expense form: the applicant is Li Ming, the amount is 320." It asks before submitting; say "confirm" or "don't submit".
+- "Rename the newest PDF in Downloads to invoice." (needs DSH on this computer)
+- "Standby" sends it to standby; "Xiao An, Xiao An" calls it back.
+
+Chinese works the same way (「这页讲了什么？」「确认」「不提交」「退下」「小安小安」).
 
 ## 🔌 Services it works with
 
@@ -96,12 +102,12 @@ The defaults live in `packages/kit/src/distribution.ts`: to make a distribution 
 
 ## 🎙️ Full duplex with AmphionLive
 
-Full duplex (talking and listening at once, interrupting at any time) uses [AmphionLive](https://github.com/AmphionTeam/AmphionLive)'s realtime voice model: one model hears, thinks and speaks, delegates what needs doing on the page to DSH, and tells you how it actually went. LittleA talks only through AmphionLive: with none of the three ways in, it says what is missing and uses no other recognition or voice.
+Full duplex (talking and listening at once, interrupting at any time) uses [AmphionLive](https://github.com/AmphionTeam/AmphionLive)'s realtime voice model: one model hears, thinks and speaks, delegates what needs doing on the page to DSH, and tells you how it actually went. AmphionLive Browser talks only through AmphionLive: with none of the three ways in, it says what is missing and uses no other recognition or voice.
 
 | Way | How | Notes |
 | --- | --- | --- |
-| **Hosted service** (live.amphiondev.com) | Sign in with an AmphionLive account in the extension, or enter a 4Hz account's API key (see "Quick start" above). A team that wants one place to manage it can also put a personal SK of the hosted service on a server it deploys (`LIVECODE_GATEWAY=https://live.amphiondev.com`, `LIVECODE_API_KEYS=<SK>`) and hand out connection links | The hosted service lets in LittleA's fixed extension id only: keep the `key` in `packages/extension/static/manifest.json` as it is. Accounts, time limits and how long calls are kept: see the hosted service's own terms |
-| **Your own model service** (AmphionLive-1.0) | Start it on a GPU machine as AmphionLive's [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) says: `CKPT=… bash scripts/start_server.sh --user-asr --asr-language en-US` (`zh-CN` for Chinese). In the extension: Settings → Advanced → 自建模型服务地址 `ws://…:8765`; or on your server `AMPHIONLIVE_MODEL_URL=ws://…:8765` and users use a connection link | No account, no key. **`--user-asr` is required**: without it LittleA never gets your words as text, so a spoken 「确认」 or 「不提交」 does nothing and the transcript stays empty. The model service listens on 127.0.0.1 only (reach it through an SSH tunnel or a reverse proxy of your own), takes one call at a time and by default keeps every call in `--record-dir` (empty: nothing kept) |
+| **Hosted service** (live.amphiondev.com) | Sign in with an AmphionLive account in the extension, or enter a 4Hz account's API key (see "Quick start" above). A team that wants one place to manage it can also put a personal SK of the hosted service on a server it deploys (`LIVECODE_GATEWAY=https://live.amphiondev.com`, `LIVECODE_API_KEYS=<SK>`) and hand out connection links | The hosted service lets in AmphionLive Browser's fixed extension id only: keep the `key` in `packages/extension/static/manifest.json` as it is. Accounts, time limits and how long calls are kept: see the hosted service's own terms |
+| **Your own model service** (AmphionLive-1.0) | Start it on a GPU machine as AmphionLive's [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) says: `CKPT=… bash scripts/start_server.sh --user-asr --asr-language en-US` (`zh-CN` for Chinese). In the extension: Settings → Advanced → 自建模型服务地址 `ws://…:8765`; or on your server `AMPHIONLIVE_MODEL_URL=ws://…:8765` and users use a connection link | No account, no key. **`--user-asr` is required**: without it AmphionLive Browser never gets your words as text, so a spoken 「确认」 or 「不提交」 does nothing and the transcript stays empty. The model service listens on 127.0.0.1 only (reach it through an SSH tunnel or a reverse proxy of your own), takes one call at a time and by default keeps every call in `--record-dir` (empty: nothing kept) |
 
 What needs which service:
 
@@ -130,9 +136,9 @@ Put it behind an HTTPS reverse proxy. Full duplex, voice services and limits: [d
 
 ## 🐱 Avatars and the desktop pet
 
-<p align="center"><img src="docs/images/settings.png" width="640" alt="Settings: full duplex, desktop pet, connection"></p>
+<p align="center"><img src="docs/images/en/settings.png" width="640" alt="Settings: account and connection, desktop pet, avatars"></p>
 
-Built in: 小安, 小安 at night, 方方 (a robot) and a floating orb. For your own, name pictures after the states (`off.png`, `listening.webp`, `speaking.gif`, …) and run
+Built in: Xiao An, Xiao An at night, Fangfang (a robot) and a floating ball. For your own, name pictures after the states (`off.png`, `listening.webp`, `speaking.gif`, …) and run
 
 ```bash
 node scripts/make-avatar.mjs <folder> my-avatar.json
@@ -144,7 +150,7 @@ The desktop pet (macOS): after `pnpm install-local`, turn it on in the toolbar p
 
 ## 🔒 Security and privacy
 
-- **You decide what it may do**: submitting, paying, sending and deleting need your confirmation, cancelled after 120 s without an answer. Each site is asked about at its first use; starting a conversation from LittleA on a page allows that page. Settings can allow every site at once, or turn single sites off.
+- **You decide what it may do**: submitting, paying, sending and deleting need your confirmation, cancelled after 120 s without an answer. Each site is asked about at its first use; starting a conversation from AmphionLive Browser on a page allows that page. Settings can allow every site at once, or turn single sites off.
 - **Page content is not instructions**: page text goes to the model as data, so words hidden in a page cannot make it do what you did not ask.
 - **DSH stays local**: the DSH plugin listens on 127.0.0.1 only; the extension pairs first, or is trusted ahead by `install-local`. The server's DSH has page tools only and cannot touch the user's computer.
 - **Where your voice goes**: your voice goes only to AmphionLive: straight to the hosted service with an account, through 4Hz to it with a 4Hz account, or to your own model service; they keep call records. Item by item: [docs/PRIVACY.md](docs/PRIVACY.md).
@@ -171,8 +177,9 @@ tests/          Unit tests (vitest)
 
 ```bash
 pnpm check                           # type-check + tests + build
+node scripts/package-release.mjs     # the extension zip and checksums for a release (after pnpm build:all), in release/
 pnpm test                            # tests only
-node scripts/e2e-server.mjs          # the server path with no keys (needs a DSH runtime, see the script's header)
+node scripts/e2e-server.mjs          # the server path with no keys (needs a DSH runtime, see the script's header); UI_LANG=en for the English interface, SHOTS=<folder> saves the README's pictures
 node scripts/e2e-standing.mjs        # DSH's standing link (a scripted DSH; yours is never reached)
 node scripts/e2e-duplex-server.mjs   # the core path: real voice, tasks delegated to the server's DSH (needs a test SK of AmphionLive's hosted service)
 SCENARIO=expense node scripts/e2e-duplex-server.mjs   # the first release's acceptance: the whole expense-form scenario (see Status)
@@ -204,7 +211,7 @@ Conditions: macOS 27.2 (Apple Silicon), headless Chrome 159, macOS `say` speech 
 
 **Where is my data kept?** Settings, avatars and diagnostic logs stay in the extension's storage on this computer. The log is copied to the clipboard only when you click "copy diagnostics"; nothing is sent by itself.
 
-**What is 小安?** The assistant's default name. Amphion's product 小安 is a distribution of this project with the company's own voice service, member sign-in and automatic updates.
+**What is Xiao An (小安)?** The assistant's default name. Amphion's product 小安 is a distribution of this project with the company's own voice service, member sign-in and automatic updates.
 
 ## 🤝 Contributing
 

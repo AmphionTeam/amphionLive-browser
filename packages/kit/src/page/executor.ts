@@ -12,6 +12,7 @@ import {
   type PageSnapshot,
   type SnapshotElement,
 } from '@littlea/protocol';
+import {t} from '../i18n.js';
 import type {Sensitive} from '../types.js';
 
 /** Shows the user which element is being acted on; the extension draws it in its shadow root. */
@@ -76,13 +77,13 @@ export class PageExecutor {
       if (!submits && !SENSITIVE_WORDS.test(name)) return undefined;
       const formTitle = submits ? formName(element, this.doc) : '';
       reveal(element);
-      this.options.highlighter?.show(element, '等你确认');
+      this.options.highlighter?.show(element, t('等你确认'));
       return {
-        title: formTitle ? `要提交「${formTitle}」吗？` : `要点击「${clip(name, 20)}」吗？`,
-        detail: '这一步可能提交、付款、发送或删除内容，完成后可能无法撤回。',
-        target: `将点击：「${clip(name, 30)}」${site ? ` · ${site}` : ''}`,
-        approveLabel: submits ? '确认提交' : '确认',
-        denyLabel: submits ? '不提交' : '不要',
+        title: formTitle ? t('要提交「{form}」吗？', {form: formTitle}) : t('要点击「{name}」吗？', {name: clip(name, 20)}),
+        detail: t('这一步可能提交、付款、发送或删除内容，完成后可能无法撤回。'),
+        target: site ? t('将点击：「{name}」 · {site}', {name: clip(name, 30), site}) : t('将点击：「{name}」', {name: clip(name, 30)}),
+        approveLabel: submits ? t('确认提交') : t('确认'),
+        denyLabel: submits ? t('不提交') : t('不要'),
       };
     }
     if (request.action === 'navigate') {
@@ -94,11 +95,11 @@ export class PageExecutor {
       }
       if (!this.doc.location || target.hostname === this.doc.location.hostname) return undefined;
       return {
-        title: `要打开 ${target.hostname} 吗？`,
-        detail: '这会离开当前网站。',
-        target: `将跳转到：${clip(target.href, 80)}`,
-        approveLabel: '打开',
-        denyLabel: '不要',
+        title: t('要打开 {host} 吗？', {host: target.hostname}),
+        detail: t('这会离开当前网站。'),
+        target: t('将跳转到：{url}', {url: clip(target.href, 80)}),
+        approveLabel: t('打开'),
+        denyLabel: t('不要'),
       };
     }
     return undefined;
@@ -127,7 +128,7 @@ export class PageExecutor {
         if (isDisabled(element)) return fail('failed', 'The element is disabled; check what the page still needs.');
         const before = this.doc.location?.href;
         reveal(element);
-        this.options.highlighter?.show(element, '正在点击');
+        this.options.highlighter?.show(element, t('正在点击'));
         (element as HTMLElement).click();
         this.options.highlighter?.done(element);
         return ok({clicked: true, target: accessibleName(element, this.doc), navigated: this.doc.location?.href !== before});
@@ -138,7 +139,7 @@ export class PageExecutor {
         if (isSecret(element)) return fail('refused', 'Password and payment fields are filled by the user, never by the assistant.');
         if (isDisabled(element)) return fail('failed', 'The field is disabled or read-only.');
         reveal(element);
-        this.options.highlighter?.show(element, '正在填写');
+        this.options.highlighter?.show(element, t('正在填写'));
         const filled = fillElement(element, request.args.text);
         this.options.highlighter?.done(element);
         return filled === true ? ok({filled: true, target: accessibleName(element, this.doc)}) : fail('failed', filled);

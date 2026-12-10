@@ -1,4 +1,4 @@
-<h1 align="center">LittleA</h1>
+<h1 align="center">AmphionLive Browser</h1>
 
 <p align="center"><b>用说话让 AI 替你操作浏览器：它看得懂你面前的网页，也会在动手之前先问你。</b></p>
 
@@ -13,7 +13,7 @@
 
 <p align="center"><img src="docs/images/confirm.png" width="540" alt="小安替用户填好报销单，点「提交」之前在页面上高亮按钮并弹出确认卡"></p>
 
-LittleA 是一个开源的语音浏览器助手。装上 Chrome 扩展，点网页右下角的小安，直接说「帮我把这张表填好」「这页讲了什么」「点一下订阅」，它就读当前网页、填表、点按钮、跳转、滚动。提交、付款、删除这类改不回来的操作，它会先高亮那个按钮、问你确认。
+AmphionLive Browser 是一个开源的语音浏览器助手。装上 Chrome 扩展，点网页右下角的小安，直接说「帮我把这张表填好」「这页讲了什么」「点一下订阅」，它就读当前网页、填表、点按钮、跳转、滚动。提交、付款、删除这类改不回来的操作，它会先高亮那个按钮、问你确认。
 
 网页之外的事（找文件、运行命令、打开应用）交给 [DSH](https://www.npmjs.com/package/@deepseek-ai/dsh)（DeepSeek Harness）。DSH 可以在你自己的电脑上，也可以在你部署的服务器上。
 
@@ -45,7 +45,11 @@ LittleA 是一个开源的语音浏览器助手。装上 Chrome 扩展，点网�
 
 ## 🚀 快速开始
 
-需要 Chrome 120 及以上、Node 20 及以上、pnpm 9 及以上。桌面宠物需要 macOS 和 Xcode 命令行工具。
+需要 Chrome 120 及以上。
+
+**直接安装**：到 [Releases](https://github.com/amphionspace/amphionLive-browser/releases) 下载最新的 `amphionlive-browser-<版本>-chrome.zip`，解压。
+
+**从源码构建**（还需要 Node 20 及以上、pnpm 9 及以上；桌面宠物需要 macOS 和 Xcode 命令行工具；要用这台电脑的 DSH 或桌面宠物，就从源码装）：
 
 ```bash
 git clone https://github.com/amphionspace/amphionLive-browser.git && cd amphionLive-browser
@@ -53,7 +57,7 @@ pnpm install
 pnpm build:all
 ```
 
-1. 打开 `chrome://extensions`，打开右上角「开发者模式」，点「加载已解压的扩展程序」，选 `packages/extension/dist`。
+1. 打开 `chrome://extensions`，打开右上角「开发者模式」，点「加载已解压的扩展程序」，选解压出来的文件夹（从源码构建的选 `packages/extension/dist`）。界面跟随浏览器语言显示中文或英文。
 2. 扩展会打开欢迎页，按下面三种方式选一种，然后点「允许麦克风，开始使用」。
 
 | 方式 | 能用到什么 | 怎么做 |
@@ -94,11 +98,11 @@ pnpm build:all
 
 ## 🎙️ 全双工：接 AmphionLive
 
-全双工（边听边说、随时打断）用的是 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 的实时语音模型：一个模型同时听、想、说，网页上要办的事它委派给 DSH，再把实际结果说给你。LittleA 只用 AmphionLive 对话：三种接法都没有时，小安会说明还缺什么，不改用其他识别或朗读。
+全双工（边听边说、随时打断）用的是 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 的实时语音模型：一个模型同时听、想、说，网页上要办的事它委派给 DSH，再把实际结果说给你。AmphionLive Browser 只用 AmphionLive 对话：三种接法都没有时，小安会说明还缺什么，不改用其他识别或朗读。
 
 | 接法 | 怎么做 | 说明 |
 | --- | --- | --- |
-| **托管服务**（live.amphiondev.com） | 扩展里直接用 AmphionLive 账号登录，或填 4Hz 账号的 API Key（见上面「快速开始」）。团队想统一管理的，也可以把托管服务的个人 SK 放在自己部署的服务端（`LIVECODE_GATEWAY=https://live.amphiondev.com`、`LIVECODE_API_KEYS=<SK>`），用户用连接链接 | 托管服务只认 LittleA 的固定扩展 ID：`packages/extension/static/manifest.json` 里的 `key` 不要改。账号、时长限制和通话记录的保存以托管服务的说明为准 |
+| **托管服务**（live.amphiondev.com） | 扩展里直接用 AmphionLive 账号登录，或填 4Hz 账号的 API Key（见上面「快速开始」）。团队想统一管理的，也可以把托管服务的个人 SK 放在自己部署的服务端（`LIVECODE_GATEWAY=https://live.amphiondev.com`、`LIVECODE_API_KEYS=<SK>`），用户用连接链接 | 托管服务只认 AmphionLive Browser 的固定扩展 ID：`packages/extension/static/manifest.json` 里的 `key` 不要改。账号、时长限制和通话记录的保存以托管服务的说明为准 |
 | **自建模型服务**（AmphionLive-1.0） | 按 AmphionLive 的 [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) 在有 GPU 的机器上启动：`CKPT=… bash scripts/start_server.sh --user-asr --asr-language zh-CN`（说英文就用 `en-US`）。扩展设置 →「高级」→「自建模型服务地址」填 `ws://…:8765`；或者服务端设 `AMPHIONLIVE_MODEL_URL=ws://…:8765`，用户用连接链接 | 不需要账号和密钥。**一定要加 `--user-asr`**，否则小安收不到你说的话的文字：说「确认」「不提交」不会生效，对话记录也是空的。模型服务只在 127.0.0.1 监听（别的机器经 SSH 隧道或你自己的反向代理来连）、一次一个通话、默认把每次通话存进 `--record-dir`（设为空就不存） |
 
 哪些功能离不开哪项服务：
@@ -128,7 +132,7 @@ docker run -d -p 127.0.0.1:8790:8790 \
 
 ## 🐱 形象与桌面宠物
 
-<p align="center"><img src="docs/images/settings.png" width="640" alt="设置页：全双工、桌面宠物、连接方式"></p>
+<p align="center"><img src="docs/images/settings.png" width="640" alt="设置页：账号与连接、桌面宠物、形象"></p>
 
 内置小安、夜空小安、方方、悬浮球。自己的形象：把图片按状态命名（`off.png`、`listening.webp`、`speaking.gif`……），然后
 
@@ -169,8 +173,9 @@ tests/          单元测试（vitest）
 
 ```bash
 pnpm check                 # 类型检查 + 测试 + 构建
+node scripts/package-release.mjs     # 发布用的扩展 zip 和校验和（先 pnpm build:all），放在 release/
 pnpm test                  # 只跑测试
-node scripts/e2e-server.mjs          # 服务端链路，不用任何密钥（需要 DSH 运行环境，见脚本开头）
+node scripts/e2e-server.mjs          # 服务端链路，不用任何密钥（需要 DSH 运行环境，见脚本开头）；UI_LANG=en 用英文界面，SHOTS=<目录> 存下 README 的截图
 node scripts/e2e-standing.mjs        # DSH 待命连接（模拟的 DSH，不碰你的 DSH）
 node scripts/e2e-duplex-server.mjs   # 全双工主链路：真实语音、委派服务端 DSH（需要 AmphionLive 托管服务的测试 SK）
 SCENARIO=expense node scripts/e2e-duplex-server.mjs   # 首版验收：报销单示例的完整场景（见下面「现状」）
@@ -202,7 +207,7 @@ node scripts/e2e-model-direct.mjs    # 自建模型服务的两条接法（用 A
 
 **数据存在哪儿？** 设置、形象、对话诊断记录都只存在这台电脑的扩展存储里。诊断记录只在你点「复制诊断信息」时复制到剪贴板，不会自动发送。
 
-**小安和 LittleA 是什么关系？** 小安是助手的默认名字。安菲翁（Amphion）的产品「小安」基于本项目，多了公司自己的语音服务、成员登录和自动更新。
+**小安和 AmphionLive Browser 是什么关系？** 小安是助手的默认名字。安菲翁（Amphion）的产品「小安」基于本项目，多了公司自己的语音服务、成员登录和自动更新。
 
 ## 🤝 参与贡献
 

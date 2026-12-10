@@ -382,6 +382,32 @@ describe('SessionCore', () => {
     }
   });
 
+  it('takes a yes or no in English too, whatever the case and punctuation', async () => {
+    const answer = async (said: string) => {
+      const recognizer = new FakeRecognizer();
+      const executor = new FakeExecutor();
+      const execute = vi.fn(async (r: BrowserRequest) => ({type: 'browser.result', call_id: r.call_id, ok: true, data: {}}) as BrowserResult);
+      // Silent: the question it says holds the very words, and would be taken for its own echo.
+      const speaker = Object.assign(new FakeSpeaker(), {silent: true});
+      const core = new SessionCore({recognizer, speaker, executor, chain,
+        understander: {decide: async turn => ({kind: 'delegate', text: turn.text})},
+        page: page({inspect: async () => ({title: 'Submit?', detail: '', target: '', approveLabel: 'confirm', denyLabel: "don't submit"}), execute})});
+      await core.start();
+      await flush();
+      executor.emit({type: 'browser', request: {type: 'browser.request', call_id: 'b-1', action: 'click', args: {ref: 'submit'}}});
+      await flush();
+      expect(core.view().phase).toBe('confirm');
+      recognizer.hear({type: 'final', text: said});
+      await flush(); await flush();
+      expect(core.view().confirm).toBeUndefined();
+      // An answer, not new words for the executor.
+      expect(executor.delegated).toEqual([]);
+      return executor.results[0]!.ok;
+    };
+    for (const said of ['Confirm.', 'Sure!', 'Go ahead', 'OK', 'Yes, please', 'Submit', 'Allow']) expect(await answer(said), said).toBe(true);
+    for (const said of ["Don't submit.", 'Do not submit', 'No.', "Don't", 'Cancel', 'Nope']) expect(await answer(said), said).toBe(false);
+  });
+
   it('says there is no executor instead of pretending', async () => {
     const recognizer = new FakeRecognizer();
     const speaker = new FakeSpeaker();
@@ -487,6 +513,9 @@ describe('SessionCore', () => {
   it('takes only whole dismissals, not sentences that mention them', () => {
     for (const word of ['退下', '小安退下吧', '你先退下', '休息一下吧', '没事了']) expect(isDismissal(word)).toBe(true);
     for (const word of ['帮我把退下按钮点了', '休息日是哪天', '小安']) expect(isDismissal(word)).toBe(false);
+    // As strip() leaves English: lower case, no spaces.
+    for (const word of ['standby', 'xiaoangotosleep']) expect(isDismissal(word)).toBe(true);
+    for (const word of ['xiaoan', 'whatisstandbytime']) expect(isDismissal(word)).toBe(false);
   });
 });
 describe('a site the user has not allowed', () => {

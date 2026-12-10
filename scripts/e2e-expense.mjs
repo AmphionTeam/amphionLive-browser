@@ -73,7 +73,7 @@ const OTHER = `http://localhost:${port}/expense/?other`;
 const ctx = await chromium.launchPersistentContext(join(work, 'profile'), {
   channel: 'chrome', headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
   // The fake device only: never this computer's microphone.
-  args: ['--enable-unsafe-extension-debugging', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--use-file-for-fake-audio-capture=${micFile}%noloop`],
+  args: ['--enable-unsafe-extension-debugging', '--accept-lang=zh-CN,zh', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--use-file-for-fake-audio-capture=${micFile}%noloop`],
 });
 const results = [];
 const check = (name, ok, detail = '') => {

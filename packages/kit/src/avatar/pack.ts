@@ -9,6 +9,7 @@
  * `off` is required; a state without a picture takes the nearest one. `actions` play when nobody is
  * talking: after so many quiet seconds, the last one that applies stays until something happens.
  */
+import {t} from '../i18n.js';
 import type {Phase} from '../types.js';
 
 export const AVATAR_SCHEMA = 'xiaoan-avatar/1';
@@ -54,32 +55,32 @@ const text = (value: unknown, max: number) => typeof value === 'string' && value
 
 /** Reads a pack file: the pack, with nothing in it that is not declared here, or what is wrong. */
 export function readAvatarPack(source: string): {pack: AvatarPack} | {problems: string[]} {
-  if (source.length > MAX_PACK_BYTES) return {problems: ['文件太大，最多 3 MB']};
+  if (source.length > MAX_PACK_BYTES) return {problems: [t('文件太大，最多 3 MB')]};
   let raw: Record<string, unknown>;
   try {
     raw = JSON.parse(source) as Record<string, unknown>;
   } catch {
-    return {problems: ['不是有效的 JSON 文件']};
+    return {problems: [t('不是有效的 JSON 文件')]};
   }
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {problems: ['文件内容应该是一个对象']};
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {problems: [t('文件内容应该是一个对象')]};
   const problems: string[] = [];
-  if (raw.schema !== AVATAR_SCHEMA) problems.push(`schema 必须是 "${AVATAR_SCHEMA}"`);
-  if (typeof raw.id !== 'string' || !/^[a-z0-9][a-z0-9-]{1,39}$/.test(raw.id)) problems.push('id 用小写字母、数字和连字符，2 到 40 位');
-  if (!text(raw.name, 20)) problems.push('name 必填，最多 20 字');
-  for (const key of ['author', 'license'] as const) if (raw[key] !== undefined && !text(raw[key], 80)) problems.push(`${key} 最多 80 字`);
-  if (raw.size !== undefined && !(typeof raw.size === 'number' && raw.size >= 40 && raw.size <= 160)) problems.push('size 在 40 到 160 之间');
+  if (raw.schema !== AVATAR_SCHEMA) problems.push(t('schema 必须是 "{schema}"', {schema: AVATAR_SCHEMA}));
+  if (typeof raw.id !== 'string' || !/^[a-z0-9][a-z0-9-]{1,39}$/.test(raw.id)) problems.push(t('id 用小写字母、数字和连字符，2 到 40 位'));
+  if (!text(raw.name, 20)) problems.push(t('name 必填，最多 20 字'));
+  for (const key of ['author', 'license'] as const) if (raw[key] !== undefined && !text(raw[key], 80)) problems.push(t('{key} 最多 80 字', {key}));
+  if (raw.size !== undefined && !(typeof raw.size === 'number' && raw.size >= 40 && raw.size <= 160)) problems.push(t('size 在 40 到 160 之间'));
   const states: Partial<Record<Phase, string>> = {};
   const given = (raw.states ?? {}) as Record<string, unknown>;
   for (const [phase, image] of Object.entries(given)) {
     if (!PACK_STATES.includes(phase as Phase)) continue; // a newer file's state
-    if (typeof image !== 'string' || !IMAGE.test(image)) problems.push(`状态 ${phase} 的图片要用 base64 的 png、jpeg、webp、gif 或 svg`);
+    if (typeof image !== 'string' || !IMAGE.test(image)) problems.push(t('状态 {phase} 的图片要用 base64 的 png、jpeg、webp、gif 或 svg', {phase}));
     else states[phase as Phase] = image;
   }
-  if (!given.off) problems.push('states.off 必填');
+  if (!given.off) problems.push(t('states.off 必填'));
   const actions: AvatarAction[] = [];
-  if (raw.actions !== undefined && !Array.isArray(raw.actions)) problems.push('actions 是数组');
+  if (raw.actions !== undefined && !Array.isArray(raw.actions)) problems.push(t('actions 是数组'));
   for (const a of Array.isArray(raw.actions) ? (raw.actions.slice(0, 12) as Record<string, unknown>[]) : []) {
-    if (!text(a?.name, 20) || typeof a.image !== 'string' || !IMAGE.test(a.image) || !(typeof a.afterSeconds === 'number' && a.afterSeconds >= 5)) problems.push('每个动作要有 name、image 和 afterSeconds（至少 5 秒）');
+    if (!text(a?.name, 20) || typeof a.image !== 'string' || !IMAGE.test(a.image) || !(typeof a.afterSeconds === 'number' && a.afterSeconds >= 5)) problems.push(t('每个动作要有 name、image 和 afterSeconds（至少 5 秒）'));
     else actions.push({name: a.name as string, image: a.image, afterSeconds: a.afterSeconds});
   }
   if (problems.length) return {problems};

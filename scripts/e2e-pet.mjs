@@ -106,7 +106,7 @@ const launch = () => chromium.launchPersistentContext(profile, {
   channel: 'chrome', headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
   // The test pet stays on the desktop when Chrome quits, as the real one does.
   env: {...process.env, PET_TEST_ALONE: '1'},
-  args: ['--enable-unsafe-extension-debugging', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--use-file-for-fake-audio-capture=${join(work, 'mic.wav')}%noloop`],
+  args: ['--enable-unsafe-extension-debugging', '--accept-lang=zh-CN,zh', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--use-file-for-fake-audio-capture=${join(work, 'mic.wav')}%noloop`],
 });
 let ctx = await launch();
 try {

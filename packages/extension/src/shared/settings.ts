@@ -1,5 +1,5 @@
 /** What the user chose, kept in chrome.storage.local. Secrets the implementations keep are separate (storage.ts). */
-import {ACCOUNT_CODE, DISTRIBUTION, type AvatarKind, choiceProblems, parseService, planVoice, type Catalog, type SlotChoice, type SlotChoices, type VoicePlan, type Service, type WidgetPosition} from '@littlea/kit';
+import {ACCOUNT_CODE, DISTRIBUTION, t, type AvatarKind, choiceProblems, parseService, planVoice, type Catalog, type SlotChoice, type SlotChoices, type VoicePlan, type Service, type WidgetPosition} from '@littlea/kit';
 import {ACCOUNT_SERVICE} from './account.js';
 
 /** A built-in avatar, or `pack:<id>` for one the user added (avatar-packs.ts). */
@@ -139,7 +139,7 @@ export const serviceOf = (settings: Pick<Settings, 'service' | 'account'>): Serv
 
 /** The slots in effect, with what the user filled in for them, or the custom ones. */
 export function effectiveSlots(settings: VoiceSettings): VoicePlan {
-  if (settings.preset === 'custom') return {label: '自定义', slots: settings.custom, duplex: settings.custom.recognizer.id === 'livecode-realtime'};
+  if (settings.preset === 'custom') return {label: t('自定义'), slots: settings.custom, duplex: settings.custom.recognizer.id === 'livecode-realtime'};
   const service = serviceOf(settings);
   const plan = planVoice(settings.duplex, service, settings.presetConfig);
   if (!service) return {...plan, slots: withPresetConfig(plan.slots, settings.presetConfig)};

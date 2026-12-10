@@ -29,6 +29,7 @@ import type {
   Unsubscribe,
 } from './types.js';
 import {DISTRIBUTION} from './distribution.js';
+import {t} from './i18n.js';
 
 export const CONFIRM_TIMEOUT_MS = 120_000;
 const MAX_TRANSCRIPT = 200;
@@ -58,17 +59,22 @@ interface PendingConfirm {
 
 const strip = (text: string) => text.replace(/[\s。．.,，、！!？?；;：:~～…"'“”‘’「」]/g, '').toLowerCase();
 const CANCEL_WORDS = new Set(['停', '停止', '停下', '停下来', '取消', '别做了', '不做了', '算了', '不用了', 'stop', 'cancel']);
-const APPROVE_WORDS = new Set(['确认', '确定', '可以', '好', '好的', '行', '是', '是的', '同意', '没问题', '确认提交', '提交', '允许', 'yes', 'ok', 'approve']);
+const APPROVE_WORDS = new Set(['确认', '确定', '可以', '好', '好的', '行', '是', '是的', '同意', '没问题', '确认提交', '提交', '允许', 'yes', 'ok', 'approve',
+  // English, as strip() leaves it (lower case, no spaces or punctuation): 「go ahead」 → goahead.
+  'yeah', 'yep', 'okay', 'sure', 'confirm', 'goahead', 'doit', 'submit', 'allow', 'agree', 'yesplease', 'open']);
 /** 「退下」 and the like, after an optional 「小安」 and without a trailing 吧/了: the session goes on standby. */
 const DISMISS_WORDS = new Set([
   // 推下, 腿下: how recognition sometimes writes 退下.
   '退下', '推下', '腿下', '退吓', '你退下', '先退下', '你先退下', '退下去', '你可以退下', '下去', '你下去', '你先下去',
   '休息', '你休息', '去休息', '你去休息', '休息一下', '你休息一下', '先休息', '你先休息',
   '待机', '进入待机', '没事', '没你事', '你可以走', '你走吧',
+  'standby', 'gotosleep', 'takeabreak', 'dismissed',
 ]);
 /** 「小安小安」, allowing the homophones recognition writes (晓安, 小按 …), and what follows it. */
-const WAKE = /^[\s，,。.！!、~～…]*(?:[小晓筱肖][安按鞍岸庵俺][\s，,。.！!、~～…]*){2}([\s\S]*)$/;
-const DENY_WORDS = new Set(['不要', '不', '不用', '不行', '取消', '拒绝', '算了', '别', '不同意', '不提交', '不允许', '不可以', 'no', 'deny']);
+const WAKE = /^[\s，,。.！!、~～…]*(?:(?:[小晓筱肖][安按鞍岸庵俺]|[Xx]iao\s*[Aa]n)[\s，,。.！!、~～…]*){2}([\s\S]*)$/;
+const DENY_WORDS = new Set(['不要', '不', '不用', '不行', '取消', '拒绝', '算了', '别', '不同意', '不提交', '不允许', '不可以', 'no', 'deny',
+  // English; 「stop」 is not here: it stops the task (CANCEL_WORDS), as before.
+  'nope', 'nothanks', 'cancel', 'dont', 'donot', 'dontsubmit', 'donotsubmit', 'dontallow', 'reject', 'decline']);
 
 export class SessionCore {
   private running = false;
@@ -201,7 +207,7 @@ export class SessionCore {
     if (this.running && executor) void this.describePage();
   }
 
-  async stop(why = '对话已结束'): Promise<void> {
+  async stop(why = t('对话已结束')): Promise<void> {
     if (!this.active) return;
     this.epoch += 1;
     this.running = false;
@@ -247,10 +253,10 @@ export class SessionCore {
     this.standby = false;
     this.parts.speaker.hush?.(false);
     this.partial = '';
-    this.note('已唤醒');
+    this.note(t('已唤醒'));
     if (rest.trim()) void this.onUtterance(rest, 'voice');
     // A model that heard 「小安小安」 answers by itself.
-    else if (!this.parts.understander.delegation) this.say('我在。');
+    else if (!this.parts.understander.delegation) this.say(t('我在。'));
     this.emit();
   }
 
@@ -260,11 +266,11 @@ export class SessionCore {
     this.stopSpeech();
     this.settle(false);
     if (this.task && isOpen(this.task)) this.parts.executor?.delegate('cancel', 'cancel');
-    this.say('好的，有事再叫我。');
+    this.say(t('好的，有事再叫我。'));
     this.standby = true;
     this.parts.speaker.hush?.(true);
     this.partial = '';
-    this.note('已待机：说「小安小安」唤醒');
+    this.note(t('已待机：说「小安小安」唤醒'));
     this.emit();
   }
 
@@ -283,11 +289,11 @@ export class SessionCore {
     // Still deciding: nothing has been handed over, so there is nothing more to stop.
     if (this.deciding) {
       this.deciding.abort();
-      this.note('已停止');
+      this.note(t('已停止'));
     }
     if (this.task && isOpen(this.task)) {
       this.parts.executor?.delegate('cancel', 'cancel');
-      this.note('已请求停止任务');
+      this.note(t('已请求停止任务'));
     }
     this.stopSpeech();
   }
@@ -365,17 +371,17 @@ export class SessionCore {
       if (DENY_WORDS.has(word)) return this.settle(false);
       // A sound, not an answer: asked again.
       if (word.length < 2) {
-        this.say(`请说「${this.pending.view.approveLabel}」或者「${this.pending.view.denyLabel}」。`);
+        this.say(t('请说「{approve}」或者「{deny}」。', {approve: this.pending.view.approveLabel, deny: this.pending.view.denyLabel}));
         return;
       }
       // Anything else is something new (「等一下，金额改成 2400」): what waited is not done, so it can
       // never go ahead with what was there before, and the words are taken as they are.
-      this.settle(false, '你有新的要求');
+      this.settle(false, t('你有新的要求'));
     }
     if (CANCEL_WORDS.has(word)) {
       if (this.task && isOpen(this.task)) {
         this.parts.executor?.delegate('cancel', text);
-        this.note('已请求停止任务');
+        this.note(t('已请求停止任务'));
       }
       this.stopSpeech();
       return;
@@ -387,7 +393,7 @@ export class SessionCore {
     if (this.task && isOpen(this.task) && executor && !this.parts.understander.delegation) {
       executor.delegate('task', text);
       this.added = {text, at: this.now()};
-      this.note('已补充给正在执行的任务');
+      this.note(t('已补充给正在执行的任务'));
       return;
     }
 
@@ -409,11 +415,11 @@ export class SessionCore {
       if (controller.signal.aborted) return;
       if (decision.kind === 'delegate') {
         if (!executor) {
-          this.say('现在没有连接执行端，没法替你操作。可以在设置里选择执行方式。');
+          this.say(t('现在没有连接执行端，没法替你操作。可以在设置里选择执行方式。'));
           return;
         }
         if (this.executorState?.state !== 'online') {
-          this.say(`${DISTRIBUTION.dshApp} 还没连上，我现在办不了事。打开 ${DISTRIBUTION.dshApp} 后再跟我说一次。`);
+          this.say(t('{app} 还没连上，我现在办不了事。打开 {app} 后再跟我说一次。', {app: DISTRIBUTION.dshApp}));
           return;
         }
         this.added = undefined;
@@ -517,11 +523,11 @@ export class SessionCore {
             this.finishTask('stopped');
             this.acting = undefined;
             this.parts.understander.delegation?.report({kind: 'stopped'});
-            if (this.running) this.say(`和 ${DISTRIBUTION.dshApp} 断开了，这件事停下了。等它连上（打开 ${DISTRIBUTION.dshApp} 就会自动连），再跟我说一次。`);
+            if (this.running) this.say(t('和 {app} 断开了，这件事停下了。等它连上（打开 {app} 就会自动连），再跟我说一次。', {app: DISTRIBUTION.dshApp}));
           }
           this.setIssue({slot: 'executor', code: 'offline', message: event.state.reason, fatal: false});
         } else if (event.state.state === 'pairing') {
-          this.setIssue({slot: 'executor', code: 'pairing', message: `还没和这台电脑的 ${DISTRIBUTION.dshApp} 连上：${DISTRIBUTION.dshAdd}`, fatal: false});
+          this.setIssue({slot: 'executor', code: 'pairing', message: t('还没和这台电脑的 {app} 连上：{add}', {app: DISTRIBUTION.dshApp, add: t(DISTRIBUTION.dshAdd)}), fatal: false});
         }
         this.emit();
         return;
@@ -540,10 +546,10 @@ export class SessionCore {
       case 'confirm': {
         const asking = this.ask({
           source: 'executor',
-          title: '需要你确认',
+          title: t('需要你确认'),
           detail: event.summary,
-          approveLabel: '同意',
-          denyLabel: '不同意',
+          approveLabel: t('同意'),
+          denyLabel: t('不同意'),
         });
         this.executorConfirm = {confirmId: event.confirmId, pendingId: this.pending?.view.id};
         const approved = await asking;
@@ -560,7 +566,7 @@ export class SessionCore {
         this.pending = undefined;
         clearTimeout(pending.timer);
         pending.resolve(event.approved === true);
-        this.note(event.approved === true ? '已在别处同意' : event.approved === false ? '已在别处拒绝' : '已在别处处理');
+        this.note(event.approved === true ? t('已在别处同意') : event.approved === false ? t('已在别处拒绝') : t('已在别处处理'));
         this.emit();
         return;
       }
@@ -582,7 +588,7 @@ export class SessionCore {
     if (!this.running || this.standby || this.muted || this.pending) return this.log(`ignored a delegation (${kind})`);
     const {executor, understander} = this.parts;
     if (!executor || this.executorState?.state !== 'online') {
-      this.note('执行端还没连上，这件事没有开始');
+      this.note(t('执行端还没连上，这件事没有开始'));
       understander.delegation?.report({kind: 'failed'});
       return;
     }
@@ -592,8 +598,8 @@ export class SessionCore {
     this.log(`to the executor: ${kind}${open ? ' (more words)' : ''}`);
     if (kind === 'task' && open) this.added = {text, at: this.now()};
     else if (kind === 'task') this.added = undefined;
-    if (kind === 'cancel') this.note('已请求停止任务');
-    else if (open) this.note('已补充给正在执行的任务');
+    if (kind === 'cancel') this.note(t('已请求停止任务'));
+    else if (open) this.note(t('已补充给正在执行的任务'));
     else {
       this.heard = {text, since: this.now(), updatedAt: this.now()};
       this.pageSteps = [];
@@ -615,7 +621,7 @@ export class SessionCore {
     executor.delegate('task', this.handOver(added.text));
     this.pageSteps = [];
     this.task = {taskId: 'pending', status: 'running', title: clip(added.text, 60), detail: '', steps: []};
-    this.note(`补充的话再交给 ${DISTRIBUTION.dshApp} 一次`);
+    this.note(t('补充的话再交给 {app} 一次', {app: DISTRIBUTION.dshApp}));
     this.emit();
     return true;
   }
@@ -648,7 +654,7 @@ export class SessionCore {
       case 'done': {
         this.finishTask('done');
         const full = event.text.trim();
-        if (!full) return this.say('好了。');
+        if (!full) return this.say(t('好了。'));
         this.push({role: 'assistant', text: clip(full, 2000)});
         this.remember({role: 'assistant', text: clip(full, 600)});
         const summarize = this.parts.understander.summarize;
@@ -662,11 +668,11 @@ export class SessionCore {
       }
       case 'failed':
         this.finishTask('failed');
-        this.say('这件事没做成，详细原因在侧边栏的任务卡里。');
+        this.say(t('这件事没做成，详细原因在侧边栏的任务卡里。'));
         return;
       case 'stopped':
         this.finishTask('stopped');
-        if (!this.standby) this.say('已经停下了。');
+        if (!this.standby) this.say(t('已经停下了。'));
         return;
       case 'other':
         return;
@@ -704,21 +710,21 @@ export class SessionCore {
     this.emit();
     const refused = await this.siteRefused();
     if (refused) {
-      this.acted(request, `${STEP_WORDS[request.action]}（你没有同意）`, byModel);
+      this.acted(request, t('{step}（你没有同意）', {step: stepWord(request.action)}), byModel);
       return browserError(request.call_id, 'denied', `The user did not allow the assistant on ${refused}. Do not try another way; tell the user it was not done.`);
     }
     const sensitive = await this.parts.page.inspect(request).catch(() => undefined);
     if (sensitive) {
       const approved = await this.ask({source: 'page', ...sensitive});
       if (!approved) {
-        this.acted(request, `${STEP_WORDS[request.action]}（你没有同意）`, byModel);
+        this.acted(request, t('{step}（你没有同意）', {step: stepWord(request.action)}), byModel);
         return browserError(request.call_id, 'denied', `The user declined: ${sensitive.title} Do not try another way; tell the user it was not done.`);
       }
     }
     const result = await this.parts.page
       .execute(request)
       .catch(error => browserError(request.call_id, 'failed', errorText(error)));
-    this.acted(request, result.ok ? pageStep(request, result.data) : `${STEP_WORDS[request.action]}（没成功）`, byModel);
+    this.acted(request, result.ok ? pageStep(request, result.data) : t('{step}（没成功）', {step: stepWord(request.action)}), byModel);
     return result;
   }
 
@@ -734,11 +740,11 @@ export class SessionCore {
     if (access.state === 'denied') return access.origin;
     const approved = await this.ask({
       source: 'page',
-      title: `要让我查看和操作 ${access.origin.replace(/^https?:\/\//, '')} 这个网页吗？`,
-      detail: '这个网站这次对话还没用过。',
-      target: '允许后，这次对话都可以；提交、付款、发送、删除仍会再问你。',
-      approveLabel: '允许',
-      denyLabel: '不允许',
+      title: t('要让我查看和操作 {site} 这个网页吗？', {site: access.origin.replace(/^https?:\/\//, '')}),
+      detail: t('这个网站这次对话还没用过。'),
+      target: t('允许后，这次对话都可以；提交、付款、发送、删除仍会再问你。'),
+      approveLabel: t('允许'),
+      denyLabel: t('不允许'),
       // Told the long question, the model answered it instead of asking.
     }, '需要用户先点「允许」，才能看这个网页。请告诉用户：要看这个网页，请先点允许。');
     page.allow?.(access.origin, approved);
@@ -769,13 +775,13 @@ export class SessionCore {
     return new Promise<boolean>(resolve => {
       const id = `c-${++this.confirmSeq}`;
       const timer = setTimeout(() => {
-        this.note('确认已超时，未执行');
+        this.note(t('确认已超时，未执行'));
         this.settle(false);
       }, timeout);
       this.pending = {view: {...view, id, deadline: this.now() + timeout}, resolve, timer};
       this.stopSpeech();
       this.parts.understander.delegation?.report({kind: 'progress', text: tell});
-      this.say(view.source === 'page' ? `${view.title}说「${view.approveLabel}」或「${view.denyLabel}」。` : `${view.detail}，可以吗？`);
+      this.say(view.source === 'page' ? t('{title}说「{approve}」或「{deny}」。', {title: view.title, approve: view.approveLabel, deny: view.denyLabel}) : t('{detail}，可以吗？', {detail: view.detail}));
       this.emit();
     });
   }
@@ -786,7 +792,7 @@ export class SessionCore {
     this.pending = undefined;
     clearTimeout(pending.timer);
     pending.resolve(approved);
-    if (this.running) this.note(approved ? `已确认：${pending.view.approveLabel}` : why ? `未执行（${why}）` : `未执行：${pending.view.denyLabel}`);
+    if (this.running) this.note(approved ? t('已确认：{label}', {label: pending.view.approveLabel}) : why ? t('未执行（{why}）', {why}) : t('未执行：{label}', {label: pending.view.denyLabel}));
     this.emit();
   }
 
@@ -840,17 +846,17 @@ export class SessionCore {
     const task = this.task;
     const make = (stage: Activity['stage'], text: string): Activity => ({stage, text, heard: this.heard.text, since: this.heard.since, updatedAt: this.heard.updatedAt, ...(task?.openable ? {elsewhere: true} : {})});
     if (task && isOpen(task)) {
-      if (this.acting) return make('working', `正在${STEP_WORDS[this.acting.action]}`);
-      if (task.taskId === 'pending') return make('handed', `已交给 ${DISTRIBUTION.dshApp}，等它开始`);
+      if (this.acting) return make('working', t('正在{step}', {step: stepWord(this.acting.action)}));
+      if (task.taskId === 'pending') return make('handed', t('已交给 {app}，等它开始', {app: DISTRIBUTION.dshApp}));
       const last = this.steps(task).at(-1);
-      if (!last) return make('working', `${DISTRIBUTION.dshApp} 在想怎么做`);
+      if (!last) return make('working', t('{app} 在想怎么做', {app: DISTRIBUTION.dshApp}));
       // The browser carries out page actions itself, so it knows they are over.
       const pageStepsDone = task.steps.filter(step => PAGE_STEP_TEXTS.has(step.text)).length <= this.pageSteps.length;
       if (PAGE_STEP_TEXTS.has(task.steps.at(-1)!.text) && pageStepsDone)
-        return make('working', /（(?:没成功|你没有同意)）$/.test(last.text) ? `${last.text}，在想下一步` : `已${last.text}，在想下一步`);
-      return make('working', `第 ${task.steps.length} 步：${last.text}`);
+        return make('working', UNDONE_STEP.test(last.text) ? t('{step}，在想下一步', {step: last.text}) : t('已{step}，在想下一步', {step: last.text}));
+      return make('working', t('第 {n} 步：{step}', {n: task.steps.length, step: last.text}));
     }
-    return this.deciding ? make('thinking', '听到了，正在想') : undefined;
+    return this.deciding ? make('thinking', t('听到了，正在想')) : undefined;
   }
 
   view(): SessionView {
@@ -884,7 +890,7 @@ function asksForMore(text: string): boolean {
 }
 
 export function isDismissal(word: string): boolean {
-  const core = word.replace(/^(?:[小晓筱][安按鞍岸])+/, '').replace(/[吧了啦呀哈嘛]+$/, '');
+  const core = word.replace(/^(?:[小晓筱][安按鞍岸]|xiaoan)+/, '').replace(/[吧了啦呀哈嘛]+$/, '');
   return DISMISS_WORDS.has(core);
 }
 
@@ -904,10 +910,28 @@ export function echoes(heard: string, said: string): boolean {
   return previous[said.length]! / heard.length >= 0.7;
 }
 
-const STEP_WORDS: Record<BrowserRequest['action'], string> = {
-  snapshot: '查看页面', read: '读取页面内容', fill: '填写', click: '点击', navigate: '打开网页', scroll: '滚动页面',
-};
+/** The executor's own names for page steps (dsh-plugin): matched, so they stay Chinese. */
 const PAGE_STEP_TEXTS = new Set(['查看页面', '读取页面内容', '填写', '点击', '打开网页', '滚动页面']);
+/** A page step that did not happen (「点击（你没有同意）」), in either language. */
+const UNDONE_STEP = /(?:（(?:没成功|你没有同意)）|\((?:didn't work|you didn't allow it)\))$/;
+
+/** A page step's word, as shown. */
+function stepWord(action: BrowserRequest['action']): string {
+  switch (action) {
+    case 'snapshot':
+      return t('查看页面');
+    case 'read':
+      return t('读取页面内容');
+    case 'fill':
+      return t('填写');
+    case 'click':
+      return t('点击');
+    case 'navigate':
+      return t('打开网页');
+    case 'scroll':
+      return t('滚动页面');
+  }
+}
 
 /** The executor names page steps generically; the browser knows which element: use its words. */
 function withPageSteps(steps: TaskUpdate['steps'], pageSteps: string[], acting: boolean): TaskUpdate['steps'] {
@@ -926,21 +950,21 @@ function pageStep(request: BrowserRequest, data: unknown): string {
   const target = typeof (data as {target?: unknown})?.target === 'string' ? (data as {target: string}).target : '';
   switch (request.action) {
     case 'snapshot':
-      return '查看页面';
+      return stepWord('snapshot');
     case 'read':
-      return '读取页面内容';
+      return stepWord('read');
     case 'fill':
-      return target ? `填写「${clip(target, 20)}」` : '填写';
+      return target ? t('填写「{target}」', {target: clip(target, 20)}) : stepWord('fill');
     case 'click':
-      return target ? `点击「${clip(target, 20)}」` : '点击';
+      return target ? t('点击「{target}」', {target: clip(target, 20)}) : stepWord('click');
     case 'navigate':
       try {
-        return `打开 ${new URL(request.args.url).host}`;
+        return t('打开 {host}', {host: new URL(request.args.url).host});
       } catch {
-        return '打开网页';
+        return stepWord('navigate');
       }
     case 'scroll':
-      return '滚动页面';
+      return stepWord('scroll');
   }
 }
 
@@ -985,7 +1009,7 @@ export function speakable(text: string): string {
   if (plain.length <= SPOKEN_RESULT_CHARS) return plain;
   const head = plain.slice(0, SPOKEN_RESULT_CHARS);
   const cut = lastSentenceEnd(head);
-  return `${cut > 20 ? head.slice(0, cut) : `${head}…`}详细内容在侧边栏。`;
+  return `${cut > 20 ? head.slice(0, cut) : `${head}…`}${t('详细内容在侧边栏。')}`;
 }
 
 function errorText(error: unknown): string {

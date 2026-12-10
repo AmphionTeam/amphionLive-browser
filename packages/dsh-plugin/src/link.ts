@@ -238,7 +238,7 @@ export class BrowserLink {
         await this.start(agent);
         const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
         this.pairCode = {code, expires: this.now() + PAIR_CODE_TTL_MS};
-        return `浏览器配对码：${code}（5 分钟内有效，只能尝试一次）。在 LittleA插件的引导页或设置里输入。`;
+        return `浏览器配对码：${code}（5 分钟内有效，只能尝试一次）。在 AmphionLive Browser插件的引导页或设置里输入。`;
       }
       case 'off':
         await this.stop();

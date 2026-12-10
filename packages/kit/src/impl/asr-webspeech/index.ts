@@ -3,6 +3,7 @@
  * Chrome the audio goes to the browser vendor's recognition service, and that is what the user is told.
  */
 import type {ImplFactory, IssueCode, Recognizer, RecognizerEvent, Unsubscribe} from '../../types.js';
+import {t} from '../../i18n.js';
 
 interface SpeechResultLike {
   readonly isFinal: boolean;
@@ -144,15 +145,15 @@ function describeError(error: string): {code: IssueCode; message: string; fatal:
       return undefined;
     case 'not-allowed':
     case 'service-not-allowed':
-      return {code: 'mic-denied', message: '麦克风没有授权', fatal: true};
+      return {code: 'mic-denied', message: t('麦克风没有授权'), fatal: true};
     case 'audio-capture':
-      return {code: 'mic-missing', message: '没有找到可用的麦克风', fatal: true};
+      return {code: 'mic-missing', message: t('没有找到可用的麦克风'), fatal: true};
     case 'network':
-      return {code: 'network', message: '语音识别服务连不上', fatal: false};
+      return {code: 'network', message: t('语音识别服务连不上'), fatal: false};
     case 'language-not-supported':
-      return {code: 'not-configured', message: '浏览器不支持这个识别语言', fatal: true};
+      return {code: 'not-configured', message: t('浏览器不支持这个识别语言'), fatal: true};
     default:
-      return {code: 'unavailable', message: '语音识别暂时不可用', fatal: false};
+      return {code: 'unavailable', message: t('语音识别暂时不可用'), fatal: false};
   }
 }
 
@@ -160,15 +161,15 @@ export const webSpeechRecognizer: ImplFactory<Recognizer> = {
   meta: {
     id: 'webspeech',
     slot: 'recognizer',
-    label: '浏览器语音识别',
-    summary: '使用浏览器自带的识别能力，不需要配置。',
-    dataFlow: () => 'Chrome 会把你的声音发送到浏览器厂商的识别服务处理，不是只在本机。',
-    fields: [{key: 'lang', label: '识别语言', kind: 'text', placeholder: 'zh-CN'}],
+    get label() { return t('浏览器语音识别'); },
+    get summary() { return t('使用浏览器自带的识别能力，不需要配置。'); },
+    dataFlow: () => t('Chrome 会把你的声音发送到浏览器厂商的识别服务处理，不是只在本机。'),
+    fields: [{key: 'lang', get label() { return t('识别语言'); }, kind: 'text', placeholder: 'zh-CN'}],
   },
   supported: () => speechRecognition() !== undefined,
   create: config => {
     const Ctor = speechRecognition();
-    if (!Ctor) throw new Error('这个浏览器不支持语音识别');
+    if (!Ctor) throw new Error(t('这个浏览器不支持语音识别'));
     return new WebSpeechRecognizer(Ctor, config.lang?.trim() || 'zh-CN');
   },
 };

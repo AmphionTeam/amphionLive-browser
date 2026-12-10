@@ -12,7 +12,7 @@ import {catalog, extensionEnv, type StorageAccess} from './shared/catalog.js';
 import {PORT_NAME, type Command, type OffscreenMessage, type PageCall, type PageReply, type ViewMessage, type WorkerMessage} from './shared/messages.js';
 import {effectiveSlots, settingsProblems, loadSettings as loadStored, originOf, siteAllowed} from './shared/settings.js';
 import {DIAGNOSTICS_KEY, Diagnostics} from './shared/diagnostics.js';
-import {DISTRIBUTION} from '@littlea/kit';
+import {DISTRIBUTION, t} from '@littlea/kit';
 
 /** This document has only chrome.runtime: storage and tabs are read through the service worker. */
 const ask = <T>(message: WorkerMessage) => chrome.runtime.sendMessage(message) as Promise<T>;
@@ -213,7 +213,7 @@ function watchQuiet(view: SessionView): void {
     quietTimer = undefined;
     if (!session?.active) return;
     if (session.busy) return watchQuiet(view);
-    void session.stop('五分钟没有说话，对话已结束。点小安可以再开始');
+    void session.stop(t('五分钟没有说话，对话已结束。点小安可以再开始'));
   }, DUPLEX_QUIET_MS);
 }
 
@@ -332,7 +332,7 @@ async function switchMode(): Promise<void> {
   switchWaiting = false;
   const tabId = boundTabId;
   const kept = granted;
-  await current.stop(want ? '正在切换到全双工对话' : '正在切换到三段式对话');
+  await current.stop(want ? t('正在切换到全双工对话') : t('正在切换到三段式对话'));
   await startSession(tabId, true, undefined, kept);
 }
 
@@ -341,10 +341,10 @@ async function startSession(tabId: number | undefined, unasked = false, without?
   let stored = await loadSettings();
   // The account login ran out: it is renewed there and then (Chrome's sign-in window), not sent to the settings.
   if (stored.account && stored.accountExpired) {
-    broadcast(idleView({slot: 'session', code: 'auth', message: `请在弹出的窗口里用${DISTRIBUTION.login}，登好就接着开始`, fatal: false}));
+    broadcast(idleView({slot: 'session', code: 'auth', message: t('请在弹出的窗口里用{login}，登好就接着开始', {login: DISTRIBUTION.login}), fatal: false}));
     const answer = (await chrome.runtime.sendMessage({type: 'account.login'} satisfies WorkerMessage).catch(() => undefined)) as {ok?: boolean; error?: string} | undefined;
     if (!answer?.ok) {
-      broadcast(idleView({slot: 'session', code: 'auth', message: answer?.error || `${DISTRIBUTION.login}没有完成，点小安再试一次`, fatal: true}));
+      broadcast(idleView({slot: 'session', code: 'auth', message: answer?.error || t('{login}没有完成，点小安再试一次', {login: DISTRIBUTION.login}), fatal: true}));
       return;
     }
     stored = await loadSettings();
@@ -422,8 +422,8 @@ async function startSession(tabId: number | undefined, unasked = false, without?
     broadcast(view);
     if (duplex && view.phase !== 'off' && view.phase !== 'error') watchQuiet(view);
   });
-  if (without) session.remark(`${without}，这次改用三段式`);
-  else if (kept) session.remark(duplex ? '已切换到全双工对话' : '已切换到三段式对话');
+  if (without) session.remark(t('{reason}，这次改用三段式', {reason: without}));
+  else if (kept) session.remark(duplex ? t('已切换到全双工对话') : t('已切换到三段式对话'));
   const current = session;
   await current.start();
   const issue = current.currentIssue;

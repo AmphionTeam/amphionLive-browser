@@ -4,6 +4,7 @@
  * the executor through a `delegate` tool, with the user's own words.
  */
 import type {Decision, Exchange, ImplFactory, Turn, Understander} from '../../types.js';
+import {t} from '../../i18n.js';
 
 const DELEGATE_TOOL = {
   type: 'function',
@@ -139,7 +140,7 @@ class OpenAICompatibleUnderstander implements Understander {
     );
     const body = (await response.json()) as {choices?: {message?: {content?: string}}[]};
     const text = body.choices?.[0]?.message?.content?.trim();
-    if (!text) throw new ApiError('对话模型没有返回内容', 'other');
+    if (!text) throw new ApiError(t('对话模型没有返回内容'), 'other');
     return text;
   }
 
@@ -154,11 +155,11 @@ class OpenAICompatibleUnderstander implements Understander {
       });
     } catch (error) {
       if (signal.aborted) throw error;
-      throw new ApiError('对话模型连不上，检查接口地址和网络', 'network');
+      throw new ApiError(t('对话模型连不上，检查接口地址和网络'), 'network');
     }
     if (response.status === 401 || response.status === 403)
-      throw new ApiError('对话模型拒绝了密钥，检查设置里的密钥', 'auth');
-    if (!response.ok) throw new ApiError(`对话模型返回错误（${response.status}）`, 'other');
+      throw new ApiError(t('对话模型拒绝了密钥，检查设置里的密钥'), 'auth');
+    if (!response.ok) throw new ApiError(t('对话模型返回错误（{status}）', {status: response.status}), 'other');
     return response;
   }
 }
@@ -203,7 +204,7 @@ function host(url: string): string {
   try {
     return new URL(url).host;
   } catch {
-    return '所填的接口地址';
+    return t('所填的接口地址');
   }
 }
 
@@ -211,22 +212,22 @@ export const openAIUnderstander: ImplFactory<Understander> = {
   meta: {
     id: 'openai-compatible',
     slot: 'understander',
-    label: '对话模型（OpenAI 兼容接口）',
-    summary: '能直接回答的问题由对话模型回答，需要操作网页的交给执行端。',
+    get label() { return t('对话模型（OpenAI 兼容接口）'); },
+    get summary() { return t('能直接回答的问题由对话模型回答，需要操作网页的交给执行端。'); },
     dataFlow: config =>
-      `你的话（文字）和当前网页的标题、地址会发送到 ${host(config.baseUrl ?? '')}；密钥保存在本浏览器。`,
+      t('你的话（文字）和当前网页的标题、地址会发送到 {host}；密钥保存在本浏览器。', {host: host(config.baseUrl ?? '')}),
     fields: [
-      {key: 'baseUrl', label: '接口地址', kind: 'url', placeholder: 'https://api.deepseek.com/v1', required: true},
-      {key: 'model', label: '模型', kind: 'text', placeholder: 'deepseek-chat', required: true},
-      {key: 'apiKey', label: '密钥', kind: 'secret', required: true},
-      {key: 'instructions', label: '补充说明', kind: 'text', placeholder: '例如：你是某某官网的导览助手', help: '加在系统提示后面'},
+      {key: 'baseUrl', get label() { return t('接口地址'); }, kind: 'url', placeholder: 'https://api.deepseek.com/v1', required: true},
+      {key: 'model', get label() { return t('模型'); }, kind: 'text', placeholder: 'deepseek-chat', required: true},
+      {key: 'apiKey', get label() { return t('密钥'); }, kind: 'secret', required: true},
+      {key: 'instructions', get label() { return t('补充说明'); }, kind: 'text', get placeholder() { return t('例如：你是某某官网的导览助手'); }, get help() { return t('加在系统提示后面'); }},
     ],
   },
   create: (config, env) => {
     const baseUrl = (config.baseUrl ?? '').trim().replace(/\/+$/, '');
     const model = (config.model ?? '').trim();
     const apiKey = (config.apiKey ?? '').trim();
-    if (!baseUrl || !model || !apiKey) throw new ApiError('对话模型还没配置完整', 'not-configured');
+    if (!baseUrl || !model || !apiKey) throw new ApiError(t('对话模型还没配置完整'), 'not-configured');
     return new OpenAICompatibleUnderstander(baseUrl, model, apiKey, env.fetch, config.instructions?.trim() || undefined);
   },
 };

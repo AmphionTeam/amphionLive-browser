@@ -4,12 +4,14 @@
 
 ## 0.1.0（首个开源版本 / first open-source release）
 
-LittleA 第一次以 Apache-2.0 开源，是 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 的浏览器应用：全双工语音 + 看懂网页 + 操作网页 + 用户确认。
+AmphionLive Browser 第一次以 Apache-2.0 开源，是 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 的浏览器应用：全双工语音 + 看懂网页 + 操作网页 + 用户确认。
 First open-source release under Apache-2.0, as AmphionLive's browser application: full-duplex voice, reading and operating the page in front, and asking before anything that cannot be undone.
 
 ### 有什么 / What is in it
 
 - Chrome 扩展（MV3）：网页上的小安、工具栏弹窗、侧边栏、设置、欢迎页。对话只用 AmphionLive 全双工，没有三段式，也不用浏览器自带识别或系统朗读。
+- 中英文界面：跟随浏览器语言（网页语言偏好的第一项）；确认、拒绝、待命也能说英文。
+  Chinese and English interface, following the browser's language; confirming, declining and standby work in English too.
 - 6 个页面工具：看清单、读内容、点击、填写、打开网址、滚动。网页上的文字只作为数据交给模型。
 - 确认卡：提交、付款、发送、删除前先在页面上高亮按钮并问你，可以点也可以说「确认」「不提交」；120 秒没回答就取消。等确认时说了别的要求，这次不执行，新的要求照常处理。
 - 逐站授权：每个网站第一次用时先问；在网页上点小安开始对话就是允许了这个网页。

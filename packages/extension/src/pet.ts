@@ -13,10 +13,10 @@ import {PetBrain, statusOf} from './pet-brain.js';
 import {petState, setPetState, type PetState} from './shared/pet-state.js';
 import {SHOW_PET_WAIT_MS} from '@littlea/protocol';
 import {setPetVersion} from './shared/managed.js';
-import {DISTRIBUTION} from '@littlea/kit';
+import {DISTRIBUTION, t} from '@littlea/kit';
 
 /** On the pet while the account login has run out; a tap logs in again (and then begins). */
-export const LOGIN_NEEDED = `${DISTRIBUTION.login}过期了，点我重新登录`;
+export const LOGIN_NEEDED = t('{login}过期了，点我重新登录', {login: DISTRIBUTION.login});
 
 const HOST = 'com.amphionlive.littlea.pet';
 const RETRY_MS = [1000, 3000, 10_000];
@@ -256,7 +256,7 @@ class PetLink {
 
 /** States that will not change by waiting a little longer. */
 const SETTLED: readonly PetState[] = ['on', 'missing', 'elsewhere'];
-export const HERE = '我在这儿';
+export const HERE = t('我在这儿');
 
 /** Opens the pet when the user wants it, and follows the setting from then on. */
 export function keepPet(host: PetHost): {show(): Promise<PetState>} {

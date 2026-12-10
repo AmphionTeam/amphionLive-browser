@@ -29,6 +29,8 @@ export interface Distribution {
   modelPageTools: boolean;
   /** Only full duplex (AmphionLive): no three-stage conversation and no other recognition, model or voice; true for the open edition. */
   duplexOnly: boolean;
+  /** English shown where the browser's language is not Chinese (i18n.ts); false: always Chinese. */
+  english: boolean;
   /** AmphionLive's hosted DSH for a 4Hz account (its pass comes with the call through 4Hz's APIHub); '' none. */
   fourhzDsh: string;
 }
@@ -47,5 +49,6 @@ export const DISTRIBUTION: Distribution = {
   modelPageTools: true,
   fourhzDsh: 'https://live.amphiondev.com/xiaoan/dsh',
   duplexOnly: true, // AmphionLive only: no three-stage conversation, no other voice service
+  english: true, // shown in English where the browser is not in Chinese (i18n.ts)
   petInstall: '运行 pnpm install-local',
 };

@@ -13,7 +13,7 @@
  *
  * The worker alone renews the login (account-store.ts): a refresh token used twice ends it.
  */
-import {ACCOUNT_CODE, DISTRIBUTION} from '@littlea/kit';
+import {ACCOUNT_CODE, DISTRIBUTION, t} from '@littlea/kit';
 import type {WorkerMessage} from './messages.js';
 
 declare const __ACCOUNT_HOST__: string;
@@ -75,12 +75,12 @@ const pause = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
 
 export async function startLogin(): Promise<LoginStep> {
   const {status, body} = await post('/auth/device/code', {client_name: '小安浏览器插件'}).catch(() => {
-    throw new Error('连不上登录服务，请检查网络后再试');
+    throw new Error(t('连不上登录服务，请检查网络后再试'));
   });
-  if (status === 429) throw new Error('请求太频繁，请一分钟后再试');
+  if (status === 429) throw new Error(t('请求太频繁，请一分钟后再试'));
   const {device_code: deviceCode, user_code: userCode, verification_uri_complete: url} = body;
   // The page is opened for the user: the account's own host and nothing else.
-  if (status !== 200 || typeof deviceCode !== 'string' || typeof userCode !== 'string' || typeof url !== 'string' || new URL(url).origin !== ACCOUNT_HOST) throw new Error('登录服务暂时不可用，请稍后再试');
+  if (status !== 200 || typeof deviceCode !== 'string' || typeof userCode !== 'string' || typeof url !== 'string' || new URL(url).origin !== ACCOUNT_HOST) throw new Error(t('登录服务暂时不可用，请稍后再试'));
   let every = Math.max(1, Number(body.interval) || 5) * 1000;
   return {
     userCode,
@@ -95,8 +95,8 @@ export async function startLogin(): Promise<LoginStep> {
         if (answer.status === 200 && typeof answer.body.access_token === 'string' && typeof answer.body.refresh_token === 'string') return answer.body as unknown as Grant;
         const error = typeof answer.body.error === 'string' ? answer.body.error : (answer.body.error as {code?: string} | undefined)?.code;
         if (error === 'slow_down') every += 5000;
-        else if (error === 'access_denied') throw new Error('没有授权：被拒绝，或账号还没有开通');
-        else if (error === 'expired_token' || error === 'invalid_grant') throw new Error('登录超时，请重新登录');
+        else if (error === 'access_denied') throw new Error(t('没有授权：被拒绝，或账号还没有开通'));
+        else if (error === 'expired_token' || error === 'invalid_grant') throw new Error(t('登录超时，请重新登录'));
       }
     },
   };
@@ -130,9 +130,9 @@ export async function handoffExchange(code: string): Promise<Grant | undefined> 
 }
 
 const SSO_ERRORS: Record<number, string> = {
-  401: '这个账号不能登录：还没开通，或登录已失效，请重试',
-  403: '账号还没有开通，请联系管理员',
-  429: '请求太频繁，请一分钟后再试',
+  401: t('这个账号不能登录：还没开通，或登录已失效，请重试'),
+  403: t('账号还没有开通，请联系管理员'),
+  429: t('请求太频繁，请一分钟后再试'),
 };
 
 type Identity = Pick<typeof chrome.identity, 'getRedirectURL' | 'launchWebAuthFlow'>;
@@ -156,25 +156,25 @@ export async function ssoLogin(identity: Identity = chrome.identity, {interactiv
     // window might send it back by itself (not seen yet): `patient` waits up to 10 s for that instead of ending at its page.
     answer = await identity.launchWebAuthFlow({url: url.toString(), interactive, ...(interactive ? {} : {timeoutMsForNonInteractive: 10_000, ...(patient ? {abortOnLoadForNonInteractive: false} : {})})});
   } catch {
-    throw new Error('登录没有完成：窗口被关掉了，或登录页打不开');
+    throw new Error(t('登录没有完成：窗口被关掉了，或登录页打不开'));
   }
   const came = new URL(answer ?? '', back);
-  if (came.origin !== back.origin || came.pathname !== back.pathname || came.searchParams.get('state') !== state) throw new Error('登录没有完成，请重试');
+  if (came.origin !== back.origin || came.pathname !== back.pathname || came.searchParams.get('state') !== state) throw new Error(t('登录没有完成，请重试'));
   const token = came.searchParams.get('token');
-  if (!token) throw new Error('登录没有完成，请重试');
+  if (!token) throw new Error(t('登录没有完成，请重试'));
   const response = await fetch(`${ACCOUNT_SERVICE}/sso/exchange`, {method: 'POST', credentials: 'omit', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token}), signal: AbortSignal.timeout(30_000)}).catch(() => undefined);
-  if (!response) throw new Error('连不上登录服务，请检查网络后再试');
+  if (!response) throw new Error(t('连不上登录服务，请检查网络后再试'));
   const body = (await response.json().catch(() => ({}))) as Partial<Grant>;
   if (response.ok && typeof body.access_token === 'string' && typeof body.refresh_token === 'string') return body as Grant;
-  throw new Error(SSO_ERRORS[response.status] ?? '登录服务暂时不可用，请稍后再试');
+  throw new Error(SSO_ERRORS[response.status] ?? t('登录服务暂时不可用，请稍后再试'));
 }
 
 /** Words for what the gateway says about an invite. */
 const INVITE_ERRORS: Record<string, string> = {
-  invalid_invite: '这个邀请链接无效、已过期或已经用完了，请向发给你的人要一个新的。',
-  invite_disabled: '这个服务现在不开放邀请注册，请联系发给你链接的人。',
-  display_name_required: '请填一下你的名字（最多 64 个字）。',
-  origin_not_allowed: '这个版本的小安还不能用邀请登录，请更新小安。',
+  invalid_invite: t('这个邀请链接无效、已过期或已经用完了，请向发给你的人要一个新的。'),
+  invite_disabled: t('这个服务现在不开放邀请注册，请联系发给你链接的人。'),
+  display_name_required: t('请填一下你的名字（最多 64 个字）。'),
+  origin_not_allowed: t('这个版本的小安还不能用邀请登录，请更新小安。'),
 };
 
 /** An invite turned into an account of this person's own (AmphionLive's /auth/invite/redeem); rejects with words for the user. */
@@ -182,7 +182,7 @@ export async function redeemInvite(code: string, name: string): Promise<Grant> {
   const answer = await post('/auth/invite/redeem', {code, display_name: name.trim(), client: 'app', device_name: '小安浏览器插件'})
     .catch(() => ({status: 0, body: {}} as {status: number; body: Record<string, unknown>}));
   if (answer.status === 200 && typeof answer.body.access_token === 'string' && typeof answer.body.refresh_token === 'string') return answer.body as unknown as Grant;
-  if (answer.status === 0) throw new Error('连不上服务，请检查网络后再试。');
-  if (answer.status === 429) throw new Error('试得太频繁了，请过一分钟再试。');
-  throw new Error(INVITE_ERRORS[String(answer.body.error)] ?? `没能用邀请登录（${answer.status}），请稍后再试。`);
+  if (answer.status === 0) throw new Error(t('连不上服务，请检查网络后再试。'));
+  if (answer.status === 429) throw new Error(t('试得太频繁了，请过一分钟再试。'));
+  throw new Error(INVITE_ERRORS[String(answer.body.error)] ?? t('没能用邀请登录（{status}），请稍后再试。', {status: answer.status}));
 }

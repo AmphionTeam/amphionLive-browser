@@ -6,9 +6,11 @@ import {SLOT_LABEL, activityTime, type Issue, type SessionView} from '@littlea/k
 import {h, icon, time} from './shared/dom.js';
 import {PORT_NAME, type Command, type ViewMessage, type WorkerMessage} from './shared/messages.js';
 import {allowSite, loadSettings, originOf, saveSettings, siteAllowed, type Settings} from './shared/settings.js';
-import {DISTRIBUTION} from '@littlea/kit';
+import {DISTRIBUTION, htmlLang, t} from '@littlea/kit';
 
 const app = document.getElementById('app')!;
+document.documentElement.lang = htmlLang();
+document.title = t('AmphionLive Browser');
 let port: chrome.runtime.Port | undefined;
 let view: SessionView | undefined;
 let bound: {tabId?: number; origin?: string; permitted?: boolean} = {};
@@ -51,12 +53,12 @@ function render(): void {
   const feedBefore = app.querySelector('.feed');
   if (feedBefore) stickToBottom = feedBefore.scrollHeight - feedBefore.scrollTop - feedBefore.clientHeight < 40;
   const origin = bound.origin ?? originOf(activeTab?.url);
-  const host = origin ? new URL(origin).host : '这个页面不能操作';
+  const host = origin ? new URL(origin).host : t('这个页面不能操作');
   const permitted = origin !== undefined && ((origin === bound.origin && bound.permitted === true) || siteAllowed(sites, origin));
-  const settingsButton = h('button', {class: 'icon-btn', 'aria-label': '设置', title: '设置', onclick: () => void toWorker({type: 'open.options'})}, icon('settings'));
+  const settingsButton = h('button', {class: 'icon-btn', 'aria-label': t('设置'), title: t('设置'), onclick: () => void toWorker({type: 'open.options'})}, icon('settings'));
   const head = h('div', {class: 'head'},
     h('div', {class: 'site'}, h('b', {}, host),
-      h('span', {}, h('span', {class: `dot ${permitted ? 'ok' : ''}`}), permitted ? (active() ? '本次对话可操作本站' : '本站已允许操作') : active() ? '第一次用到会先问你' : '本站未允许操作')),
+      h('span', {}, h('span', {class: `dot ${permitted ? 'ok' : ''}`}), permitted ? (active() ? t('本次对话可操作本站') : t('本站已允许操作')) : active() ? t('第一次用到会先问你') : t('本站未允许操作'))),
     settingsButton);
 
   const chips = h('div', {class: 'chain'});
@@ -67,18 +69,18 @@ function render(): void {
       const bad = state === 'offline' || state === 'pairing';
       chips.append(h('span', {class: `chip ${bad ? 'bad' : ''}`}, h('span', {class: `dot ${state === 'online' ? 'ok' : bad ? 'bad' : 'wait'}`}),
         state === 'online' ? view.executor && 'name' in view.executor ? view.executor.name : view.chain.executor
-          : state === 'pairing' ? `${view.chain.executor}未配对` : state === 'offline' ? `${view.chain.executor}未连接` : `正在连接${view.chain.executor}`));
+          : state === 'pairing' ? t('{name}未配对', {name: view.chain.executor}) : state === 'offline' ? t('{name}未连接', {name: view.chain.executor}) : t('正在连接{name}', {name: view.chain.executor})));
     }
   }
 
   const feed = h('div', {class: 'feed', 'aria-live': 'polite'});
   const entries = view?.transcript ?? [];
   if (!entries.length && !view?.partial && !view?.issue) {
-    feed.append(h('div', {class: 'empty'}, h('b', {}, active() ? '在听，请说话' : '和小安说说话'),
-      h('span', {}, active() ? '可以问问题，也可以让它在当前页面上做事。' : '点下方「开始对话」，或点页面右下角的小安。')));
+    feed.append(h('div', {class: 'empty'}, h('b', {}, active() ? t('在听，请说话') : t('和小安说说话')),
+      h('span', {}, active() ? t('可以问问题，也可以让它在当前页面上做事。') : t('点下方「开始对话」，或点页面右下角的小安。'))));
   }
   for (const entry of entries) {
-    const who = entry.role === 'user' ? '你' : entry.role === 'assistant' ? '小安' : '';
+    const who = entry.role === 'user' ? t('你') : entry.role === 'assistant' ? t('小安') : '';
     feed.append(h('div', {class: `cap ${entry.role} ${entry.live ? 'live' : ''}`},
       who ? h('div', {class: 'cap-head'}, `${who} · ${time(entry.at)}`) : null,
       h('div', {class: 'cap-text'}, entry.text)));
@@ -87,7 +89,7 @@ function render(): void {
   if (view?.activity) feed.append(activityLine());
   if (view?.confirm) feed.append(confirmCard(view));
   if (view?.issue) feed.append(issueCard(view.issue, view));
-  if (view?.partial) feed.append(h('div', {class: 'cap now'}, h('div', {class: 'cap-head'}, '你 · 正在说'), h('div', {class: 'cap-text'}, view.partial)));
+  if (view?.partial) feed.append(h('div', {class: 'cap now'}, h('div', {class: 'cap-head'}, t('你 · 正在说')), h('div', {class: 'cap-text'}, view.partial)));
   if (active() && origin && !permitted && origin === bound.origin && !view?.confirm) feed.append(siteCard(origin));
 
   updateFoot();
@@ -98,10 +100,10 @@ function render(): void {
 }
 
 // The footer is built once, so typing (and an input method's composition) survives every update.
-const input = h('input', {class: 'input', 'aria-label': '输入文字',
+const input = h('input', {class: 'input', 'aria-label': t('输入文字'),
   oninput: (e: Event) => { draft = (e.target as HTMLInputElement).value; },
   onkeydown: (e: Event) => { if ((e as KeyboardEvent).key === 'Enter' && !(e as KeyboardEvent).isComposing) submit(); }});
-const sendButton = h('button', {class: 'icon-btn', 'aria-label': '发送', onclick: submit}, icon('send'));
+const sendButton = h('button', {class: 'icon-btn', 'aria-label': t('发送'), onclick: submit}, icon('send'));
 const muteButton = h('button', {class: 'round', onclick: () => send({cmd: 'mute', muted: !view?.muted})});
 const talkButton = h('button', {class: 'talk start', onclick: () => (active() ? send({cmd: 'stop'}) : start())});
 const foot = h('div', {class: 'foot'}, h('div', {class: 'typed'}, input, sendButton), h('div', {class: 'row'}, muteButton, talkButton));
@@ -109,15 +111,15 @@ const foot = h('div', {class: 'foot'}, h('div', {class: 'typed'}, input, sendBut
 function updateFoot(): void {
   const on = active();
   input.disabled = !on;
-  input.placeholder = on ? '输入文字补充…' : '开始对话后可以输入文字';
+  input.placeholder = on ? t('输入文字补充…') : t('开始对话后可以输入文字');
   sendButton.disabled = !on;
   muteButton.disabled = !on;
   muteButton.setAttribute('aria-pressed', String(Boolean(view?.muted)));
-  muteButton.setAttribute('aria-label', view?.muted ? '取消静音' : '静音');
+  muteButton.setAttribute('aria-label', view?.muted ? t('取消静音') : t('静音'));
   muteButton.replaceChildren(icon(view?.muted ? 'mic-off' : 'mic'));
   talkButton.className = `talk ${on ? 'end' : 'start'}`;
   talkButton.disabled = view?.phase === 'starting';
-  talkButton.replaceChildren(...(on ? [icon('x', 16), '结束对话'] : [icon('mic', 16), view?.phase === 'starting' ? '正在连接…' : '开始对话']));
+  talkButton.replaceChildren(...(on ? [icon('x', 16), t('结束对话')] : [icon('mic', 16), view?.phase === 'starting' ? t('正在连接…') : t('开始对话')]));
 }
 
 function submit(): void {
@@ -134,7 +136,7 @@ function start(): void {
 }
 
 const STATUS: Record<string, [string, string]> = {
-  running: ['进行中', 'run'], needs_confirm: ['等你确认', 'run'], done: ['已完成', 'ok'], failed: ['没做成', 'bad'], stopped: ['已停止', ''],
+  running: [t('进行中'), 'run'], needs_confirm: [t('等你确认'), 'run'], done: [t('已完成'), 'ok'], failed: [t('没做成'), 'bad'], stopped: [t('已停止'), ''],
 };
 
 function activityLine(): HTMLElement {
@@ -152,7 +154,7 @@ function taskCard(v: SessionView): HTMLElement {
   const [label, tone] = STATUS[task.status] ?? ['', ''];
   const open = task.status === 'running' || task.status === 'needs_confirm';
   return h('div', {class: 'card'},
-    h('div', {class: 'task-top'}, h('b', {}, task.title || '任务'), h('span', {class: `status ${tone}`}, label)),
+    h('div', {class: 'task-top'}, h('b', {}, task.title || t('任务')), h('span', {class: `status ${tone}`}, label)),
     task.steps.length ? h('ol', {class: 'steps'}, ...task.steps.map((step, i) => {
       // The last step of a task that was not done is not known to be over.
       const last = i === task.steps.length - 1 && task.status !== 'done';
@@ -160,8 +162,8 @@ function taskCard(v: SessionView): HTMLElement {
     })) : null,
     task.detail ? h('div', {class: 'detail'}, task.detail) : null,
     task.openable || open ? h('div', {class: 'row'},
-      task.openable ? h('button', {class: 'btn btn-quiet', onclick: () => send({cmd: 'open-task'})}, `在 ${DISTRIBUTION.dshApp} 里看`) : null,
-      open ? h('button', {class: 'btn btn-quiet', onclick: () => send({cmd: 'cancel-task'})}, icon('square', 14), '停止任务') : null) : null);
+      task.openable ? h('button', {class: 'btn btn-quiet', onclick: () => send({cmd: 'open-task'})}, t('在 {app} 里看', {app: DISTRIBUTION.dshApp})) : null,
+      open ? h('button', {class: 'btn btn-quiet', onclick: () => send({cmd: 'cancel-task'})}, icon('square', 14), t('停止任务')) : null) : null);
 }
 
 function confirmCard(v: SessionView): HTMLElement {
@@ -176,32 +178,32 @@ function confirmCard(v: SessionView): HTMLElement {
 }
 
 const ISSUE_TITLE: Partial<Record<Issue['code'], string>> = {
-  'mic-denied': '麦克风没有授权', 'mic-missing': '没有找到麦克风', pairing: `还没有和 ${DISTRIBUTION.dshApp} 连上`, offline: '连不上执行端',
-  'not-configured': '还差一步设置', auth: '密钥被拒绝', network: '网络连不上',
+  'mic-denied': t('麦克风没有授权'), 'mic-missing': t('没有找到麦克风'), pairing: t('还没有和 {app} 连上', {app: DISTRIBUTION.dshApp}), offline: t('连不上执行端'),
+  'not-configured': t('还差一步设置'), auth: t('密钥被拒绝'), network: t('网络连不上'),
 };
 
 function issueCard(issue: Issue, v: SessionView): HTMLElement {
-  const title = ISSUE_TITLE[issue.code] ?? `${issue.slot in SLOT_LABEL ? SLOT_LABEL[issue.slot as keyof typeof SLOT_LABEL] : ''}出了问题`;
+  const title = ISSUE_TITLE[issue.code] ?? (issue.slot in SLOT_LABEL ? t('{slot}出了问题', {slot: SLOT_LABEL[issue.slot as keyof typeof SLOT_LABEL]}) : t('出了问题'));
   const actions: HTMLElement[] = [];
   if (issue.code === 'mic-denied' || issue.code === 'mic-missing')
-    actions.push(h('button', {class: 'btn btn-primary grow', onclick: () => void toWorker({type: 'open.welcome'})}, '查看如何允许'));
+    actions.push(h('button', {class: 'btn btn-primary grow', onclick: () => void toWorker({type: 'open.welcome'})}, t('查看如何允许')));
   else if (issue.code === 'pairing')
-    actions.push(h('button', {class: 'btn btn-primary grow', onclick: () => void toWorker({type: 'open.options', section: 'pair'})}, '去配对'));
+    actions.push(h('button', {class: 'btn btn-primary grow', onclick: () => void toWorker({type: 'open.options', section: 'pair'})}, t('去配对')));
   else if (issue.slot !== 'session' && issue.slot !== 'site')
-    actions.push(h('button', {class: 'btn btn-quiet grow', onclick: () => void toWorker({type: 'open.options', section: issue.slot})}, `更换${SLOT_LABEL[issue.slot]}方式`));
-  else actions.push(h('button', {class: 'btn btn-primary grow', onclick: () => void toWorker({type: 'open.options'})}, '打开设置'));
-  const retry = v.executor?.state === 'offline' && v.executor.retryInMs ? h('p', {}, `会在 ${Math.round(v.executor.retryInMs / 1000)} 秒后自动重试。`) : null;
+    actions.push(h('button', {class: 'btn btn-quiet grow', onclick: () => void toWorker({type: 'open.options', section: issue.slot})}, t('更换{slot}方式', {slot: SLOT_LABEL[issue.slot]})));
+  else actions.push(h('button', {class: 'btn btn-primary grow', onclick: () => void toWorker({type: 'open.options'})}, t('打开设置')));
+  const retry = v.executor?.state === 'offline' && v.executor.retryInMs ? h('p', {}, t('会在 {seconds} 秒后自动重试。', {seconds: Math.round(v.executor.retryInMs / 1000)})) : null;
   return h('div', {class: 'card err', role: 'status'}, h('div', {class: 't'}, icon('alert'), title), h('p', {}, issue.message), retry, h('div', {class: 'row'}, ...actions));
 }
 
 function siteCard(origin: string): HTMLElement {
   return h('div', {class: 'card warn'},
-    h('div', {class: 't'}, icon('shield'), '这个网站还没允许'),
-    h('p', {}, `第一次要在 ${new URL(origin).host} 上查看或操作时，小安会先问你。始终允许后不再问，提交和发送仍会先问。`),
+    h('div', {class: 't'}, icon('shield'), t('这个网站还没允许')),
+    h('p', {}, t('第一次要在 {site} 上查看或操作时，小安会先问你。始终允许后不再问，提交和发送仍会先问。', {site: new URL(origin).host})),
     h('div', {class: 'row'}, h('button', {class: 'btn btn-primary grow', onclick: async () => {
       sites = await saveSettings(allowSite(sites, origin, true));
       render();
-    }}, '始终允许本站')));
+    }}, t('始终允许本站'))));
 }
 
 chrome.tabs.onActivated.addListener(() => void refreshTab());

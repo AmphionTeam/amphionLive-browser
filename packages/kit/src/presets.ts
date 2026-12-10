@@ -4,6 +4,7 @@
  */
 import type {Catalog, SlotChoice} from './registry.js';
 import {DISTRIBUTION} from './distribution.js';
+import {t} from './i18n.js';
 
 /** The cloud voice when this build has one (distribution.ts), else the system's. */
 const SPEAKER: SlotChoice = DISTRIBUTION.ttsBase ? {id: 'amphion-tts', config: {}} : {id: 'system', config: {}};
@@ -31,7 +32,7 @@ export interface Service {
 export const ACCOUNT_CODE = 'account';
 
 /** The service refused what was presented, in words for the user. */
-export const refusedText = (code: string): string => (code === ACCOUNT_CODE ? `小安的${DISTRIBUTION.login}过期了，点我重新登录` : '连接码无效，请向管理员要新的');
+export const refusedText = (code: string): string => (code === ACCOUNT_CODE ? t('小安的{login}过期了，点我重新登录', {login: t(DISTRIBUTION.login)}) : t('连接码无效，请向管理员要新的'));
 
 /** The connection link an administrator hands out: https://host/xiaoan#<access code>. */
 export function parseService(link: string): Service | undefined {
@@ -87,26 +88,26 @@ export interface VoicePlan {
 export function planVoice(duplex: boolean, service: Service | undefined, filled: Record<string, Record<string, string>> = {}): VoicePlan {
   const staged = service ? serviceSlots(service) : filled.fourhz?.apiKey?.trim() ? preset('amphion') : preset('local');
   // A build of full duplex only (distribution.ts) has no switch to turn it off.
-  if (!duplex && !DISTRIBUTION.duplexOnly) return {label: '三段式对话', slots: staged, duplex: false};
+  if (!duplex && !DISTRIBUTION.duplexOnly) return {label: t('三段式对话'), slots: staged, duplex: false};
   const own = filled['livecode-realtime'] ?? {};
   // A 4Hz account: the call goes through 4Hz, and DSH is AmphionLive's hosted one, let in with the call's pass.
   // An account login or a connection link comes first: it is the full experience, 4Hz the limited trial.
   const fourhz = Boolean(own.fourhzKey?.trim() && !own.modelUrl?.trim() && !service);
   if (fourhz && DISTRIBUTION.fourhzDsh) {
     const voice: SlotChoice = {id: 'livecode-realtime', config: {}};
-    return {label: '全双工对话', slots: {recognizer: voice, understander: voice, speaker: voice, executor: {id: 'site-dsh', config: {url: DISTRIBUTION.fourhzDsh, pass: '1'}}}, duplex: true};
+    return {label: t('全双工对话'), slots: {recognizer: voice, understander: voice, speaker: voice, executor: {id: 'site-dsh', config: {url: DISTRIBUTION.fourhzDsh, pass: '1'}}}, duplex: true};
   }
   const ownVoice = Boolean(own.apiKey?.trim() || own.modelUrl?.trim() || fourhz);
   // Nothing to talk through yet: said, and nothing else is tried in its place.
   if (!ownVoice && !service && DISTRIBUTION.duplexOnly) {
     const voice: SlotChoice = {id: 'livecode-realtime', config: {}};
-    return {label: '全双工对话', slots: {recognizer: voice, understander: voice, speaker: voice, executor: staged.executor!}, duplex: true, missing: DISTRIBUTION.fourhzDsh ? '先登录 AmphionLive 账号，或在设置里填 4Hz API Key、自建模型服务地址，才能对话' : '先在设置里填自建模型服务地址，或粘贴连接链接，才能对话'};
+    return {label: t('全双工对话'), slots: {recognizer: voice, understander: voice, speaker: voice, executor: staged.executor!}, duplex: true, missing: DISTRIBUTION.fourhzDsh ? t('先登录 AmphionLive 账号，或在设置里填 4Hz API Key、自建模型服务地址，才能对话') : t('先在设置里填自建模型服务地址，或粘贴连接链接，才能对话')};
   }
-  if (!ownVoice && !service) return {label: '三段式对话', slots: staged, duplex: false, missing: DISTRIBUTION.fourhzDsh ? '登录 AmphionLive 账号，或在设置里填 4Hz API Key、自建模型服务地址，就是全双工；现在用三段式' : DISTRIBUTION.gateway ? `用${DISTRIBUTION.login}后就是全双工，现在用三段式` : '在设置里填好自建模型服务地址，或用带全双工的连接链接，就是全双工；现在用三段式'};
+  if (!ownVoice && !service) return {label: t('三段式对话'), slots: staged, duplex: false, missing: DISTRIBUTION.fourhzDsh ? t('登录 AmphionLive 账号，或在设置里填 4Hz API Key、自建模型服务地址，就是全双工；现在用三段式') : DISTRIBUTION.gateway ? t('用{login}后就是全双工，现在用三段式', {login: t(DISTRIBUTION.login)}) : t('在设置里填好自建模型服务地址，或用带全双工的连接链接，就是全双工；现在用三段式')};
   const voice: SlotChoice = ownVoice || !service
     ? {id: 'livecode-realtime', config: {}}
     : {id: 'livecode-realtime', config: {ticketUrl: `${service.base}/voice-ticket`, accessCode: service.code, ...(own.voice ? {voice: own.voice} : {})}};
-  return {label: '全双工对话', slots: {recognizer: voice, understander: voice, speaker: voice, executor: staged.executor!}, duplex: true};
+  return {label: t('全双工对话'), slots: {recognizer: voice, understander: voice, speaker: voice, executor: staged.executor!}, duplex: true};
 }
 
 const preset = (id: string): SlotChoices => PRESETS.find(p => p.id === id)!.slots;
@@ -115,7 +116,7 @@ const preset = (id: string): SlotChoices => PRESETS.find(p => p.id === id)!.slot
 export const PRESETS: readonly Preset[] = [
   {
     id: 'amphion',
-    label: '安菲翁语音',
+    get label() { return t('安菲翁语音'); },
     slots: {
       recognizer: {id: 'fourhz', config: {keyterms: '安菲翁,小安,AmphionLive'}},
       understander: {id: 'passthrough', config: {}},
@@ -125,7 +126,7 @@ export const PRESETS: readonly Preset[] = [
   },
   {
     id: 'local',
-    label: '本机助手',
+    get label() { return t('本机助手'); },
     slots: {
       recognizer: {id: 'webspeech', config: {}},
       understander: {id: 'passthrough', config: {}},
@@ -139,17 +140,22 @@ export const PRESETS: readonly Preset[] = [
 export function choiceProblems(catalog: Catalog, slots: SlotChoices): string[] {
   const problems: string[] = [];
   for (const slot of ['recognizer', 'understander', 'speaker'] as const) {
-    if (!catalog.get(slot, slots[slot].id)) problems.push(`${SLOT_LABEL[slot]}方式在这个版本里不可用`);
+    if (!catalog.get(slot, slots[slot].id)) problems.push(t('{slot}方式在这个版本里不可用', {slot: SLOT_LABEL[slot]}));
     const missing = catalog.missing(slot, slots[slot]);
-    if (missing.length) problems.push(`${SLOT_LABEL[slot]}还需要填写：${missing.join('、')}`);
+    if (missing.length) problems.push(t('{slot}还需要填写：{fields}', {slot: SLOT_LABEL[slot], fields: missing.join(t('、'))}));
   }
   const groups = (['recognizer', 'understander', 'speaker'] as const).map(slot => catalog.get(slot, slots[slot].id)?.meta.group);
   const group = groups.find(Boolean);
-  if (group && groups.some(g => g !== group)) problems.push('实时语音要同时用于识别、理解和播报');
+  if (group && groups.some(g => g !== group)) problems.push(t('实时语音要同时用于识别、理解和播报'));
   const understander = catalog.get('understander', slots.understander.id);
-  if (understander?.meta.needsExecutor && !slots.executor) problems.push('「全部交给执行端」需要选择一个执行端');
-  if (slots.executor && !catalog.get('executor', slots.executor.id)) problems.push('执行方式在这个版本里不可用');
+  if (understander?.meta.needsExecutor && !slots.executor) problems.push(t('「全部交给执行端」需要选择一个执行端'));
+  if (slots.executor && !catalog.get('executor', slots.executor.id)) problems.push(t('执行方式在这个版本里不可用'));
   return problems;
 }
 
-export const SLOT_LABEL = {recognizer: '识别', understander: '理解', speaker: '播报', executor: '执行'} as const;
+export const SLOT_LABEL: Readonly<Record<'recognizer' | 'understander' | 'speaker' | 'executor', string>> = {
+  get recognizer() { return t('识别'); },
+  get understander() { return t('理解'); },
+  get speaker() { return t('播报'); },
+  get executor() { return t('执行'); },
+};

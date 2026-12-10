@@ -10,6 +10,7 @@
 import {refusedText} from '../../presets.js';
 import {MicrophoneError, openMicrophone, type Microphone} from '../../audio/pcm.js';
 import type {ImplEnv, ImplFactory, IssueCode, Recognizer, RecognizerEvent, Unsubscribe} from '../../types.js';
+import {t} from '../../i18n.js';
 
 export const FOURHZ_DEFAULT_API = 'https://api.fourhz.cn';
 const SAMPLE_RATE = 16000;
@@ -152,8 +153,8 @@ export class FourHzRecognizer implements Recognizer {
     } catch {
       throw new Error('network');
     }
-    if (response.status === 401 || response.status === 403) throw new Fatal('auth', this.config.accessCode ? refusedText(this.config.accessCode) : '四赫兹 API Key 无效或已过期');
-    if (response.status === 402) throw new Fatal('auth', '四赫兹账户余额不足');
+    if (response.status === 401 || response.status === 403) throw new Fatal('auth', this.config.accessCode ? refusedText(this.config.accessCode) : t('四赫兹 API Key 无效或已过期'));
+    if (response.status === 402) throw new Fatal('auth', t('四赫兹账户余额不足'));
     if (!response.ok) throw new Error(`token HTTP ${response.status}`);
     const body = (await response.json().catch(() => ({}))) as {token?: string};
     if (!body.token) throw new Error('token missing');
@@ -297,30 +298,30 @@ export class FourHzRecognizer implements Recognizer {
 function describe(error: unknown): {code: IssueCode; message: string} {
   if (error instanceof Fatal) return {code: error.code, message: error.message};
   if (error instanceof MicrophoneError) return {code: error.code, message: error.message};
-  return {code: 'network', message: '四赫兹语音识别连不上，正在重试'};
+  return {code: 'network', message: t('四赫兹语音识别连不上，正在重试')};
 }
 
 export const fourHzRecognizer: ImplFactory<Recognizer> = {
   meta: {
     id: 'fourhz',
     slot: 'recognizer',
-    label: '四赫兹实时识别',
-    summary: '四赫兹（4Hz）云端实时语音转文字，中文识别准确，支持热词。',
+    get label() { return t('四赫兹实时识别'); },
+    get summary() { return t('四赫兹（4Hz）云端实时语音转文字，中文识别准确，支持热词。'); },
     dataFlow: config =>
       config.tokenUrl
-        ? `你的声音会实时发送到四赫兹（${hostOf(config.api || FOURHZ_DEFAULT_API)}）识别；本站服务器只负责签发一次性凭证。`
-        : `你的声音会实时发送到四赫兹（${hostOf(config.api || FOURHZ_DEFAULT_API)}）识别，按音频时长计费。API Key 只保存在这台电脑的浏览器里。`,
+        ? t('你的声音会实时发送到四赫兹（{host}）识别；本站服务器只负责签发一次性凭证。', {host: hostOf(config.api || FOURHZ_DEFAULT_API)})
+        : t('你的声音会实时发送到四赫兹（{host}）识别，按音频时长计费。API Key 只保存在这台电脑的浏览器里。', {host: hostOf(config.api || FOURHZ_DEFAULT_API)}),
     fields: [
-      {key: 'apiKey', label: 'API Key', kind: 'secret', required: true, requiredUnless: 'tokenUrl', placeholder: 'sk-…', help: '在四赫兹开发者控制台创建'},
-      {key: 'language', label: '主要语言', kind: 'text', placeholder: 'zh', help: 'zh 或 en；留空自动识别'},
-      {key: 'keyterms', label: '热词', kind: 'text', placeholder: '小安,安菲翁,AmphionLive', help: '逗号分隔，最多 100 个'},
+      {key: 'apiKey', label: 'API Key', kind: 'secret', required: true, requiredUnless: 'tokenUrl', placeholder: 'sk-…', get help() { return t('在四赫兹开发者控制台创建'); }},
+      {key: 'language', get label() { return t('主要语言'); }, kind: 'text', placeholder: 'zh', get help() { return t('zh 或 en；留空自动识别'); }},
+      {key: 'keyterms', get label() { return t('热词'); }, kind: 'text', placeholder: '小安,安菲翁,AmphionLive', get help() { return t('逗号分隔，最多 100 个'); }},
     ],
   },
   supported: () => typeof globalThis.WebSocket !== 'undefined' && typeof globalThis.AudioContext !== 'undefined',
   create: (config, env) => {
     const apiKey = config.apiKey?.trim();
     const tokenUrl = config.tokenUrl?.trim();
-    if (!apiKey && !tokenUrl) throw new Error('四赫兹识别还需要填写 API Key');
+    if (!apiKey && !tokenUrl) throw new Error(t('四赫兹识别还需要填写 API Key'));
     return new FourHzRecognizer(
       {
         ...(apiKey ? {apiKey} : {}),

@@ -1,5 +1,5 @@
 /** Avatars the user added, apart from the settings: pictures are large, settings are read often. */
-import {DISTRIBUTION, isBuiltinAvatar, readAvatarPack, type AvatarKind, type AvatarPack} from '@littlea/kit';
+import {DISTRIBUTION, isBuiltinAvatar, t, readAvatarPack, type AvatarKind, type AvatarPack} from '@littlea/kit';
 import type {AvatarChoice} from './settings.js';
 
 const KEY = 'avatarPacks';
@@ -15,11 +15,11 @@ export async function addPack(source: string): Promise<{pack: AvatarPack} | {pro
   const read = readAvatarPack(source);
   if ('problems' in read) return read;
   const others = (await loadPacks()).filter(p => p.id !== read.pack.id);
-  if (others.length >= MAX_PACKS) return {problems: [`最多添加 ${MAX_PACKS} 个形象，先删掉一个`]};
+  if (others.length >= MAX_PACKS) return {problems: [t('最多添加 {max} 个形象，先删掉一个', {max: MAX_PACKS})]};
   try {
     await chrome.storage.local.set({[KEY]: [...others, read.pack]});
   } catch {
-    return {problems: ['存不下了：换小一点的图片，或先删掉一个形象']};
+    return {problems: [t('存不下了：换小一点的图片，或先删掉一个形象')]};
   }
   return read;
 }

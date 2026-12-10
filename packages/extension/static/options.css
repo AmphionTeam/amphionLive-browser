@@ -64,8 +64,8 @@ details.advanced { border: 1px solid var(--line); border-radius: 12px; backgroun
 details.advanced > summary { cursor: pointer; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; list-style: none; }
 details.advanced > summary::-webkit-details-marker { display: none; }
 details.advanced > summary .sec-title { font-size: 18px; font-weight: 700; }
-details.advanced > summary .sec-title::after { content: '展开'; margin-left: 10px; font-size: 12px; font-weight: 400; color: var(--accent-text); }
-details.advanced[open] > summary .sec-title::after { content: '收起'; }
+details.advanced > summary .sec-title::after { content: var(--more-label, '展开'); margin-left: 10px; font-size: 12px; font-weight: 400; color: var(--accent-text); }
+details.advanced[open] > summary .sec-title::after { content: var(--less-label, '收起'); }
 details.advanced .adv-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
 
 .list { display: flex; flex-direction: column; gap: 6px; }

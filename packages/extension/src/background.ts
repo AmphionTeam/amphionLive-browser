@@ -12,7 +12,7 @@ import {managedState, onManagedChange} from './shared/managed.js';
 import {PET_STATE_TEXT} from './shared/pet-state.js';
 import {TOKEN_KEY} from '@littlea/kit/impl/exec-local-dsh';
 import {TRIAL_PAGE, inviteCode, trialService} from './shared/trial.js';
-import {DISTRIBUTION} from '@littlea/kit';
+import {DISTRIBUTION, t} from '@littlea/kit';
 import {newerThan} from './shared/version.js';
 
 const OFFSCREEN_URL = 'offscreen.html';
@@ -205,7 +205,7 @@ let loggingIn: Promise<string> | undefined;
 function login(): Promise<string> {
   loggingIn ??= loginAgain()
     .catch(error => {
-      if (/设置/.test(String((error as Error).message))) void chrome.tabs.create({url: chrome.runtime.getURL('options.html')});
+      if (/设置|Settings/.test(String((error as Error).message))) void chrome.tabs.create({url: chrome.runtime.getURL('options.html')});
       throw error;
     })
     .finally(() => {
@@ -218,7 +218,7 @@ function login(): Promise<string> {
 const markLogin = (expired: boolean) => {
   void chrome.action.setBadgeText({text: expired ? '!' : ''}).catch(() => undefined);
   if (expired) void chrome.action.setBadgeBackgroundColor({color: '#D93026'}).catch(() => undefined);
-  void chrome.action.setTitle({title: expired ? `小安：${DISTRIBUTION.login}过期了，点开重新登录` : '小安'}).catch(() => undefined);
+  void chrome.action.setTitle({title: expired ? t('小安：{login}过期了，点开重新登录', {login: DISTRIBUTION.login}) : t('小安')}).catch(() => undefined);
 };
 void loadSettings().then(settings => markLogin(Boolean(settings.account && settings.accountExpired)));
 onSettingsChanged(settings => markLogin(Boolean(settings.account && settings.accountExpired)));
@@ -255,7 +255,7 @@ const manage = new ManageLink({
     }
     if (request.op === 'showPet') {
       const petLive = await pet.show();
-      return petLive === 'on' ? {ok: true, petLive} : {ok: false, petLive, message: PET_STATE_TEXT[petLive] || '桌面宠物没能打开'};
+      return petLive === 'on' ? {ok: true, petLive} : {ok: false, petLive, message: PET_STATE_TEXT[petLive] || t('桌面宠物没能打开')};
     }
     // The window opens now; how the login ends is told with the state.
     void login().catch(() => undefined);

@@ -7,7 +7,7 @@
 // A scripted DSH on its own port stands in for the real one; the DSH running on this computer (47613)
 // is never reached. No cloud service, no microphone. Exits 1 on a failure.
 import http from 'node:http';
-import {mkdtempSync, rmSync} from 'node:fs';
+import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -16,6 +16,8 @@ import {chromium} from 'playwright-core';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const extDir = process.env.EXTENSION_DIR ?? join(root, 'packages/extension/dist');
 const {BrowserLink} = await import(join(root, 'packages/dsh-plugin/dist/index.js'));
+// The build's default (packages/kit/src/distribution.ts): company true, open false.
+const allSites = /allSites:\s*true/.test(readFileSync(join(root, 'packages/kit/src/distribution.ts'), 'utf8'));
 const profile = mkdtempSync(join(tmpdir(), 'livecode-e2e-standing-'));
 const log = (...a) => console.log('[e2e]', ...a);
 let failed = 0;
@@ -59,7 +61,7 @@ const site = `http://127.0.0.1:${server.address().port}/`;
 
 const ctx = await chromium.launchPersistentContext(join(profile, 'chrome'), {
   channel: 'chrome', headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
-  args: ['--enable-unsafe-extension-debugging'],
+  args: ['--enable-unsafe-extension-debugging', '--accept-lang=zh-CN,zh'],
 });
 try {
   // The DSH running on this computer (47613) is never reached from a test: it trusts this extension's id.
@@ -89,8 +91,9 @@ try {
   await wait(1200);
 
   const first = await use('browser_snapshot', {});
-  // Every site is allowed by default (settings: allSites); a site of its own is asked about only when that is off.
-  check('所有网站默认可用：第一次用不用问', !first.asked, first.asked);
+  // A site's first use is asked about only where the build does not allow every site (settings: allSites).
+  if (allSites) check('所有网站默认可用：第一次用不用问', !first.asked, first.asked);
+  else check('第一次用这个网站，先经 DSH 问', /127\.0\.0\.1/.test(first.asked), first.asked);
   const snap = JSON.parse(first.result.text);
   const ref = name => snap.elements.find(e => e.name?.startsWith(name))?.ref;
   check('允许后读到的是面前的页面', Boolean(ref('申请人')), JSON.stringify(snap.elements.map(e => e.name)).slice(0, 120));
