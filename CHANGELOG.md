@@ -2,6 +2,15 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.1
+
+扩展功能与 0.1.0 相同。No change in what the extension does.
+
+- 从源码安装（`pnpm install-local`）：桌面宠物按扩展实际的固定 ID 授权。
+  Installing from a checkout: the desktop pet is allowed for the extension's actual fixed id.
+- 服务端镜像的示例名改为 `amphionlive-browser-server`。
+  The server image in the examples is named `amphionlive-browser-server`.
+
 ## 0.1.0（首个开源版本 / first open-source release）
 
 AmphionLive Browser 第一次以 Apache-2.0 开源，是 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 的浏览器应用：全双工语音 + 看懂网页 + 操作网页 + 用户确认。

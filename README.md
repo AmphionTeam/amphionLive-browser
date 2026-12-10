@@ -120,12 +120,12 @@ pnpm build:all
 服务端是一个只有页面工具的 DSH（每个访客一个独立会话，命令行、文件、联网都关掉）加一个代理。模型密钥只在服务器上，用户只拿到一行连接链接。
 
 ```bash
-docker build -f packages/server/Dockerfile -t littlea-server .
-docker run --rm littlea-server --new-code https://你的域名/xiaoan     # 生成访问码和连接链接
+docker build -f packages/server/Dockerfile -t amphionlive-browser-server .
+docker run --rm amphionlive-browser-server --new-code https://你的域名/xiaoan     # 生成访问码和连接链接
 docker run -d -p 127.0.0.1:8790:8790 \
   -e XIAOAN_ACCESS_CODES='访问码' \
   -e MODEL_BASE_URL='https://…/v1' -e MODEL='模型名' -e MODEL_API_KEY='…' \
-  littlea-server
+  amphionlive-browser-server
 ```
 
 放在 HTTPS 反向代理后面。全双工、语音服务、并发上限等见 [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md)。不用任何密钥，`scripts/e2e-server.mjs` 就能在本机把整条链路跑一遍。

@@ -124,12 +124,12 @@ The extension, the server and the DSH plugin reach no company-internal service a
 The server is a DSH with page tools only (one session per visitor; shell, files and web access off) plus a proxy. Model keys stay on the server; users get a connection link.
 
 ```bash
-docker build -f packages/server/Dockerfile -t littlea-server .
-docker run --rm littlea-server --new-code https://your.host/xiaoan    # an access code and its link
+docker build -f packages/server/Dockerfile -t amphionlive-browser-server .
+docker run --rm amphionlive-browser-server --new-code https://your.host/xiaoan    # an access code and its link
 docker run -d -p 127.0.0.1:8790:8790 \
   -e XIAOAN_ACCESS_CODES='code' \
   -e MODEL_BASE_URL='https://…/v1' -e MODEL='model' -e MODEL_API_KEY='…' \
-  littlea-server
+  amphionlive-browser-server
 ```
 
 Put it behind an HTTPS reverse proxy. Full duplex, voice services and limits: [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md) (in Chinese). `scripts/e2e-server.mjs` runs the whole path on your machine with no keys at all.

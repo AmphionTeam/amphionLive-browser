@@ -20,15 +20,15 @@
 
 ```bash
 pnpm install && pnpm build:all
-docker build -f packages/server/Dockerfile -t littlea-server .
+docker build -f packages/server/Dockerfile -t amphionlive-browser-server .
 
 # 生成访问码和连接链接（每个用户一个，便于单独吊销）
-docker run --rm littlea-server --new-code https://你的域名/xiaoan
+docker run --rm amphionlive-browser-server --new-code https://你的域名/xiaoan
 
 docker run -d -p 127.0.0.1:8790:8790 \
   -e XIAOAN_ACCESS_CODES='访问码1,访问码2' \
   -e MODEL_BASE_URL='https://…/v1' -e MODEL='模型名' -e MODEL_API_KEY='…' \
-  littlea-server
+  amphionlive-browser-server
 ```
 
 放在 HTTPS 反向代理后面，把 `/xiaoan/` 转发到 8790（包括 WebSocket 升级），并由反向代理**覆盖**写入 `X-Forwarded-For`。不用 Docker 的话见 [packages/server/README.md](../packages/server/README.md)。
