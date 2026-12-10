@@ -1,6 +1,7 @@
 /**
  * One attached browser: its task executor and the page tools it announced, registered for its own
- * agent only. Each tool call is relayed to that browser's page as `browser.request`.
+ * agent, and for the others it is lent to (an Amphion Work conversation doing its task; on a standing
+ * link, the sessions in use). Each tool call is relayed to that browser's page as `browser.request`.
  */
 import type {WebSocket} from 'ws';
 import type {DshAgent, DshContext, SessionController, ToolDefinition, ToolRuntime, ToolValue} from './dsh.js';
@@ -22,7 +23,7 @@ export class Peer {
   private readonly executor: LocalExecutor | AmphionWorkExecutor;
   private readonly toolDisposers: (() => void)[] = [];
   private announced: AnnouncedTool[] = [];
-  /** Amphion Work conversations doing this browser's tasks: they get its page tools too. */
+  /** Other sessions with the page tools: Amphion Work's doing this browser's tasks, or, standing, the ones in use. */
   private readonly lent = new Map<string, {agent: DshAgent; disposers: (() => void)[]}>();
   private toolNames = '';
   private readonly calls = new Map<string, {resolve(value: ToolValue): void}>();
@@ -77,6 +78,23 @@ export class Peer {
     this.executor.hello();
   }
 
+  /**
+   * Standing link: a session whose turn is starting can use the page too. Synchronous, so the tools
+   * are there when DSH collects the turn's tools. Nothing for a conversation: someone is at the browser.
+   */
+  follow(agent: DshAgent): void {
+    if (this.gone || !this.standing || agent === this.agent || this.lent.has(agent.session.id)) return;
+    this.lent.set(agent.session.id, {agent, disposers: this.registerOn(agent)});
+  }
+
+  /** The session of a lent agent closed. */
+  drop(agent: DshAgent): void {
+    const lent = this.lent.get(agent.session.id);
+    if (lent?.agent !== agent) return;
+    this.lent.delete(agent.session.id);
+    for (const dispose of lent.disposers.splice(0)) safely(dispose);
+  }
+
   dispose(): void {
     if (this.gone) return;
     this.gone = true;
@@ -115,6 +133,7 @@ export class Peer {
 
   /** This browser's page tools, registered in an agent's own context (they exist for that agent only). */
   private registerOn(agent: DshAgent): (() => void)[] {
+    if (!this.announced.length) return [];
     let registry: ToolRuntime | undefined;
     try {
       registry = agent.ctx.get('tools') as ToolRuntime | undefined;

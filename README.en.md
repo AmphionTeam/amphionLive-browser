@@ -74,8 +74,10 @@ Other ways, for those who want to choose every part:
 
 | Way | For | How |
 | --- | --- | --- |
-| DSH on this computer | The page and the computer | Install the DSH desktop app and open it once, run `pnpm install-local` (installs the DSH plugin, trusts this extension, registers the desktop pet), restart DSH. Or run `/browser-link pair` in a DSH session and enter the 6-digit code in the extension's settings |
+| DSH on this computer | The page and the computer | Install the DSH desktop app and open it once, run `pnpm install-local` (installs the DSH plugin, trusts this extension, registers the desktop pet), restart DSH. Or run `/browser-link pair` in a DSH session and enter the 6-digit code in the extension's settings. While you are not talking to it on the page, whichever DSH session you give a task in can operate the page in front |
 | A connection link | A team: a server of your own, no keys for users | An admin deploys the server ([docs/SELF-HOSTING.md](docs/SELF-HOSTING.md)) and hands out `https://host/xiaoan#code`; paste it on the welcome page or in settings |
+
+To speak to your computer and have it work on the page too, install it together with AmphionLive: [the open desktop voice assistant](docs/DESKTOP-ASSISTANT.en.md).
 
 After changing code, run `pnpm check` (type-check, tests, build) and reload the extension in `chrome://extensions`.
 

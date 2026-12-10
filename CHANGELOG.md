@@ -2,6 +2,16 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.3
+
+扩展功能与 0.1.2 相同，改的是浏览器的 DSH 插件（从源码安装后重新运行 `pnpm install-local`）。
+No change in the extension; the browser's DSH plugin changed (run `pnpm install-local` again).
+
+- 没在网页里对话时，每个开始一轮任务的 DSH 会话都能操作面前的网页，不用再执行 `/browser-link on`。提交类操作仍先经 DSH 审批。
+  While nobody is talking to it on the page, every DSH session that starts a turn can operate the page in front; `/browser-link on` is no longer needed. Submitting is still asked through DSH's approval.
+- 新增[开源桌面语音助手安装指南](docs/DESKTOP-ASSISTANT.md)（与 AmphionLive 一起用）。
+  New [guide to the open desktop voice assistant](docs/DESKTOP-ASSISTANT.en.md), used together with AmphionLive.
+
 ## 0.1.2
 
 - 欢迎页更短：先免费试用（不用注册，点一下就能说话；托管服务给每个试用账号每天的时长），或者账号登录；连接链接、自建模型服务、这台电脑的 DSH 收在「其他方式」里。登录或开始试用后直接进入麦克风授权。

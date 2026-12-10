@@ -72,8 +72,10 @@ pnpm build:all
 
 | 接法 | 适合 | 怎么做 |
 | --- | --- | --- |
-| 这台电脑的 DSH | 网页和电脑上的事都能办 | 装好 DSH 桌面版并打开过一次，运行 `pnpm install-local`（装 DSH 插件、信任这个扩展、登记桌面宠物），重启 DSH。也可以在 DSH 会话里执行 `/browser-link pair`，把 6 位配对码填到扩展设置里 |
+| 这台电脑的 DSH | 网页和电脑上的事都能办 | 装好 DSH 桌面版并打开过一次，运行 `pnpm install-local`（装 DSH 插件、信任这个扩展、登记桌面宠物），重启 DSH。也可以在 DSH 会话里执行 `/browser-link pair`，把 6 位配对码填到扩展设置里。没在网页里对话时，你在 DSH 哪个会话里交办事情，那个会话就能操作面前的网页 |
 | 连接链接 | 团队用：自己的服务器，用户不填密钥 | 管理员按 [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md) 部署服务端，发给你 `https://域名/xiaoan#访问码`，粘贴到欢迎页或设置里 |
+
+想对着电脑说话、让它办事兼操作网页，和 AmphionLive 一起装：[开源桌面语音助手](docs/DESKTOP-ASSISTANT.md)。
 
 修改代码后运行 `pnpm check`（类型检查、测试、构建），在 `chrome://extensions` 里刷新扩展。
 

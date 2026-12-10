@@ -10,7 +10,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {WebSocket} from 'ws';
 import {BROWSER_TOOLS} from '@littlea/protocol';
 import {BrowserLink, PLUGIN_VERSION} from '../packages/dsh-plugin/src/link.js';
-import type {ToolDefinition} from '../packages/dsh-plugin/src/dsh.js';
+import type {DshAgent, ToolDefinition} from '../packages/dsh-plugin/src/dsh.js';
 
 const EXTENSION = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
 
@@ -381,6 +381,55 @@ describe('DSH plugin: the standing link (DSH and a phone use the browser while n
     expect(await client.closed).toBe(1000);
     const again = connect(context.link, `token=${encodeURIComponent(token)}&standing=1`);
     expect(await again.closed).toBe(4409);
+  });
+
+  /** Another session of the same DSH, with its own tool registry. */
+  function another(id: string, header: Record<string, unknown> = {}) {
+    const tools = new Set<string>();
+    const ctx = new FakeContext();
+    ctx.services.set('tools', {
+      register(definition: ToolDefinition) {
+        expect(tools.has(definition.name)).toBe(false);
+        tools.add(definition.name);
+        return () => tools.delete(definition.name);
+      },
+    });
+    const agent = Object.assign(new FakeAgent(), {id, session: {id, header: {cwd: '/work/other', ...header}}, ctx});
+    return {agent: agent as unknown as DshAgent, tools};
+  }
+
+  it('gives its page tools to each session that starts a turn, one that connects later included, and takes them back', async () => {
+    const context = setup();
+    const early = another('session-early');
+    context.link.turnStarted(early.agent);
+    const client = await standing(context);
+    await vi.waitFor(() => expect(early.tools.size).toBe(BROWSER_TOOLS.length));
+    const later = another('session-later');
+    context.link.turnStarted(later.agent);
+    context.link.turnStarted(later.agent);
+    // At once: DSH collects the turn's tools right after the status change.
+    expect(later.tools.size).toBe(BROWSER_TOOLS.length);
+    expect(early.tools.size).toBe(BROWSER_TOOLS.length);
+    context.link.forgetAgent(later.agent);
+    expect(later.tools.size).toBe(0);
+    client.ws.close();
+    await vi.waitFor(() => expect(early.tools.size).toBe(0));
+  });
+
+  it('leaves subagents and a browser with a conversation of its own alone', async () => {
+    const context = setup();
+    await standing(context);
+    const child = another('session-child', {origin: 'subagent', parentSession: 'session-1'});
+    context.link.turnStarted(child.agent);
+    expect(child.tools.size).toBe(0);
+    const conversation = connect(context.link, `token=${encodeURIComponent(token)}`);
+    await conversation.next('agent.hello');
+    conversation.send({type: 'browser.capabilities', session_id: 's-1', protocol: 'livecode.browser.v1', actions: [], tools: BROWSER_TOOLS, page: {origin: 'https://oa.example.com', title: '报销', permitted: true}});
+    const other = another('session-other');
+    context.link.turnStarted(other.agent);
+    await new Promise(r => setTimeout(r, 50));
+    context.link.turnStarted(other.agent);
+    expect(other.tools.size).toBe(0);
   });
 });
 

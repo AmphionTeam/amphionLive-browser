@@ -61,10 +61,14 @@ export function apply(ctx: DshContext): void {
       const busy = (error as NodeJS.ErrnoException).code === 'EADDRINUSE';
       console.debug(`[livecode-browser] link not opened: ${busy ? `port ${link.port} in use` : String(error)}`);
     });
+    const offStatus = ctx.on('agent/status', (event: {agent?: DshAgent; status?: string}) => {
+      if (event?.agent && event.status === 'running') link.turnStarted(event.agent);
+    });
     const offDisposed = ctx.on('agent/disposed', (event: {agent?: DshAgent}) => {
       if (event?.agent) link.forgetAgent(event.agent);
     });
     return async () => {
+      offStatus();
       offDisposed();
       unregister();
       await link.stop().catch(() => undefined);

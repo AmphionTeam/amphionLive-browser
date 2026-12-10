@@ -16,7 +16,9 @@
  * the latest one. That session is remembered.
  *
  * While a browser is attached, the page tools it announces in `browser.capabilities` are
- * registered for this agent only, and each call is relayed to the page as `browser.request`.
+ * registered for this agent, and each call is relayed to the page as `browser.request`. On a standing
+ * link (nobody talking to 小安 in the browser) every session that starts a turn gets them too, so the
+ * session in use can act on the page without a command; subagents do not.
  */
 import {createHash, randomBytes, randomInt, timingSafeEqual} from 'node:crypto';
 import {chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
@@ -39,7 +41,7 @@ const PAIR_CODE_TTL_MS = 5 * 60_000;
 const MAX_FRAME_BYTES = 256 * 1024;
 const VERSION = '0.2.0';
 /** This plugin's release (package.json's version; a test keeps them equal). */
-export const PLUGIN_VERSION = '0.1.2';
+export const PLUGIN_VERSION = '0.1.3';
 /** An extension from before the management link does not answer: given up after this long. */
 const MANAGE_TIMEOUT_MS = 3000;
 /** showPet waits for the pet to be on the desktop: the extension answers within 30 s. */
@@ -194,6 +196,8 @@ export class BrowserLink {
   private readonly visitors = new Set<Peer>();
   private entering = 0;
   private agent: DshAgent | undefined;
+  /** Sessions that have started a turn: a standing link gives them the page tools. */
+  private readonly used = new Set<DshAgent>();
   private pairCode: {code: string; expires: number} | undefined;
   /** The extension's management link (one at a time), and what it last told. */
   private manager: WebSocket | undefined;
@@ -467,8 +471,18 @@ export class BrowserLink {
     return this.adopting;
   }
 
+  /** A turn is starting in a session (`agent/status`), before its tools are collected. */
+  turnStarted(agent: DshAgent): void {
+    const header = agent.session.header;
+    if (this.options.server || header?.origin === 'subagent' || header?.parentSession) return;
+    this.used.add(agent);
+    this.peer?.follow(agent);
+  }
+
   /** The agent went away (its session closed): the next browser gets the session again. */
   forgetAgent(agent: DshAgent): void {
+    this.used.delete(agent);
+    this.peer?.drop(agent);
     if (this.agent !== agent) return;
     this.peer?.ws.close(1012, 'session closed');
     this.detach();
@@ -580,6 +594,8 @@ export class BrowserLink {
     ws.on('close', () => {
       if (this.peer === peer) this.detach();
     });
+    // A browser that connects (or reconnects) later: the sessions already in use get its tools.
+    for (const used of this.used) peer.follow(used);
     peer.hello();
     this.log('browser attached');
   }
