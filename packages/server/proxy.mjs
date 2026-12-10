@@ -19,6 +19,9 @@
 //   GET  /xiaoan/login-methods              → {sso}: whether the extension may sign in with the company SSO
 //   POST /xiaoan/sso/exchange               → a AmphionLive login for a fresh company SSO token (see below)
 //   POST /xiaoan/aw/exchange                → a AmphionLive login for a code Amphion Work handed over (see below)
+//   GET  /xiaoan/sso/auth/authorize?…       → the company SSO's own sign-in page, for a build that names only this host
+//   POST /xiaoan/trial                      → with XIAOAN_TRIAL_INVITE, a trial account of its own (no sign-up), whose
+//                                             daily time and calls the invite limits at the gateway
 //
 // The extension (小安 without a DSH or keys on the user's computer) is served too when
 // XIAOAN_ACCESS_CODES names the codes it may present (comma separated, 24+ characters each), as
@@ -74,7 +77,7 @@ const LLM_MODEL = process.env.LLM_MODEL ?? '';
 const ALLOWED_ORIGINS = []; // no website embed in this edition
 const MAX_BODY = 64 * 1024;
 const LIVECODE_GATEWAY = (process.env.LIVECODE_GATEWAY ?? '').replace(/\/+$/, '');
-const LIMITS = {sso: 10, aw: 60, 'asr-token': 30, 'voice-ticket': 30, tts: 120, llm: 60, dsh: 20, ticket: 30, denied: 10, stranger: 60}; // per client per 10 minutes
+const LIMITS = {trial: 3, sso: 10, aw: 60, 'asr-token': 30, 'voice-ticket': 30, tts: 120, llm: 60, dsh: 20, ticket: 30, denied: 10, stranger: 60}; // per client per 10 minutes
 const DSH_URL = process.env.DSH_LINK_URL ?? 'ws://127.0.0.1:47613/link';
 const DSH_TOKEN_FILE = process.env.DSH_LINK_TOKEN_FILE ?? join(homedir(), '.config', 'littlea', 'xiaoan-proxy-dsh.json');
 const DSH_IDLE_MS = Number(process.env.DSH_IDLE_MS ?? 10 * 60_000);
@@ -338,6 +341,45 @@ async function voiceTicket(caller, res) {
 }
 
 const sso = SSO.tenant ? new SsoVerifier(SSO) : undefined;
+/**
+ * The extensions the SSO sends back to (its list of redirect hosts, <id>.chromiumapp.org): only these are
+ * told to sign in there, others keep the gateway's own page. Empty: every extension.
+ */
+const SSO_EXTENSIONS = (process.env.XIAOAN_SSO_EXTENSIONS ?? '').split(',').map(s => s.trim()).filter(Boolean);
+const ssoFor = origin => Boolean(sso) && (!SSO_EXTENSIONS.length || !origin || !EXTENSION_ORIGIN.test(origin) || SSO_EXTENSIONS.includes(origin.slice('chrome-extension://'.length)));
+
+/**
+ * A trial without signing up: each one is an account of its own, made with an invite only this service
+ * knows (XIAOAN_TRIAL_INVITE; made with its uses, daily minutes and calls at the gateway, and revoked
+ * there to stop the trial). XIAOAN_TRIAL_MINUTES only says the daily minutes to people.
+ */
+const TRIAL_INVITE = (process.env.XIAOAN_TRIAL_INVITE ?? '').trim();
+const TRIAL_MINUTES = Math.max(0, Number(process.env.XIAOAN_TRIAL_MINUTES ?? 10) || 0);
+
+/** A trial account for the extension. Only the extension, or a program; a few per client. */
+async function trialAccount(req, res, client) {
+  if (!TRIAL_INVITE) return send(res, 404, {error: 'not found'});
+  if (req.headers.origin && !EXTENSION_ORIGIN.test(req.headers.origin)) return send(res, 403, {error: 'origin not allowed'});
+  if (limited('trial', client)) return send(res, 429, {error: 'too many requests'}, {'retry-after': '600'});
+  const response = await fetch(`${LIVECODE_GATEWAY}/auth/invite/redeem`, {
+    method: 'POST',
+    redirect: 'error',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({code: TRIAL_INVITE, display_name: '试用', client: 'app', device_name: 'AmphionLive Browser'}),
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => undefined);
+  const body = response ? await response.json().catch(() => ({})) : {};
+  if (response?.ok && typeof body.access_token === 'string' && typeof body.refresh_token === 'string') {
+    log('trial: account', body.user?.id ?? '');
+    const {access_token, refresh_token, expires_in, user} = body;
+    return send(res, 200, {access_token, refresh_token, expires_in, user: {id: user?.id, display_name: user?.display_name ?? '试用'}}, {'cache-control': 'no-store'});
+  }
+  const code = typeof body.error === 'string' ? body.error : '';
+  log('trial: gateway refused', response?.status ?? 'unreachable', code);
+  // The invite used up, revoked or expired: the trial is over for now. A busy gateway: later.
+  if (response?.status === 429) return send(res, 429, {error: 'too many requests'}, {'retry-after': '60'});
+  return send(res, ['invalid_invite', 'invite_disabled', 'invalid_code'].includes(code) || response?.status === 400 || response?.status === 403 ? 410 : 503, {error: 'the trial is not available'});
+}
 
 /** A fresh company SSO token → the AmphionLive login of the same person. Only the extension, or a program. */
 async function ssoExchange(req, res, client) {
@@ -622,10 +664,16 @@ const server = http.createServer(async (req, res) => {
   const client = clientOf(req);
   try {
     if (req.method === 'GET' && url.pathname === '/favicon.ico') return send(res, 204, '');
-    if (req.method === 'GET' && url.pathname === `${PREFIX}/login-methods`) return send(res, 200, {sso: Boolean(sso), aw: AW_ON}, {'cache-control': 'no-store'});
+    if (req.method === 'GET' && url.pathname === `${PREFIX}/login-methods`) return send(res, 200, {sso: ssoFor(req.headers.origin), aw: AW_ON, ...(TRIAL_INVITE ? {trial: {minutes: TRIAL_MINUTES}} : {})}, {'cache-control': 'no-store'});
+    // The SSO's page itself, with what the extension asked (its own chromiumapp.org address is checked there).
+    if (sso && req.method === 'GET' && url.pathname === `${PREFIX}/sso/auth/authorize`) {
+      res.writeHead(302, {location: `${SSO.base}/auth/authorize${url.search}`, 'cache-control': 'no-store'});
+      return res.end();
+    }
     if (req.method !== 'POST' || !url.pathname.startsWith(`${PREFIX}/`)) return send(res, 404, {error: 'not found'});
     if (url.pathname === `${PREFIX}/sso/exchange`) return await ssoExchange(req, res, client);
     if (url.pathname === `${PREFIX}/aw/exchange`) return await awExchange(req, res, client);
+    if (url.pathname === `${PREFIX}/trial`) return await trialAccount(req, res, client);
     // Anyone else may not spend this site's quota: another site, or a program without a code.
     const caller = await callerOf(req, client);
     if (!sitePage(req) && !caller) {

@@ -38,7 +38,7 @@ export interface Distribution {
 export const DISTRIBUTION: Distribution = {
   ttsBase: '',
   gateway: 'https://live.amphiondev.com', // AmphionLive's hosted accounts: 企业登录 or an invite, on its own page
-  ssoHost: '',
+  ssoHost: 'https://live.amphiondev.com/xiaoan/sso', // 企业登录 in Chrome's sign-in window: the service sends on to the sign-in page
   site: '',
   dshApp: 'DSH',
   dshAdd: '在 DSH 会话里执行 /browser-link pair，把配对码填到设置里（用 pnpm install-local 装的不用配对）',

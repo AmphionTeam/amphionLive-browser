@@ -102,14 +102,32 @@ export async function startLogin(): Promise<LoginStep> {
   };
 }
 
-const loginMethods = async (): Promise<{sso?: unknown; aw?: unknown}> => {
+type Methods = {sso?: unknown; aw?: unknown; trial?: {minutes?: unknown}};
+const loginMethods = async (): Promise<Methods> => {
   const response = await fetch(`${ACCOUNT_SERVICE}/login-methods`, {credentials: 'omit', signal: AbortSignal.timeout(8000)}).catch(() => undefined);
-  return response?.ok ? ((await response.json().catch(() => ({}))) as {sso?: unknown; aw?: unknown}) : {};
+  return response?.ok ? ((await response.json().catch(() => ({}))) as Methods) : {};
 };
+
+/** The trial the service offers without signing up: its minutes a day (0: not said); undefined: none. */
+export async function trialOffered(): Promise<number | undefined> {
+  if (!HAS_ACCOUNT) return undefined;
+  const trial = (await loginMethods()).trial;
+  return trial && typeof trial === 'object' ? Math.max(0, Number(trial.minutes) || 0) : undefined;
+}
+
+/** A trial account of this browser's own, from the service; rejects with words for the user. */
+export async function startTrial(): Promise<Grant> {
+  const response = await fetch(`${ACCOUNT_SERVICE}/trial`, {method: 'POST', credentials: 'omit', headers: {'Content-Type': 'application/json'}, body: '{}', signal: AbortSignal.timeout(30_000)}).catch(() => undefined);
+  if (!response) throw new Error(t('连不上服务，请检查网络后再试。'));
+  const body = (await response.json().catch(() => ({}))) as Partial<Grant>;
+  if (response.ok && typeof body.access_token === 'string' && typeof body.refresh_token === 'string') return body as Grant;
+  if (response.status === 429) throw new Error(t('试得太频繁了，请过一会儿再试。'));
+  if (response.status === 410 || response.status === 404) throw new Error(t('试用名额暂时用完了，请用账号登录。'));
+  throw new Error(t('试用暂时开不了，请稍后再试，或用账号登录。'));
+}
 
 /** Whether the service takes the company sign-in; an older service, or none reachable: no. */
 export async function ssoOffered(): Promise<boolean> {
-  // A build with no sign-in host of its own (the open-source one) logs in on the gateway's page instead.
   return SSO_HOST !== '' && (await loginMethods()).sso === true;
 }
 
@@ -147,7 +165,8 @@ export async function ssoLogin(identity: Identity = chrome.identity, {interactiv
   const state = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
   const back = new URL(identity.getRedirectURL('sso'));
   back.searchParams.set('state', state);
-  const url = new URL('/auth/authorize', SSO_HOST);
+  // The SSO's own host, or a path on the service that sends there (the open-source build names only the service).
+  const url = new URL(`${SSO_HOST.replace(/\/+$/, '')}/auth/authorize`);
   url.searchParams.set('redirect_uri', back.toString());
   let answer: string | undefined;
   try {

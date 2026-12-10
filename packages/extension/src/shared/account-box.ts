@@ -16,7 +16,8 @@ export class AccountBox {
   /** `changed`: the account changed (its name, '' when logged out); `render`: only this box did. */
   constructor(private readonly changed: (name: string) => void, private readonly render: () => void) {}
 
-  element(name: string, lead: string, expired = false): HTMLElement {
+  /** `quiet`: another way in is the main one on the page; this button is drawn as a second choice. */
+  element(name: string, lead: string, expired = false, quiet = false): HTMLElement {
     if (name && expired && !this.sso && !this.step) {
       return h('div', {class: 'box account', id: 'account-box'},
         h('div', {class: 'row'}, h('span', {class: 'dot bad'}), h('b', {}, t('账号登录过期了：{name}', {name}))),
@@ -45,9 +46,9 @@ export class AccountBox {
         h('p', {class: 'small', role: 'status'}, t('正在等你授权…')));
     }
     return h('div', {class: 'box account', id: 'account-box'},
-      h('b', {}, t('有 AmphionLive 账号（企业登录或邀请码注册）：账号登录')),
+      h('b', {}, t('有企业账号：用企业登录')),
       h('p', {class: 'small'}, lead),
-      h('div', {class: 'row'}, h('button', {class: 'btn btn-primary', id: 'login', disabled: this.busy, onclick: () => void this.login()}, this.busy ? t('正在打开…') : t('账号登录'))),
+      h('div', {class: 'row'}, h('button', {class: quiet ? 'btn btn-quiet' : 'btn btn-primary', id: 'login', disabled: this.busy, onclick: () => void this.login()}, this.busy ? t('正在打开…') : t('账号登录'))),
       this.error ? h('div', {class: 'error-text', role: 'alert'}, this.error) : null);
   }
 

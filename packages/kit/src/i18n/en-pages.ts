@@ -1,5 +1,16 @@
 /** English for pages (see ../i18n.ts): the Chinese as written in the code, and its English. */
 export const EN_PAGES: Record<string, string> = {
+  "试得太频繁了，请过一会儿再试。": "Too many tries. Please wait a little and try again.",
+  "试用名额暂时用完了，请用账号登录。": "The trial is full for now. Please sign in instead.",
+  "试用暂时开不了，请稍后再试，或用账号登录。": "The trial cannot start right now. Try again later, or sign in.",
+  "登录后不限试用时长。第一次登录自动开通。": "Signed in, there is no trial time limit. Your first sign-in sets it up.",
+  "先免费试用": "Try it free first",
+  "不用注册，点一下就能说话。每天可以试用 {n} 分钟，想多用再登录。": "No sign-up: one click and you can talk. The trial gives you {n} minutes a day; sign in for more.",
+  "不用注册，点一下就能说话。想多用再登录。": "No sign-up: one click and you can talk. Sign in for more.",
+  "正在准备…": "Getting ready…",
+  "开始试用": "Start the trial",
+  "其他方式：连接链接、自建模型服务、这台电脑的 {app}": "Other ways: a connection link, your own model service, {app} on this computer",
+  "声音发送到 AmphionLive 托管服务处理并录音。": "Your voice is sent to the AmphionLive hosted service, processed and recorded.",
   "欢迎使用 AmphionLive Browser": "Welcome to AmphionLive Browser",
   "不用装 {app}，不用连接码，直接用全双工对话。第一次登录自动开通。": "No {app} to install and no access code: talk in full duplex right away. Your first sign-in sets it up.",
   "填上你的名字就能开始": "Enter your name to start",

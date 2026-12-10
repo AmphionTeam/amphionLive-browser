@@ -2,6 +2,15 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.2
+
+- 欢迎页更短：先免费试用（不用注册，点一下就能说话；托管服务给每个试用账号每天的时长），或者账号登录；连接链接、自建模型服务、这台电脑的 DSH 收在「其他方式」里。登录或开始试用后直接进入麦克风授权。
+  A shorter first page: try it free (no sign-up, one click and you talk; the hosted service gives each trial account some minutes a day), or sign in; a connection link, your own model service and DSH on this computer are under "Other ways". After signing in or starting the trial it goes straight on to the microphone.
+- 企业登录在 Chrome 自己的登录窗口里完成，托管服务开通后不再经过设备授权页。
+  The company sign-in happens in Chrome's own sign-in window; once the hosted service turns it on, there is no device approval page.
+- 服务端（`packages/server`）：`XIAOAN_TRIAL_INVITE` 开启免注册试用（每次一个独立账号，时长与并发由邀请在 AmphionLive 网关上限定）。
+  Server (`packages/server`): `XIAOAN_TRIAL_INVITE` turns on a trial without signing up (an account of its own each time; its minutes and calls are limited by the invite at the AmphionLive gateway).
+
 ## 0.1.1
 
 扩展功能与 0.1.0 相同。No change in what the extension does.

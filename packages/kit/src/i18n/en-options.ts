@@ -172,7 +172,7 @@ export const EN_OPTIONS: Record<string, string> = {
   '，一样再授权。完成后会自动回到这里。': '. Authorize only if it matches. You\'ll come back here when done.',
   '重新打开页面': 'Open the page again',
   '正在等你授权…': 'Waiting for you to authorize…',
-  '有 AmphionLive 账号（企业登录或邀请码注册）：账号登录': 'Have an AmphionLive account (company sign-in or invite): sign in',
+  '有企业账号：用企业登录': 'Have a company account? Sign in',
   '账号登录': 'Account sign-in',
 
   // account.ts, account-store.ts: errors shown

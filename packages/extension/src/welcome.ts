@@ -13,7 +13,7 @@ import {extensionEnv} from './shared/catalog.js';
 import {h, icon} from './shared/dom.js';
 import type {WorkerMessage} from './shared/messages.js';
 import {LINK_NAME, inviteCode, pastedService} from './shared/trial.js';
-import {HAS_ACCOUNT, redeemInvite} from './shared/account.js';
+import {HAS_ACCOUNT, redeemInvite, startTrial, trialOffered} from './shared/account.js';
 import {saveAccount} from './shared/account-store.js';
 import {loadWhale} from './shared/whale.js';
 import {adoptInstalledService, effectiveSlots, loadSettings, saveSettings, type Settings} from './shared/settings.js';
@@ -39,6 +39,12 @@ let trial: {link?: string; invite?: string; tabId?: number} | undefined;
 /** An invite (from the trial page or pasted) makes an account: the name it is made with. */
 let inviteName = '';
 const invite = () => trial?.invite ?? inviteCode(service);
+/** The trial the service offers without signing up (minutes a day); undefined: none, or not known yet. */
+let trialMinutes: number | undefined;
+let trialBusy = false;
+let trialError = '';
+/** 「其他方式」 is unfolded. */
+let moreOpen = false;
 let micState: 'idle' | 'asking' | 'granted' | 'denied' | 'missing' = 'idle';
 let meterTimer = 0;
 
@@ -46,19 +52,76 @@ const toWorker = (message: WorkerMessage) => chrome.runtime.sendMessage(message)
 document.head.append(h('style', {}, AVATAR_CSS));
 
 const account = new AccountBox(async name => {
+  // Signed in from the short first page: nothing else to choose, on to the microphone.
+  const fromSimple = view === 'setup' && simple();
   settings = await loadSettings();
   if (name) linking = false;
+  if (name && fromSimple) return onToMic();
   render();
 }, () => document.getElementById('account-box')?.replaceWith(accountBox() ?? ''));
 
 /** The way in without a link: shown unless one is in use or being pasted. */
 const accountBox = (): HTMLElement | null =>
-  !HAS_ACCOUNT || connected || trial || pastedService(service) || invite() ? null : account.element(settings.account, t('不用装 {app}，不用连接码，直接用全双工对话。第一次登录自动开通。', {app: DISTRIBUTION.dshApp}));
+  !HAS_ACCOUNT || connected || trial || pastedService(service) || invite() ? null : account.element(settings.account, simple() ? t('登录后不限试用时长。第一次登录自动开通。') : t('不用装 {app}，不用连接码，直接用全双工对话。第一次登录自动开通。', {app: DISTRIBUTION.dshApp}), false, simple() && trialMinutes !== undefined);
 
 const plan = () => effectiveSlots({...settings, ...(invite() ? {account: 'invite'} : {}), service: trial?.link ?? pastedService(service) ?? ''});
 const usesLocalDsh = () => !invite() && !pastedService(service) && plan().slots.executor?.id === 'local-dsh';
 /** DSH on this computer is in use: the code field folds away behind a link. */
 const dshFound = () => link === 'linked' && !linking;
+
+/**
+ * The open edition's first page while nothing is chosen yet: try it, or sign in; everything else
+ * (a pasted link, a model service of one's own, DSH on this computer) folded under 「其他方式」.
+ */
+const simple = () => DISTRIBUTION.duplexOnly && HAS_ACCOUNT && !settings.account && !connected && !trial && !invite() && !pastedService(service) && link !== 'linked';
+
+async function onToMic(): Promise<void> {
+  settings = await saveSettings({onboarded: true});
+  view = 'mic';
+  await askMic();
+}
+
+async function tryIt(): Promise<void> {
+  trialBusy = true;
+  trialError = '';
+  render();
+  try {
+    await saveAccount(await startTrial());
+  } catch (e) {
+    trialError = (e as Error).message;
+    trialBusy = false;
+    return render();
+  }
+  trialBusy = false;
+  settings = await loadSettings();
+  await onToMic();
+}
+
+function trialBox(): HTMLElement | null {
+  if (trialMinutes === undefined) return null;
+  return h('div', {class: 'box box-main'},
+    h('b', {}, t('先免费试用')),
+    h('p', {class: 'small'}, trialMinutes ? t('不用注册，点一下就能说话。每天可以试用 {n} 分钟，想多用再登录。', {n: trialMinutes}) : t('不用注册，点一下就能说话。想多用再登录。')),
+    h('button', {class: 'btn btn-primary', id: 'trial', disabled: trialBusy, onclick: () => void tryIt()}, trialBusy ? t('正在准备…') : t('开始试用')),
+    trialError ? h('div', {class: 'error-text', role: 'alert'}, trialError) : null);
+}
+
+function renderSimple(): void {
+  const pet = createAvatar(settings.avatar.startsWith('pack:') ? DISTRIBUTION.avatar : (settings.avatar as AvatarKind));
+  pet.update({phase: 'off'});
+  const more = h('details', {class: 'more'}, h('summary', {}, t('其他方式：连接链接、自建模型服务、这台电脑的 {app}', {app: DISTRIBUTION.dshApp})),
+    linkBox(), dshBox());
+  (more as HTMLDetailsElement).open = moreOpen;
+  more.addEventListener('toggle', () => { moreOpen = (more as HTMLDetailsElement).open; });
+  app.replaceChildren(...[
+    h('div', {class: 'hero'}, pet.element), h('h1', {}, t('你好，我是小安')),
+    h('p', {class: 'lead'}, t('你说话，我回答；也能帮你读当前网页、填表、找入口。')),
+    trialBox(),
+    accountBox(),
+    more,
+    h('p', {class: 'small', id: 'how'}, t('声音发送到 AmphionLive 托管服务处理并录音。')),
+  ].filter((node): node is HTMLElement => node !== null));
+}
 
 /** What still keeps the button from working, in words; undefined when ready. */
 function missing(): string | undefined {
@@ -89,7 +152,8 @@ async function look(): Promise<void> {
 }
 
 function render(): void {
-  if (view === 'setup') renderSetup();
+  if (view === 'setup' && simple()) renderSimple();
+  else if (view === 'setup') renderSetup();
   else if (view === 'mic') renderMic();
   else renderDone();
 }
@@ -141,6 +205,7 @@ function linkBox(): HTMLElement | null {
         service = (e.target as HTMLInputElement).value.trim();
         // An invite asks for a name too: drawn again with its field (the pasted text stays).
         if (was !== Boolean(inviteCode(service))) { render(); document.querySelector<HTMLInputElement>('#invite-name')?.focus(); return; }
+        if (DISTRIBUTION.duplexOnly && pastedService(service)) { render(); document.querySelector<HTMLInputElement>('input[type=password]')?.focus(); return; }
         refreshButton();
         document.getElementById('account-box')?.toggleAttribute('hidden', Boolean(pastedService(service)));
       }})),
@@ -328,4 +393,6 @@ void adoptInstalledService().catch(() => undefined).then(() => loadWhale()).then
   }
   render();
   void look();
+  // Whether there is a trial: the first page is drawn again with it.
+  if (DISTRIBUTION.duplexOnly) void trialOffered().then(minutes => { trialMinutes = minutes; if (view === 'setup' && simple() && !document.activeElement?.matches('input')) render(); });
 });

@@ -21,3 +21,9 @@ code { font-family: var(--mono); }
 .ok-row { flex-direction: row; align-items: center; }
 .use-row { display: flex; justify-content: space-between; align-items: center; color: var(--text-2); font-size: 14px; }
 .link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.box-main { border: 1.5px solid var(--accent); }
+.box-main .btn { align-self: flex-start; }
+.more > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 4px 0; }
+.more > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.more[open] > summary { margin-bottom: 12px; }
+.more > .box + .box { margin-top: 12px; }
