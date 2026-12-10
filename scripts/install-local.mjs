@@ -5,7 +5,7 @@
  *   pnpm install-local              the DSH plugin into DSH (trusting this extension), and the desktop pet
  *   pnpm install-local --uninstall  both out again
  *
- * The extension's id is the one Chrome gives an unpacked folder (from its path), so it is trusted by
+ * The extension's id is the one Chrome gives it (from the manifest's key, or the folder's path), so it is trusted by
  * DSH without pairing and allowed to start the pet. Without DSH only the pet is set up.
  *
  * DSH_HOME (default ~/.dsh), LIVECODE_CONFIG_DIR (default ~/.config/littlea) and
@@ -68,8 +68,10 @@ if (!existsSync(program)) {
   console.log('- 没有桌面宠物程序（packages/pet/dist/xiaoan-pet，需要 Xcode 命令行工具），跳过。');
   process.exit(0);
 }
-// Chrome's id of an unpacked extension: SHA-256 of its folder's path, first 32 hex digits as letters a–p.
-const hex = createHash('sha256').update(realpathSync(extension)).digest('hex').slice(0, 32);
+// Chrome's id of an extension: SHA-256 of the manifest's key (the release's has one), or without one of
+// its folder's path; first 32 hex digits as letters a–p.
+const {key} = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8'));
+const hex = createHash('sha256').update(key ? Buffer.from(key, 'base64') : realpathSync(extension)).digest('hex').slice(0, 32);
 const id = [...hex].map(digit => String.fromCharCode(97 + parseInt(digit, 16))).join('');
 for (const file of hosts) {
   mkdirSync(join(file, '..'), {recursive: true});
