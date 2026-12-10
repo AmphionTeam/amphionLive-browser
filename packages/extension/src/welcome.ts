@@ -1,0 +1,329 @@
+/**
+ * First run: one page, one button. Without DSH on this computer (a customer trying 小安, most people)
+ * it asks for nothing but a trial link or connection code, or the company login; installed from the
+ * trial page (#trial) it already has the code. DSH on this computer is looked for and, when found, used.
+ * The microphone is asked for by the button.
+ * The microphone is granted on this extension page because the offscreen document that later
+ * listens cannot ask for it.
+ */
+import {AVATAR_CSS, createAvatar, parseService, type AvatarKind} from '@littlea/kit';
+import {pairLocalDsh, probeLocalDsh, type LinkProbe} from '@littlea/kit/impl/exec-local-dsh';
+import {AccountBox} from './shared/account-box.js';
+import {extensionEnv} from './shared/catalog.js';
+import {h, icon} from './shared/dom.js';
+import type {WorkerMessage} from './shared/messages.js';
+import {LINK_NAME, inviteCode, pastedService} from './shared/trial.js';
+import {HAS_ACCOUNT, redeemInvite} from './shared/account.js';
+import {saveAccount} from './shared/account-store.js';
+import {loadWhale} from './shared/whale.js';
+import {adoptInstalledService, effectiveSlots, loadSettings, saveSettings, type Settings} from './shared/settings.js';
+import {DISTRIBUTION} from '@littlea/kit';
+
+const app = document.getElementById('app')!;
+let settings: Settings;
+let view: 'setup' | 'mic' | 'done' = 'setup';
+/** The user has no DSH here and pastes a link instead. */
+let linking = false;
+let service = '';
+/** The stored link is in use; its field is not asked for again. */
+let connected = false;
+let code = '';
+let pairingOpen = false;
+let busy = false;
+let error = '';
+let link: LinkProbe | 'checking' = 'checking';
+/** Came from the trial page: its service (or invite), and the tab to go back to. */
+let trial: {link?: string; invite?: string; tabId?: number} | undefined;
+/** An invite (from the trial page or pasted) makes an account: the name it is made with. */
+let inviteName = '';
+const invite = () => trial?.invite ?? inviteCode(service);
+let micState: 'idle' | 'asking' | 'granted' | 'denied' | 'missing' = 'idle';
+let meterTimer = 0;
+
+const toWorker = (message: WorkerMessage) => chrome.runtime.sendMessage(message);
+document.head.append(h('style', {}, AVATAR_CSS));
+
+const account = new AccountBox(async name => {
+  settings = await loadSettings();
+  if (name) linking = false;
+  render();
+}, () => document.getElementById('account-box')?.replaceWith(accountBox() ?? ''));
+
+/** The way in without a link: shown unless one is in use or being pasted. */
+const accountBox = (): HTMLElement | null =>
+  !HAS_ACCOUNT || connected || trial || pastedService(service) || invite() ? null : account.element(settings.account, `不用装 ${DISTRIBUTION.dshApp}，不用连接码，直接用全双工对话。第一次登录自动开通。`);
+
+const plan = () => effectiveSlots({...settings, ...(invite() ? {account: 'invite'} : {}), service: trial?.link ?? pastedService(service) ?? ''});
+const usesLocalDsh = () => !invite() && !pastedService(service) && plan().slots.executor?.id === 'local-dsh';
+/** DSH on this computer is in use: the code field folds away behind a link. */
+const dshFound = () => link === 'linked' && !linking;
+
+/** What still keeps the button from working, in words; undefined when ready. */
+function missing(): string | undefined {
+  if (invite()) return inviteName.trim() ? undefined : '填上你的名字就能开始';
+  if (trial || pastedService(service)) return undefined;
+  if (service.trim()) return `不是完整的${LINK_NAME}，请粘贴收到的一整行`;
+  if (usesLocalDsh() && link !== 'linked') return HAS_ACCOUNT ? `粘贴${LINK_NAME}，或用${DISTRIBUTION.login}` : `粘贴${LINK_NAME}`;
+  return undefined;
+}
+
+function refreshButton(): void {
+  const why = missing();
+  const button = document.getElementById('go') as HTMLButtonElement | null;
+  if (button) button.disabled = why !== undefined || busy;
+  const note = document.getElementById('why');
+  if (note) note.textContent = why ?? '';
+  document.getElementById('how')?.replaceWith(howNote());
+}
+
+/** Looks for DSH; it may still be starting (the installer restarts it), so it looks again by itself. */
+async function look(): Promise<void> {
+  link = await probeLocalDsh(extensionEnv());
+  // Found and trusted: the standing link (DSH using this browser when nobody talks to 小安) may start.
+  if (link === 'linked') void chrome.runtime.sendMessage({type: 'core.ensure'}).then(() => chrome.runtime.sendMessage({target: 'offscreen', type: 'standing'})).catch(() => undefined);
+  // Typing a pairing code or a key is not interrupted by a redraw that changes nothing.
+  if (view === 'setup' && (link === 'linked' || !document.activeElement?.matches('input, #account-box *'))) render();
+  if (link === 'offline' && view === 'setup') setTimeout(() => void look(), 3000);
+}
+
+function render(): void {
+  if (view === 'setup') renderSetup();
+  else if (view === 'mic') renderMic();
+  else renderDone();
+}
+
+function dshBox(): HTMLElement | null {
+  if (!usesLocalDsh()) return null;
+  if (link === 'linked') return h('div', {class: 'box ok-row'}, h('span', {class: 'dot ok'}), h('div', {}, h('b', {}, `已连接 ${DISTRIBUTION.dshApp}`), h('p', {class: 'small'}, `你交代的事会在 ${DISTRIBUTION.dshApp} 里一个单独的会话中完成。`)));
+  // No DSH here (most people): nothing about it; the code and the login are the way in.
+  if (link === 'checking' || link === 'offline' || trial || linking) return null;
+  const input = h('input', {class: 'input otp', inputmode: 'numeric', maxlength: 6, placeholder: '000000', 'aria-label': '配对码', value: code, autocomplete: 'off',
+    oninput: (e: Event) => { code = (e.target as HTMLInputElement).value.replace(/\D/g, ''); (document.getElementById('pair') as HTMLButtonElement).disabled = code.length !== 6 || busy; }});
+  return h('div', {class: 'box'},
+    h('b', {}, `这台电脑有 ${DISTRIBUTION.dshApp}，还不认识小安（可选）`),
+    h('p', {class: 'small'}, `想让小安用这台电脑的 ${DISTRIBUTION.dshApp} 办事：${DISTRIBUTION.dshAdd}。不需要的话不用管。`),
+    h('div', {class: 'row'},
+      h('button', {class: 'btn btn-quiet', onclick: () => { link = 'checking'; render(); void look(); }}, '重新检测')),
+    pairingOpen
+      ? h('div', {class: 'row'}, input, h('button', {class: 'btn btn-primary', id: 'pair', disabled: code.length !== 6 || busy, onclick: pair}, busy ? '正在配对…' : '配对'))
+      : h('button', {class: 'link', onclick: () => { pairingOpen = true; render(); document.querySelector<HTMLInputElement>('.otp')?.focus(); }}, '手动安装的？用配对码连接'),
+    error ? h('div', {class: 'error-text'}, error) : null);
+}
+
+/** The name an invite's account is made with (the gateway asks for one). */
+function nameField(): HTMLElement {
+  return h('label', {style: 'display:block;margin-top:10px'}, h('span', {class: 'label'}, '你的名字'),
+    h('input', {class: 'input', id: 'invite-name', maxlength: 64, autocomplete: 'name', placeholder: '别人会看到这个名字', value: inviteName, 'aria-label': '你的名字',
+      oninput: (e: Event) => { inviteName = (e.target as HTMLInputElement).value; refreshButton(); }}));
+}
+
+function linkBox(): HTMLElement | null {
+  if (trial?.invite) {
+    return h('div', {class: 'box'}, h('b', {}, '你收到了邀请'),
+      h('p', {class: 'small'}, '填上名字，就会为你建一个自己的账号，不用装别的软件。'), nameField(),
+      error ? h('div', {class: 'error-text', role: 'alert'}, error) : null);
+  }
+  if (trial) {
+    const before = settings.account || (settings.service && settings.service !== trial.link);
+    return h('div', {class: 'box ok-row'}, h('span', {class: 'dot ok'}), h('div', {}, h('b', {}, '服务已就绪'),
+      h('p', {class: 'small'}, before ? '小安会改用这个连接链接（原来的登录或连接码不再使用）。' : '不用装别的软件，也不用登录。')));
+  }
+  // Connected by the installer, or before: nothing to paste.
+  if (connected) return h('div', {class: 'box ok-row'}, h('span', {class: 'dot ok'}), h('div', {}, h('b', {}, '已连接云端服务'), h('p', {class: 'small'}, '不用装别的软件，也不用登录。')));
+  if (dshFound()) return h('p', {class: 'small'}, h('button', {class: 'link', onclick: () => { linking = true; render(); }}, `我有${LINK_NAME}`));
+  return h('div', {class: 'box'}, h('label', {style: 'display:block'}, h('b', {}, `收到了${LINK_NAME}？`),
+    h('span', {class: 'small', style: 'display:block'}, '把它整行粘贴到这里。'),
+    h('input', {class: 'input', type: 'password', autocomplete: 'off', placeholder: '粘贴整行', value: service, 'aria-label': LINK_NAME,
+      oninput: (e: Event) => {
+        const was = Boolean(inviteCode(service));
+        service = (e.target as HTMLInputElement).value.trim();
+        // An invite asks for a name too: drawn again with its field (the pasted text stays).
+        if (was !== Boolean(inviteCode(service))) { render(); document.querySelector<HTMLInputElement>('#invite-name')?.focus(); return; }
+        refreshButton();
+        document.getElementById('account-box')?.toggleAttribute('hidden', Boolean(pastedService(service)));
+      }})),
+    inviteCode(service) ? nameField() : null,
+    error ? h('div', {class: 'error-text', role: 'alert'}, error) : null,
+    linking ? h('button', {class: 'link', onclick: () => { linking = false; service = ''; render(); }}, `返回，用这台电脑的 ${DISTRIBUTION.dshApp}`) : null);
+}
+
+/** How the conversation will go and where the voice goes, before the microphone is asked for. */
+function howNote(): HTMLElement {
+  const {duplex, missing: why} = plan();
+  const pasted = trial || pastedService(service);
+  // A build of full duplex only: what is still needed, or how the conversation goes.
+  if (DISTRIBUTION.duplexOnly) {
+    const where = pasted
+      ? '声音经这个服务转给它接的 AmphionLive 处理，通话会被记录。'
+      : '声音发送到 AmphionLive 托管服务处理并录音；用自建模型服务时只发给你的模型服务。';
+    return h('p', {class: 'small', id: 'how'}, why && !pasted ? why : `全双工对话：可以边听边说、随时打断。${where}`);
+  }
+  // A build without the company's voice service: full duplex only where a service offers it, no login.
+  if (!DISTRIBUTION.gateway) {
+    return h('p', {class: 'small', id: 'how'}, pasted
+      ? '服务开通了实时语音时是全双工（边听边说、随时打断），没开通就是三段式（先听你说完，再回答）。'
+      : '三段式对话：先听你说完，再回答。识别用浏览器自带的，朗读用系统声音。');
+  }
+  return h('p', {class: 'small', id: 'how'}, duplex || pasted
+    ? '全双工对话已打开：可以边听边说、随时打断，声音会发送到 AmphionLive 服务器处理并录音。在工具栏弹窗里可以关掉。'
+    : why ? `${usesLocalDsh() && link === 'linked' ? '不登录也能用，是三段式对话。' : ''}登录后自动用全双工：声音会发送到 AmphionLive 服务器处理并录音。` : '三段式对话。可以在工具栏弹窗里打开全双工。');
+}
+
+function renderSetup(): void {
+  const pet = createAvatar(settings.avatar.startsWith('pack:') ? DISTRIBUTION.avatar : (settings.avatar as AvatarKind));
+  pet.update({phase: missing() ? 'off' : 'listening'});
+  app.replaceChildren(...[
+    h('div', {class: 'hero'}, pet.element), h('h1', {}, '你好，我是小安'),
+    h('p', {class: 'lead'}, '你说话，我回答；也能帮你读当前网页、填表、找入口。'),
+    linkBox(),
+    accountBox(),
+    dshBox(),
+    howNote(),
+    h('div', {class: 'foot-btns'}, h('span', {class: 'note', id: 'why', role: 'status'}, missing() ?? ''),
+      h('button', {class: 'btn btn-primary', id: 'go', disabled: missing() !== undefined || busy, onclick: go}, '允许麦克风，开始使用')),
+  ].filter((node): node is HTMLElement => node !== null));
+}
+
+async function pair(): Promise<void> {
+  busy = true;
+  error = '';
+  render();
+  try {
+    await pairLocalDsh(code, extensionEnv());
+    link = 'linked';
+  } catch (e) {
+    error = (e as Error).message;
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+/** Saves what was chosen and asks for the microphone; allowed, that was all. */
+async function go(): Promise<void> {
+  const code = invite();
+  if (code) {
+    busy = true;
+    error = '';
+    render();
+    try {
+      await saveAccount(await redeemInvite(code, inviteName));
+    } catch (e) {
+      error = (e as Error).message;
+      return;
+    } finally {
+      busy = false;
+      if (error) render();
+    }
+    // The account is the way in now: no service link, nothing pasted kept.
+    settings = await saveSettings({service: '', preset: 'auto', onboarded: true});
+    if (trial) await chrome.storage.local.remove('trial');
+    view = 'mic';
+    return askMic();
+  }
+  const chosen = trial?.link ?? pastedService(service);
+  settings = await saveSettings({...(chosen ? {service: chosen, preset: 'auto' as const} : {}), onboarded: true});
+  if (trial) await chrome.storage.local.remove('trial');
+  view = 'mic';
+  await askMic();
+}
+
+function renderMic(): void {
+  if (micState === 'granted') {
+    view = 'done';
+    return renderDone();
+  }
+  const status = {
+    idle: '点击下面的按钮，浏览器会询问是否允许使用麦克风。',
+    asking: '请在浏览器弹出的提示里选择「允许」。',
+    granted: '',
+    denied: '麦克风被拒绝了。点地址栏左侧的图标，把麦克风改为「允许」，然后再试一次。',
+    missing: '没有找到可用的麦克风，请接上麦克风或耳机后再试。',
+  }[micState];
+  app.replaceChildren(h('h1', {}, '允许使用麦克风'), h('p', {class: 'lead', role: 'status'}, status),
+    h('div', {class: 'foot-btns'}, h('span', {}),
+      h('button', {class: 'btn btn-primary', disabled: micState === 'asking', onclick: askMic}, micState === 'denied' || micState === 'missing' ? '再试一次' : '允许麦克风')));
+}
+
+async function askMic(): Promise<void> {
+  micState = 'asking';
+  render();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    micState = 'granted';
+    render();
+    const context = new AudioContext();
+    const analyser = context.createAnalyser();
+    context.createMediaStreamSource(stream).connect(analyser);
+    const data = new Uint8Array(analyser.fftSize);
+    const tick = () => {
+      analyser.getByteTimeDomainData(data);
+      let peak = 0;
+      for (const v of data) peak = Math.max(peak, Math.abs(v - 128));
+      const fill = app.querySelector<HTMLElement>('.meter span');
+      if (fill) fill.style.width = `${Math.min(100, (peak / 64) * 100)}%`;
+      meterTimer = requestAnimationFrame(tick);
+    };
+    tick();
+    window.addEventListener('beforeunload', () => stream.getTracks().forEach(t => t.stop()));
+  } catch (e) {
+    micState = (e as DOMException).name === 'NotFoundError' ? 'missing' : 'denied';
+    render();
+  }
+}
+
+/**
+ * On a Mac: 小安 on the desktop as well, seen whatever program is in front. Said here, at the end of
+ * the first steps, and where it is switched later — the pet itself comes with Amphion Work's 「添加小安」.
+ */
+let petAsked = false;
+function petOffer(): HTMLElement | null {
+  if (!/Mac/i.test(navigator.platform || navigator.userAgent)) return null;
+  const on = settings.desktopPet;
+  return h('div', {class: 'box'},
+    h('b', {}, '放到桌面上'),
+    h('p', {class: 'small'}, on
+      ? `已经放到桌面上了：切到别的程序也看得见，点它就能说话。以后在 ${DISTRIBUTION.petSwitch}工具栏的小安里开关。`
+      : `切到别的程序也看得见，点它就能说话。以后在 ${DISTRIBUTION.petSwitch}工具栏的小安里开关。`),
+    on ? null : h('button', {class: 'btn btn-quiet', id: 'pet-on', disabled: petAsked, onclick: () => {
+      petAsked = true;
+      void saveSettings({desktopPet: true}).then(next => {
+        settings = next;
+        renderDone();
+      });
+    }}, '放到桌面上'));
+}
+
+function renderDone(): void {
+  const pet = createAvatar(settings.avatar.startsWith('pack:') ? DISTRIBUTION.avatar : (settings.avatar as AvatarKind));
+  pet.update({phase: 'listening'});
+  const offer = petOffer();
+  app.replaceChildren(h('div', {class: 'hero'}, pet.element), h('h1', {}, '准备好了'),
+    h('p', {class: 'lead'}, trial?.tabId !== undefined ? '回到原来的网页，点右下角的小安，说「这页讲的是什么」或「帮我把表填好」。' : '打开任意网页，点右下角的小安，直接说要做的事。'),
+    h('div', {class: 'box'}, h('span', {class: 'small'}, '说句话试试麦克风，下面的条会动：'), h('div', {class: 'meter'}, h('span', {}))),
+    ...(offer ? [offer] : []),
+    h('div', {class: 'foot-btns'}, h('span', {class: 'note'}, '右键小安可以打开侧边栏和设置'),
+      h('button', {class: 'btn btn-primary', id: 'done', onclick: () => {
+        cancelAnimationFrame(meterTimer);
+        if (trial?.tabId !== undefined) void chrome.tabs.update(trial.tabId, {active: true}).catch(() => undefined);
+        window.close();
+      }}, trial?.tabId !== undefined ? '回到原来的网页试一试' : '知道了')));
+}
+
+void adoptInstalledService().catch(() => undefined).then(() => loadWhale()).then(() => loadSettings()).then(async loaded => {
+  settings = loaded;
+  service = settings.service;
+  connected = parseService(service) !== undefined;
+  if (location.hash === '#trial') {
+    const stored = (await chrome.storage.local.get('trial')).trial as typeof trial;
+    if ((stored?.link && parseService(stored.link)) || stored?.invite) trial = stored;
+  }
+  // Opened because a conversation could not use the microphone: ask right away.
+  if (location.hash === '#mic') {
+    view = 'mic';
+    void askMic();
+    return;
+  }
+  render();
+  void look();
+});

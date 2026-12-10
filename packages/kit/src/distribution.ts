@@ -1,0 +1,51 @@
+/**
+ * The open-source build's distribution.ts (open-source/export.mjs puts it in that file's place): no
+ * company service. Fill in your own to offer them; see the comments in the interface for what each is.
+ */
+export interface Distribution {
+  /** Speech synthesis (POST {ttsBase}/tts-api/v1/audio/speech) used when nothing else is filled in; '' none: the system voice. */
+  ttsBase: string;
+  /** An AmphionLive realtime-voice gateway (full duplex, accounts); '' none. */
+  gateway: string;
+  /** A single sign-in in front of the gateway's accounts; '' none. */
+  ssoHost: string;
+  /** Where releases are published (…/dsh-plugin.json); '' none: no update check. */
+  site: string;
+  /** The DSH app people have on their computer, as named to them. */
+  dshApp: string;
+  /** How that app is told to let the assistant in, as told to people. */
+  dshAdd: string;
+  /** An account login, as named to people; '' none. */
+  login: string;
+  /** Where else the desktop pet is switched on, before 「工具栏的小安」 ('' nowhere else). */
+  petSwitch: string;
+  /** How the desktop pet gets onto this computer, as told to people. */
+  petInstall: string;
+  /** The avatar people get until they pick one: 'whale', 'pet' (小安), 'night', 'robot' or 'orb'. */
+  avatar: 'orb' | 'pet' | 'night' | 'robot' | 'whale';
+  /** Until people choose: every site may be read and operated (true), or each is asked about at its first use. */
+  allSites: boolean;
+  /** The voice model operates the page itself for small steps (page/model-tools.ts), delegating the rest; false: everything about the page goes to the executor. */
+  modelPageTools: boolean;
+  /** Only full duplex (AmphionLive): no three-stage conversation and no other recognition, model or voice; true for the open edition. */
+  duplexOnly: boolean;
+  /** AmphionLive's hosted DSH for a 4Hz account (its pass comes with the call through 4Hz's APIHub); '' none. */
+  fourhzDsh: string;
+}
+
+export const DISTRIBUTION: Distribution = {
+  ttsBase: '',
+  gateway: 'https://live.amphiondev.com', // AmphionLive's hosted accounts: 企业登录 or an invite, on its own page
+  ssoHost: '',
+  site: '',
+  dshApp: 'DSH',
+  dshAdd: '在 DSH 会话里执行 /browser-link pair，把配对码填到设置里（用 pnpm install-local 装的不用配对）',
+  login: '账号登录',
+  petSwitch: '',
+  avatar: 'pet', // 小安's own drawing
+  allSites: false, // a site is not read or operated before its first use is allowed
+  modelPageTools: true,
+  fourhzDsh: 'https://live.amphiondev.com/xiaoan/dsh',
+  duplexOnly: true, // AmphionLive only: no three-stage conversation, no other voice service
+  petInstall: '运行 pnpm install-local',
+};

@@ -1,0 +1,59 @@
+/* 小安's light tokens: the amber of AmphionLive stays the one colour of emphasis. No web fonts. */
+:root {
+  --bg: #F5F6F8; --surface: #FFFFFF; --raised: #F0F2F5; --line: #E2E5EA; --line-strong: #CBD1D9;
+  --text: #1D2129; --text-2: #3D4450; --muted: #5F6773; --faint: #7D8592;
+  --accent: #F2A93B; --accent-ink: #2B1A00; --accent-soft: #FFF6E6; --accent-line: #F1D29A; --accent-text: #8A5200; --focus: #B86A00;
+  --danger: #D93B30; --danger-soft: #FDEEEC; --danger-line: #F3B8B2; --danger-text: #B3261E; --online: #1F9D55;
+  --shadow: 0 1px 2px rgba(16,24,40,.05);
+  --sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.6 var(--sans); }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.i { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; display: inline-block; }
+.dot.ok { background: var(--online); } .dot.bad { background: var(--danger); } .dot.wait { background: var(--accent); }
+.btn { height: 38px; padding: 0 14px; border-radius: 10px; border: 0; display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; font-weight: 500; white-space: nowrap; }
+.btn.grow { flex: 1; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-quiet { background: var(--raised); border: 1px solid var(--line-strong); color: var(--text); }
+.btn-danger { background: transparent; border: 1px solid var(--danger-line); color: var(--danger-text); }
+.icon-btn { width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent; color: var(--muted);
+  display: inline-flex; align-items: center; justify-content: center; }
+.icon-btn:hover { background: var(--raised); color: var(--text); }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); color: var(--muted);
+  font-size: 12px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.chip.bad { border-color: var(--danger-line); color: var(--danger-text); }
+.card { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.card.warn { border-color: var(--accent-line); background: var(--accent-soft); }
+.card.err { border-color: var(--danger-line); background: var(--danger-soft); }
+.card .t { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.card.warn .t { color: var(--accent-text); } .card.err .t { color: var(--danger-text); }
+.card p { margin: 0; font-size: 13px; color: var(--text-2); }
+.row { display: flex; gap: 8px; align-items: center; }
+.input, .select, textarea.input { width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+  padding: 0 12px; color: var(--text); }
+.input::placeholder { color: var(--faint); }
+.label { font-size: 12px; color: var(--faint); margin-bottom: 4px; display: block; }
+.note { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: flex-start; }
+.note .i { margin-top: 3px; }
+.error-text { color: var(--danger-text); font-size: 13px; }
+.account { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.account .small { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.account .row { flex-wrap: wrap; }
+.usercode { font-variant-numeric: tabular-nums; letter-spacing: .06em; color: var(--text); }
+
+/* The one switch of all pages. */
+.sw { appearance: none; width: 40px; height: 24px; border-radius: 12px; background: var(--line-strong); border: 0; position: relative; flex: none; margin: 0; cursor: pointer; }
+.sw::before { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(16,24,40,.2); transition: left .15s; }
+.sw:checked { background: var(--accent); }
+.sw:checked::before { left: 19px; }
+.sw:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+design/e2e-latest/
+/release/
+
+# local secrets
+.env
+.env.*
+*.local.json
+dist-types/
+.venv-cos/
+.claude/worktrees/

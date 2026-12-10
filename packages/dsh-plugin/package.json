@@ -1,0 +1,30 @@
+{
+  "name": "littlea-dsh",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "让 DSH 用 Chrome 里的网页：读、点、填、跳转，敏感操作先问你；任务、进度和确认在浏览器和 DSH 两边同步。",
+  "main": "./dist/index.js",
+  "files": [
+    "dist",
+    "cordis.patch.yml",
+    "locale"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -b",
+    "clean": "rm -rf dist tsconfig.tsbuildinfo"
+  },
+  "dependencies": {
+    "ws": "8.22.0"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2",
+    "@types/node": "^20.0.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "Apache-2.0"
+}

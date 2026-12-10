@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>差旅报销单（示例）</title>
+<style>
+  :root { color-scheme: light; --ink: #1d2129; --muted: #6b7280; --line: #d9dde3; --accent: #2f6fde; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 system-ui, -apple-system, "PingFang SC", sans-serif; color: var(--ink); background: #f5f6f8; }
+  main { max-width: 640px; margin: 40px auto; padding: 0 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .note { color: var(--muted); margin: 0 0 24px; }
+  form { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 24px; display: grid; gap: 16px; }
+  label { display: grid; gap: 6px; font-weight: 500; }
+  input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  button { justify-self: start; font: inherit; font-weight: 600; padding: 8px 24px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+  #receipt { margin: 16px 0 0; padding: 12px 16px; border-radius: 8px; background: #e8f5ec; color: #1f6b3a; }
+  #receipt:empty { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>差旅报销单</h1>
+  <p class="note">演示用的虚构页面：数据只在这个页面里，提交不会发到任何地方。</p>
+  <form id="expense">
+    <div class="row">
+      <label>申请人<input name="applicant" autocomplete="off"></label>
+      <label>部门<select name="department"><option value="">请选择</option><option>研发部</option><option>市场部</option><option>行政部</option></select></label>
+    </div>
+    <div class="row">
+      <label>出差地点<input name="city" autocomplete="off"></label>
+      <label>出差天数<input name="days" type="number" min="1" autocomplete="off"></label>
+    </div>
+    <div class="row">
+      <label>住宿费（元）<input name="lodging" type="number" min="0" autocomplete="off"></label>
+      <label>交通费（元）<input name="transport" type="number" min="0" autocomplete="off"></label>
+    </div>
+    <label>事由<textarea name="reason" rows="2"></textarea></label>
+    <button type="submit">提交</button>
+  </form>
+  <p id="receipt" role="status"></p>
+</main>
+<script>
+  // How many times it was submitted, and with what: for anyone checking the demo (and the end-to-end test).
+  window.submissions = [];
+  document.getElementById('expense').addEventListener('submit', event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.target));
+    window.submissions.push(data);
+    document.getElementById('receipt').textContent =
+      `已提交：申请人 ${data.applicant || '（空）'}，出差地点 ${data.city || '（空）'}，住宿费 ${data.lodging || 0} 元。`;
+  });
+</script>
+</body>
+</html>

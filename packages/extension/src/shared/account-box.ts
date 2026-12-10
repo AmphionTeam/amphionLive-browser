@@ -1,0 +1,128 @@
+/** account login as the pages show it: logged out, waiting for the user in the other tab, logged in. */
+import {ACCOUNT_HOST, ssoLogin, ssoOffered, startLogin, type LoginStep} from './account.js';
+import {saveAccount} from './account-store.js';
+import {h} from './dom.js';
+import type {WorkerMessage} from './messages.js';
+
+export class AccountBox {
+  private step: LoginStep | undefined;
+  private abort: AbortController | undefined;
+  private busy = false;
+  /** Signing in through the company SSO, in Chrome's own window. */
+  private sso = false;
+  private error = '';
+
+  /** `changed`: the account changed (its name, '' when logged out); `render`: only this box did. */
+  constructor(private readonly changed: (name: string) => void, private readonly render: () => void) {}
+
+  element(name: string, lead: string, expired = false): HTMLElement {
+    if (name && expired && !this.sso && !this.step) {
+      return h('div', {class: 'box account', id: 'account-box'},
+        h('div', {class: 'row'}, h('span', {class: 'dot bad'}), h('b', {}, `账号登录过期了：${name}`)),
+        h('p', {class: 'small'}, '重新登录一次就好，不用再授权。'),
+        h('div', {class: 'row'}, h('button', {class: 'btn btn-primary', id: 'login', disabled: this.busy, onclick: () => void this.login()}, this.busy ? '正在打开…' : '重新登录')),
+        this.error ? h('div', {class: 'error-text', role: 'alert'}, this.error) : null);
+    }
+    if (name) {
+      return h('div', {class: 'box account', id: 'account-box'},
+        h('div', {class: 'row'}, h('span', {class: 'dot ok'}), h('b', {}, `已登录：${name}`)),
+        h('p', {class: 'small'}, '全双工和办事都用你自己的账号，不用连接码。'),
+        h('div', {class: 'row'}, h('button', {class: 'btn btn-quiet', disabled: this.busy, onclick: () => void this.logout()}, this.busy ? '正在退出…' : '退出登录')));
+    }
+    if (this.sso) {
+      return h('div', {class: 'box account', id: 'account-box'},
+        h('b', {}, '在弹出的窗口里用账号登录'),
+        h('p', {class: 'small', role: 'status'}, '登录完成后会自动回到这里。不想登录了，关掉那个窗口即可。'));
+    }
+    if (this.step) {
+      return h('div', {class: 'box account', id: 'account-box'},
+        h('b', {}, '在刚打开的页面里登录，再点「授权」'),
+        h('p', {class: 'small'}, '页面上的代码应该是 ', h('b', {class: 'usercode'}, this.step.userCode), '，一样再授权。完成后会自动回到这里。'),
+        h('div', {class: 'row'},
+          h('button', {class: 'btn btn-quiet', onclick: () => void this.open()}, '重新打开页面'),
+          h('button', {class: 'btn btn-quiet', onclick: () => this.cancel()}, '取消')),
+        h('p', {class: 'small', role: 'status'}, '正在等你授权…'));
+    }
+    return h('div', {class: 'box account', id: 'account-box'},
+      h('b', {}, '有 AmphionLive 账号（企业登录或邀请码注册）：账号登录'),
+      h('p', {class: 'small'}, lead),
+      h('div', {class: 'row'}, h('button', {class: 'btn btn-primary', id: 'login', disabled: this.busy, onclick: () => void this.login()}, this.busy ? '正在打开…' : '账号登录')),
+      this.error ? h('div', {class: 'error-text', role: 'alert'}, this.error) : null);
+  }
+
+  private tab: number | undefined;
+  /** The company login sends everyone back to the app's front page, not to what they came for. */
+  private left = false;
+  private readonly follow = (tabId: number, info: { url?: string | undefined }) => {
+    if (tabId !== this.tab || !info.url || !this.step) return;
+    const url = new URL(info.url);
+    if (url.origin !== ACCOUNT_HOST) this.left = url.protocol === 'https:' || url.protocol === 'http:';
+    else if (this.left && url.pathname === '/app/' && !url.search) {
+      this.left = false;
+      void chrome.tabs.update(tabId, {url: this.step.url});
+    }
+  };
+
+  private async open(): Promise<void> {
+    if (this.tab !== undefined && (await chrome.tabs.update(this.tab, {url: this.step!.url, active: true}).catch(() => undefined))) return;
+    this.tab = (await chrome.tabs.create({url: this.step!.url})).id;
+  }
+
+  private async login(): Promise<void> {
+    this.busy = true;
+    this.error = '';
+    this.render();
+    const abort = (this.abort = new AbortController());
+    try {
+      // Signed in to Amphion Work on this computer with the company login: that is the login, no window.
+      const handed = (await chrome.runtime.sendMessage({type: 'account.handoff'} satisfies WorkerMessage).catch(() => undefined)) as {name?: string} | undefined;
+      if (typeof handed?.name === 'string' && handed.name) {
+        this.reset();
+        this.changed(handed.name);
+        return;
+      }
+      // 统一登录 where the service offers it; the device authorization otherwise.
+      if (await ssoOffered()) {
+        this.sso = true;
+        this.render();
+        const name = await saveAccount(await ssoLogin());
+        this.reset();
+        this.changed(name);
+        return;
+      }
+      this.step = await startLogin();
+      this.busy = false;
+      chrome.tabs.onUpdated.addListener(this.follow);
+      await this.open();
+      this.render();
+      const name = await saveAccount(await this.step.granted(abort.signal));
+      const [own, opened] = [await chrome.tabs.getCurrent(), this.tab];
+      this.reset();
+      if (own?.id !== undefined) await chrome.tabs.update(own.id, {active: true}).catch(() => undefined);
+      if (opened !== undefined) await chrome.tabs.remove(opened).catch(() => undefined);
+      this.changed(name);
+    } catch (error) {
+      this.reset();
+      if (!abort.signal.aborted) this.error = (error as Error).message;
+      this.render();
+    }
+  }
+
+  private reset(): void {
+    chrome.tabs.onUpdated.removeListener(this.follow);
+    this.step = this.tab = undefined;
+    this.busy = this.left = this.sso = false;
+  }
+
+  private cancel(): void {
+    this.abort?.abort();
+  }
+
+  private async logout(): Promise<void> {
+    this.busy = true;
+    this.render();
+    await chrome.runtime.sendMessage({type: 'account.logout'} satisfies WorkerMessage).catch(() => undefined);
+    this.busy = false;
+    this.changed('');
+  }
+}

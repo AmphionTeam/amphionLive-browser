@@ -1,0 +1,25 @@
+{
+  "name": "@littlea/device",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "xiaoan-device/1: the open protocol robots, desktop pets and other devices join 小安 with; host, client, simulator, conformance checks",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./client": "./src/client.mjs",
+    "./host": "./src/host.mjs",
+    "./transports": "./src/transports.mjs",
+    "./modules": "./src/modules.mjs",
+    "./brain": "./src/brains/base.mjs"
+  },
+  "dependencies": {
+    "ws": "8.22.0"
+  },
+  "scripts": {
+    "build": "node --check src/index.mjs",
+    "simulate": "node bin/simulator.mjs",
+    "conformance": "node bin/conformance.mjs",
+    "serve": "node bin/serve.mjs"
+  },
+  "license": "Apache-2.0"
+}

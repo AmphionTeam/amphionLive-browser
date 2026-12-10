@@ -1,0 +1,19 @@
+{
+  "name": "@littlea/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AmphionLive for Chrome: talk to 小安, which answers and operates the current page through your chosen recognizer, understander, speaker and executor",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc -b",
+    "clean": "rm -rf dist tsconfig.tsbuildinfo"
+  },
+  "dependencies": {
+    "@littlea/kit": "workspace:*",
+    "@littlea/protocol": "workspace:*",
+    "@littlea/device": "workspace:*"
+  },
+  "license": "Apache-2.0"
+}

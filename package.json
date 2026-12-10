@@ -1,0 +1,31 @@
+{
+  "name": "littlea",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AmphionLive in the browser: the Chrome extension, the shared browser kit and the page-operation protocol",
+  "scripts": {
+    "build": "pnpm -r run build",
+    "typecheck": "tsc -b packages/protocol packages/kit packages/extension packages/dsh-plugin packages/pet",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "build:all": "pnpm --filter @littlea/extension build && pnpm --filter @littlea/pet build && pnpm --filter littlea-dsh build",
+    "install-local": "node scripts/install-local.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.287",
+    "@types/node": "^20.19.43",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.25.0",
+    "jsdom": "^24.1.3",
+    "playwright-core": "1.58.2",
+    "typescript": "^5.5.4",
+    "vitest": "^2.0.5",
+    "ws": "8.22.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "license": "Apache-2.0"
+}

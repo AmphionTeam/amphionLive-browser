@@ -1,0 +1,6 @@
+# littlea-dsh — bundle patch: one host row, inserted by relative path so it resolves in
+# every install mode (a profile-local link:/file: package is not in the host's node_modules).
+# dist/index.js is self-contained: its only dependency (ws) is bundled in.
+- insert:
+    - id: littlea-dsh
+      name: './dist/index.js'

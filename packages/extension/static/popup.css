@@ -1,0 +1,15 @@
+body { width: 340px; }
+.popup-head { padding: 12px 8px 12px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+.popup-head .title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.popup-head .title small { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sec { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--line); }
+.sw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sw-row small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; overflow-wrap: anywhere; max-width: 230px; }
+.links { padding: 6px 8px 10px; }
+.links button { all: unset; box-sizing: border-box; width: 100%; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 8px; color: var(--text-2);
+  font-size: 13px; border-radius: 8px; cursor: pointer; }
+.links button:hover, .links button:focus-visible { background: var(--raised); }
+.talk { height: 40px; border-radius: 12px; border: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; }
+.talk.start { background: var(--accent); color: var(--accent-ink); }
+.talk.start:hover { filter: brightness(.97); }
+.talk.end { background: transparent; border: 1px solid var(--danger-line); color: var(--danger-text); }

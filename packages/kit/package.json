@@ -1,0 +1,30 @@
+{
+  "name": "@littlea/kit",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The browser side of AmphionLive, shared by the extension and the site SDK: session core, pluggable slots, page executor, avatars",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./impl/*": {
+      "types": "./dist/impl/*/index.d.ts",
+      "default": "./dist/impl/*/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "rm -rf dist tsconfig.tsbuildinfo"
+  },
+  "dependencies": {
+    "@littlea/protocol": "workspace:*"
+  },
+  "license": "Apache-2.0"
+}

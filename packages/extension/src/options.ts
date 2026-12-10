@@ -1,0 +1,506 @@
+/**
+ * Settings: the full-duplex switch (or the four slots one by one), pairing with DSH on this computer, sites, and the
+ * avatar. Only implementations this build bundles are listed; nothing here is a placeholder.
+ */
+import {AVATAR_CSS, DISTRIBUTION, BUILTIN_AVATARS, MAX_PACK_BYTES, SLOT_LABEL, type AvatarKind, type AvatarPack, choiceProblems, createAvatar, parseService, type ImplMeta, type Slot, type SlotChoices} from '@littlea/kit';
+import {TOKEN_KEY, TRUSTED_KEY, isLinked, pairLocalDsh, probeLocalDsh, type LinkProbe} from '@littlea/kit/impl/exec-local-dsh';
+import {AccountBox} from './shared/account-box.js';
+import {HAS_ACCOUNT} from './shared/account.js';
+import {LINK_NAME, LINK_NAMES, inviteCode, trialService} from './shared/trial.js';
+import {newerNote} from './shared/version.js';
+import {catalog, extensionEnv, implStorage} from './shared/catalog.js';
+import {h, icon} from './shared/dom.js';
+import {type AvatarChoice, effectiveSlots, loadSettings, saveSettings, type Settings} from './shared/settings.js';
+import {PET_STATE_TEXT, onPetState, petState, type PetState} from './shared/pet-state.js';
+import {addPack, loadPacks, removePack} from './shared/avatar-packs.js';
+import {loadWhale} from './shared/whale.js';
+import type {OffscreenMessage, WorkerMessage} from './shared/messages.js';
+import {DIAGNOSTICS_KEY} from './shared/diagnostics.js';
+
+const app = document.getElementById('app')!;
+const cat = catalog();
+let settings: Settings;
+let draft: Pick<Settings, 'preset' | 'custom' | 'presetConfig' | 'service'>;
+let paired = false;
+/** DSH on this computer as it is now (not only whether it was ever paired). */
+let dshNow: LinkProbe | 'checking' = 'checking';
+let pairMessage: {text: string; ok: boolean} | undefined;
+let pairing = false;
+let pairCode = '';
+let saveNote = '';
+/** A newer 小安 on the download site, in words (version.ts). */
+let newer: string | undefined;
+let pet: PetState = 'off';
+
+const SLOT_HINT: Record<Slot, string> = {recognizer: '把声音变成文字', understander: '决定直接回答还是去做', speaker: '把回答读出来', executor: '操作页面、完成任务'};
+
+const dirty = () =>
+  draft.preset !== settings.preset ||
+  draft.service !== settings.service ||
+  JSON.stringify(draft.custom) !== JSON.stringify(settings.custom) ||
+  JSON.stringify(draft.presetConfig) !== JSON.stringify(settings.presetConfig);
+
+const planNow = () => effectiveSlots({...draft, duplex: settings.duplex, account: settings.account});
+const slotsInUse = (): SlotChoices => planNow().slots;
+
+/** Older links (the popup, the side panel, the welcome page) name the sections they had. */
+const SECTION_OF: Record<string, string> = {voice: 'general', pair: 'account', sites: 'advanced', recognizer: 'advanced', understander: 'advanced', speaker: 'advanced', executor: 'advanced'};
+const sectionNow = () => SECTION_OF[location.hash.slice(1)] ?? location.hash.slice(1);
+const SECTIONS: [string, string][] = [['general', '常用'], ['account', '账号与连接'], ['avatar', '形象'], ['advanced', '高级']];
+
+function render(): void {
+  const style = h('style', {}, AVATAR_CSS);
+  const nav = h('nav', {'aria-label': '设置分区'}, h('div', {class: 'brand'}, '小安设置'),
+    ...SECTIONS.map(([id, label]) => h('a', {href: `#${id}`, 'aria-current': String(sectionNow() === id)}, label)));
+  app.replaceChildren(style, nav, h('main', {}, statusStrip(), newerBanner(), generalSection(), accountSectionAll(), avatarSection(), advancedSection()));
+  const target = sectionNow();
+  if (target) document.getElementById(target)?.scrollIntoView();
+}
+
+const newerBanner = () => newer
+  ? h('div', {class: 'box newer', role: 'status'}, h('p', {class: 'small'}, newer, ' ', DISTRIBUTION.site ? h('a', {href: DISTRIBUTION.site, target: '_blank', rel: 'noopener'}, '打开下载页') : null))
+  : null;
+
+const head = (title: string, lead?: string) => h('div', {class: 'sec-head'}, h('h1', {}, title), lead ? h('p', {class: 'lead'}, lead) : null);
+
+/** Whether it works now, in three facts, each with where to change it. */
+function statusStrip(): HTMLElement {
+  const plan = effectiveSlots(settings);
+  const service = parseService(settings.service);
+  const executor = plan.slots.executor?.id;
+  const item = (label: string, value: string, tone: 'ok' | 'wait' | 'bad', go: string) =>
+    h('a', {class: 'stat', href: `#${go}`}, h('span', {class: 'k'}, label), h('span', {class: 'v'}, h('span', {class: `dot ${tone}`}), value));
+  return h('div', {class: 'status', role: 'group', 'aria-label': '现在的状态'},
+    item('账号', settings.account ? settings.account : service ? '连接码' : '未登录', settings.account || service ? 'ok' : 'wait', 'account'),
+    item('对话', DISTRIBUTION.duplexOnly ? (plan.missing ? '还不能对话' : '全双工') : plan.duplex ? '全双工' : plan.missing ? '三段式（登录后可全双工）' : '三段式', plan.duplex && !plan.missing ? 'ok' : 'wait', 'general'),
+    item('办事', executor === 'site-dsh' ? (settings.preferLocalDsh && dshNow === 'linked' ? `这台电脑的 ${DISTRIBUTION.dshApp}` : '云端') : executor === 'local-dsh' ? (dshNow === 'linked' ? `这台电脑的 ${DISTRIBUTION.dshApp}` : `这台电脑的 ${DISTRIBUTION.dshApp} · 没开`) : '只聊天，不办事',
+      executor === 'local-dsh' && dshNow !== 'linked' && dshNow !== 'checking' ? 'bad' : executor ? 'ok' : 'wait', 'account'));
+}
+
+/** Switches that take effect at once. */
+function generalSection(): HTMLElement {
+  return h('section', {id: 'general'},
+    head('常用', '改了马上生效。'),
+    h('div', {class: 'group'},
+      // A build of full duplex only has nothing to switch.
+      DISTRIBUTION.duplexOnly ? null : duplexRow(),
+      switchRow('桌面宠物', settings.desktopPet ? PET_STATE_TEXT[pet] : '小安放到桌面上，网页上不再显示。', settings.desktopPet, on => saveSettings({desktopPet: on})),
+      switchRow('跟随当前标签页', settings.followTab ? '你切到哪个标签页，小安就看哪个。' : '一直看开始对话的那个标签页。', settings.followTab, on => saveSettings({followTab: on}))),
+    saveNote ? h('p', {class: 'note', role: 'status'}, saveNote) : null);
+}
+
+/** Two questions, each showing only what concerns this person: how 小安 gets in, and who does the work. */
+function accountSectionAll(): HTMLElement {
+  return h('section', {id: 'account'},
+    head('账号与连接', '小安先要连上服务，才能听懂你、帮你办事。下面有一种就够。'),
+    h('h2', {class: 'sub'}, '用什么连上'), signInPart(),
+    h('h2', {class: 'sub'}, '谁来帮你办事'), pairSection());
+}
+
+/** The way in now on top; the other way folded, with what it would give. */
+function signInPart(): HTMLElement {
+  const service = parseService(settings.service);
+  if (settings.account) {
+    return h('div', {class: 'stack'}, account.element(settings.account, '', settings.accountExpired === true),
+      service ? h('details', {class: 'more'}, h('summary', {}, `连接码（尾号 ${service.code.slice(-4)}）先不用`),
+        h('p', {class: 'small'}, '登录期间用你自己的账号；退出登录后再用它。'), serviceBox()) : null);
+  }
+  // A build without the account login (open source): the connection link only.
+  if (!HAS_ACCOUNT) return h('div', {class: 'stack'}, serviceBox());
+  if (service) {
+    return h('div', {class: 'stack'}, serviceBox(),
+      h('details', {class: 'more'}, h('summary', {}, `有 AmphionLive 账号：改用${DISTRIBUTION.login}`),
+        account.element('', '用你自己的账号：小安记住的内容、对话记录和用量都只算你的，不占这个连接码的名额。')));
+  }
+  return h('div', {class: 'stack'},
+    serviceBox(),
+    account.element('', `有 AmphionLive 账号（企业登录或邀请码注册）不用连接码：用${DISTRIBUTION.login}，就有自己的账号。`));
+}
+
+let serviceDraft: string | undefined;
+let serviceProblem = '';
+
+/** The connection link: shown by its end only, replaced or removed on its own. */
+function serviceBox(): HTMLElement {
+  const now = parseService(settings.service);
+  const editing = serviceDraft !== undefined;
+  const save = async () => {
+    const raw = (serviceDraft ?? '').trim();
+    // A trial link stands for a connection link (trial.ts); an invite needs a name: the welcome page asks.
+    if (raw && inviteCode(raw)) {
+      serviceProblem = '这是邀请链接：请到欢迎页粘贴，它会让你填个名字、建自己的账号。';
+      return render();
+    }
+    const value = trialService(raw) ?? raw;
+    if (value && !parseService(value)) {
+      serviceProblem = `不是完整的${LINK_NAME}，请粘贴收到的一整行`;
+      return render();
+    }
+    settings = await saveSettings({service: value});
+    draft.service = settings.service;
+    serviceDraft = undefined;
+    serviceProblem = '';
+    saveNote = value ? '连接码已保存，下次开始对话时生效' : '连接码已移除，下次开始对话时生效';
+    render();
+  };
+  return h('div', {class: 'box', id: 'service'},
+    h('div', {class: 'row spread'},
+      h('div', {}, h('b', {}, now ? LINK_NAME : `收到了${LINK_NAMES}？`),
+        h('p', {class: 'small'}, now ? `正在用（尾号 ${now.code.slice(-4)}）：别人发给你的，用的是对方开通的服务。` : '整行粘贴进来就能用。邀请链接请在欢迎页里用（要填名字）。')),
+      editing ? null : h('div', {class: 'row'},
+        h('button', {class: 'btn btn-quiet', onclick: () => { serviceDraft = ''; render(); document.getElementById('service-input')?.focus(); }}, now ? '更换' : '粘贴'),
+        now ? h('button', {class: 'btn btn-quiet', onclick: () => { serviceDraft = ''; void save(); }}, '移除') : null)),
+    editing ? h('div', {class: 'row wrap'},
+      h('input', {class: 'input grow-input', id: 'service-input', type: 'password', autocomplete: 'off', 'aria-label': '连接码', placeholder: 'https://…/xiaoan#…',
+        value: serviceDraft, oninput: (e: Event) => { serviceDraft = (e.target as HTMLInputElement).value; }}),
+      h('button', {class: 'btn btn-primary', onclick: () => void save()}, '保存连接码'),
+      h('button', {class: 'btn btn-quiet', onclick: () => { serviceDraft = undefined; serviceProblem = ''; render(); }}, '取消')) : null,
+    serviceProblem ? h('div', {class: 'error-text', role: 'alert'}, serviceProblem) : null);
+}
+
+/** Choosing each part, and keys of one's own: what most people never need. Saved by its own button. */
+function advancedSection(): HTMLElement {
+  const custom = draft.preset === 'custom';
+  const seg = h('div', {class: 'seg', role: 'group', 'aria-label': '对话由什么组成'},
+    ...([['auto', '自动选择（推荐）'], ['custom', '自己选每一环']] as const).map(([id, label]) =>
+      h('button', {'aria-pressed': String(draft.preset === id), onclick: () => { draft.preset = id; render(); }}, label)));
+  const slots = slotsInUse();
+  const one = !custom && slots.recognizer.id === slots.speaker.id;
+  const rows = (one ? (['recognizer', 'executor'] as const) : (['recognizer', 'understander', 'speaker', 'executor'] as const)).map(slot => slotRow(slot, slots, custom, one && slot === 'recognizer'));
+  const problems = choiceProblems(cat, slots);
+  const saveBar = h('div', {class: 'save-bar'},
+    h('span', {class: 'note'}, problems.length ? h('span', {class: 'error-text'}, problems[0]!) : dirty() ? h('span', {}, h('span', {class: 'dot wait'}), ' 高级设置有改动，还没保存') : ''),
+    h('div', {class: 'row'},
+      h('button', {class: 'btn btn-quiet', disabled: !dirty(), onclick: () => { draft = {preset: settings.preset, custom: structuredClone(settings.custom), presetConfig: structuredClone(settings.presetConfig), service: settings.service}; render(); }}, '还原'),
+      h('button', {class: 'btn btn-primary', disabled: !dirty() || problems.length > 0, onclick: save}, '保存高级设置')));
+  const open = custom || dirty() || sectionNow() === 'advanced' || location.hash === '#sites';
+  return h('section', {id: 'advanced'},
+    h('details', {class: 'advanced', ...(open ? {open: true} : {})},
+      h('summary', {}, h('span', {class: 'sec-title'}, '高级'), h('span', {class: 'lead'}, DISTRIBUTION.duplexOnly ? '记住的网站、4Hz API Key、自建模型服务地址、执行端。一般不用动。' : '记住的网站、自己选识别和朗读方式、自己的密钥。一般不用动。')),
+      h('div', {class: 'adv-body'}, sitesBox(), seg, ...rows, ...(custom ? [] : [keysBox()]), saveBar, diagnosticsBox())));
+}
+
+/** 复制诊断信息: the last conversations and the session host's log, with the settings that shape them. */
+let diagNote: {text: string; ok: boolean} | undefined;
+let diagCopying = false;
+let diagFallback = '';
+
+async function diagnosticsText(): Promise<string> {
+  await chrome.runtime.sendMessage({type: 'core.ensure'} satisfies WorkerMessage).catch(() => undefined);
+  const live = await chrome.runtime.sendMessage({target: 'offscreen', type: 'diagnostics'} satisfies OffscreenMessage).catch(() => undefined);
+  const stored = (await chrome.storage.local.get(DIAGNOSTICS_KEY))[DIAGNOSTICS_KEY];
+  const log = typeof live === 'string' && live ? live : Array.isArray(stored) ? stored.join('\n') : '';
+  const plan = effectiveSlots(settings);
+  const head = [
+    `小安 ${chrome.runtime.getManifest().version}，${new Date().toLocaleString('zh-CN')}`,
+    navigator.userAgent,
+    `方式：${plan.label}${plan.duplex ? '，全双工' : '，三段式'}；${(['recognizer', 'understander', 'speaker', 'executor'] as const).map(slot => plan.slots[slot]?.id ?? '无').join(' / ')}`,
+    `${DISTRIBUTION.login}：${settings.account ? '有' : '无'}；连接码：${settings.service ? '有' : '无'}；${DISTRIBUTION.dshApp}：${paired ? '已连接' : '未连接'}；本机优先：${settings.preferLocalDsh ? '开' : '关'}；${DISTRIBUTION.dshApp} 用浏览器：${settings.remoteBrowser ? '开' : '关'}；跟随标签页：${settings.followTab ? '开' : '关'}；桌面宠物：${settings.desktopPet ? PET_STATE_TEXT[pet] : '关'}；形象：${settings.avatar}`,
+  ];
+  return `${head.join('\n')}\n\n${log || '（还没有记录：开始一次对话后再复制）'}\n`;
+}
+
+async function copyDiagnostics(): Promise<void> {
+  if (diagCopying) return;
+  diagCopying = true;
+  diagNote = undefined;
+  diagFallback = '';
+  refreshDiag();
+  try {
+    const text = await diagnosticsText();
+    try {
+      await navigator.clipboard.writeText(text);
+      diagNote = {text: `已复制 ${text.split('\n').length} 行，可以粘贴到问题反馈里`, ok: true};
+    } catch {
+      // The clipboard refused (the page lost focus): the text is shown to be copied by hand.
+      diagFallback = text;
+      diagNote = {text: '没能自动复制。下面的内容已全选，按 ⌘C 复制', ok: false};
+    }
+  } catch (error) {
+    diagNote = {text: `读取记录失败：${String((error as Error).message ?? error)}。请重试`, ok: false};
+  } finally {
+    diagCopying = false;
+    refreshDiag();
+  }
+}
+
+function diagnosticsBox(): HTMLElement {
+  const box = h('div', {class: 'diag', id: 'diag'},
+    h('h2', {}, '诊断信息'),
+    h('p', {class: 'lead'}, '遇到问题时复制下来发给维护的同事：包括最近几次对话的文字、网站地址和运行记录，不含密钥和登录信息。只复制到剪贴板，不会自动发送。'),
+    h('div', {class: 'row'},
+      h('button', {class: 'btn btn-quiet', disabled: diagCopying, onclick: () => void copyDiagnostics()}, diagCopying ? '正在读取…' : '复制诊断信息'),
+      diagNote ? h('span', {class: diagNote.ok ? 'note' : 'error-text', role: 'status'}, diagNote.text) : null),
+    diagFallback ? h('textarea', {class: 'input diag-text', readonly: true, rows: '8', 'aria-label': '诊断信息'}) : null);
+  const area = box.querySelector('textarea');
+  if (area) {
+    area.value = diagFallback;
+    queueMicrotask(() => { area.focus(); area.select(); });
+  }
+  return box;
+}
+
+const refreshDiag = () => document.getElementById('diag')?.replaceWith(diagnosticsBox());
+
+const account = new AccountBox(async () => {
+  settings = await loadSettings();
+  saveNote = settings.account ? `已登录：${settings.account}，下次开始对话时生效` : '已退出登录，下次开始对话时生效';
+  render();
+}, () => render());
+
+
+/** Takes effect by itself: a switch that had to be saved would look on and not be. */
+function duplexRow(): HTMLElement {
+  return h('label', {class: 'switch-row'},
+    h('div', {}, h('b', {}, '全双工对话'), h('small', {}, planNow().missing ?? (settings.duplex
+      ? '边听边说，可以随时打断。'
+      : '先听你说完，再想，再说。'))),
+    h('input', {type: 'checkbox', class: 'sw', checked: settings.duplex, onchange: async (e: Event) => {
+      settings = await saveSettings({duplex: (e.target as HTMLInputElement).checked});
+      // A conversation going on changes over now, after the task at hand.
+      void chrome.runtime.sendMessage({target: 'offscreen', type: 'mode.changed'} satisfies OffscreenMessage).catch(() => undefined);
+      saveNote = settings.duplex ? '已打开全双工，正在进行的对话马上切换' : '已关闭全双工，正在进行的对话马上切换';
+      render();
+    }}));
+}
+
+/** What an administrator or an account of one's own gives; none of it is needed to talk. */
+function keysBox(): HTMLElement {
+  const key = (id: string, label: string, placeholder: string, field = 'apiKey') => h('label', {}, h('span', {class: 'label'}, label),
+    h('input', {class: 'input', type: field === 'apiKey' || field === 'fourhzKey' ? 'password' : 'text', autocomplete: 'off', placeholder, value: draft.presetConfig[id]?.[field] ?? '',
+      oninput: (e: Event) => {
+        draft.presetConfig = {...draft.presetConfig, [id]: {...draft.presetConfig[id], [field]: (e.target as HTMLInputElement).value.trim()}};
+        refreshBar();
+      }}));
+  // The open-source build: AmphionLive's hosted accounts above; here a 4Hz account's limited trial, or a
+  // model service of one's own.
+  if (DISTRIBUTION.fourhzDsh) {
+    const region = draft.presetConfig['livecode-realtime']?.fourhzRegion === 'cn' ? 'cn' : 'ai';
+    return h('div', {class: 'keys'}, h('h2', {}, '没有账号时（选填）'),
+      h('p', {class: 'small'}, '在 fourhz.cn（国内）或 fourhz.ai（海外）注册 4Hz 账号，到控制台「API Keys」新建一个 Key，就能限时体验：单次和每天的时长、同时通话数都有限。登录了账号或用连接链接时，不用它。'),
+      key('livecode-realtime', '4Hz API Key', 'sk-…', 'fourhzKey'),
+      h('label', {}, h('span', {class: 'label'}, '4Hz 账号在哪注册的'),
+        h('select', {class: 'select', onchange: (e: Event) => {
+          draft.presetConfig = {...draft.presetConfig, 'livecode-realtime': {...draft.presetConfig['livecode-realtime'], fourhzRegion: (e.target as HTMLSelectElement).value}};
+          refreshBar();
+        }}, h('option', {value: 'ai', selected: region === 'ai'}, 'fourhz.ai（海外）'), h('option', {value: 'cn', selected: region === 'cn'}, 'fourhz.cn（国内）'))),
+      key('livecode-realtime', '自建模型服务地址（全双工直接连它，不用账号和 Key）', 'ws://127.0.0.1:8765', 'modelUrl'));
+  }
+  return h('div', {class: 'keys'}, h('h2', {}, '自己的密钥（选填）'),
+    // A build without the company's voice: a model service of one's own, reached as it is (a hosted
+    // gateway lets in only the extensions it lists, so a key of one's own goes on a server, not here).
+    DISTRIBUTION.gateway
+      ? key('livecode-realtime', 'AmphionLive 密钥（SK，填了就用自己的账号）', 'lck_…')
+      : key('livecode-realtime', '自建模型服务地址（全双工直接连它，不用密钥）', 'ws://127.0.0.1:8765', 'modelUrl'),
+    key('fourhz', '四赫兹 API Key（没有连接码时，三段式用它识别）', 'sk-…'));
+}
+
+const refreshBar = () => document.querySelector('.save-bar')?.replaceWith(advancedSection().querySelector('.save-bar')!);
+
+function slotRow(slot: Slot, slots: SlotChoices, editable: boolean, whole = false): HTMLElement {
+  const choice = slots[slot];
+  const metas = cat.list(slot);
+  const meta = choice ? metas.find(m => m.id === choice.id) : undefined;
+  const name = h('div', {class: 'name'}, whole ? '对话' : SLOT_LABEL[slot], h('small', {}, whole ? '听、想、说由一个模型完成' : SLOT_HINT[slot]));
+  if (!editable) {
+    return h('div', {class: 'slot'}, name, h('div', {},
+      h('div', {class: 'fixed'}, meta?.label ?? '不使用'),
+      meta ? h('div', {class: 'note', style: 'margin-top:6px'}, icon('info', 14), meta.dataFlow(choice!.config)) : null));
+  }
+  const select = h('select', {class: 'select', 'aria-label': `${SLOT_LABEL[slot]}方式`, onchange: (e: Event) => {
+    const id = (e.target as HTMLSelectElement).value;
+    if (slot === 'executor' && id === '') delete draft.custom.executor;
+    else draft.custom[slot] = {id, config: {}};
+    render();
+  }},
+  ...(slot === 'executor' ? [h('option', {value: '', selected: !choice}, '不使用执行端（只能问答）')] : []),
+  ...metas.map(m => h('option', {value: m.id, selected: m.id === choice?.id}, m.label)));
+  return h('div', {class: 'slot', id: slot}, name, h('div', {}, select,
+    meta?.fields.length ? fields(slot, meta) : null,
+    meta ? h('div', {class: 'note', style: 'margin-top:6px'}, icon('info', 14), meta.dataFlow(choice!.config)) : null));
+}
+
+function fields(slot: Slot, meta: ImplMeta): HTMLElement {
+  const values = draft.custom[slot]!.config;
+  const set = (key: string, value: string) => {
+    draft.custom[slot] = {...draft.custom[slot]!, config: {...draft.custom[slot]!.config, [key]: value}};
+  };
+  return h('div', {class: 'fields'}, ...meta.fields.map(field =>
+    h('label', {}, h('span', {class: 'label'}, `${field.label}${field.required ? '' : '（选填）'}`),
+      h('input', {class: 'input', type: field.kind === 'secret' ? 'password' : field.kind === 'url' ? 'url' : 'text', autocomplete: 'off',
+        placeholder: field.placeholder ?? '', value: values[field.key] ?? '',
+        oninput: (e: Event) => {
+          set(field.key, (e.target as HTMLInputElement).value);
+          // Re-render only the save bar state, so typing keeps focus.
+          refreshBar();
+        }}),
+      field.help ? h('span', {class: 'label', style: 'margin-top:4px'}, field.help) : null)));
+}
+
+async function save(): Promise<void> {
+  settings = await saveSettings({preset: draft.preset, custom: structuredClone(draft.custom), presetConfig: structuredClone(draft.presetConfig), service: draft.service});
+  saveNote = '高级设置已保存，下次开始对话时生效';
+  render();
+}
+
+function pairSection(): HTMLElement {
+  const executor = slotsInUse().executor?.id;
+  // Without a service it is the only one; with one, it is preferred while it runs.
+  const usesLocal = executor === 'local-dsh';
+  const prefers = executor === 'site-dsh' && settings.preferLocalDsh;
+  const live = dshNow === 'linked';
+  // No DSH here and never paired (most people): one line, nothing to switch.
+  if (!paired && dshNow !== 'unpaired' && dshNow !== 'linked') {
+    return h('div', {class: 'box', id: 'pair'}, h('b', {}, '云端'),
+      h('p', {class: 'small'}, usesLocal
+        ? '先在上面选一种方式连上，之后由云端帮你读网页、填表、点按钮。'
+        : '帮你读网页、填表、点按钮。'),
+      h('p', {class: 'small'}, `想让小安也办电脑上的事（文件、命令、应用）：装上 ${DISTRIBUTION.dshApp}，${DISTRIBUTION.dshAdd}。`));
+  }
+  const about = dshNow === 'checking' ? `正在看 ${DISTRIBUTION.dshApp} 开着没有…`
+    : live ? (usesLocal || prefers ? '开着，事情交给它办：网页和电脑上的事都能做。' : '开着，但现在用的是云端（下面的开关可改）。')
+      : paired ? (usesLocal ? `${DISTRIBUTION.dshApp} 现在没开，小安办不了事：请打开 ${DISTRIBUTION.dshApp}。` : `${DISTRIBUTION.dshApp} 现在没开，事情先交给云端办。`)
+        : dshNow === 'unpaired' ? `${DISTRIBUTION.dshApp} 开着，但还不认识小安：${DISTRIBUTION.dshAdd}，或用下面的配对码连上。`
+          : `还没连上，现在小安办不了事：先打开 ${DISTRIBUTION.dshApp}。`;
+  const head = h('div', {class: 'row spread'},
+    h('div', {}, h('b', {}, `这台电脑的 ${DISTRIBUTION.dshApp}`), h('p', {class: 'small'}, about)),
+    live ? h('span', {class: 'chip'}, h('span', {class: 'dot ok'}), '开着') : paired && dshNow === 'offline' ? h('span', {class: 'chip'}, h('span', {class: 'dot wait'}), '没开') : null);
+  const prefer = executor === 'site-dsh' ? switchRow(`有这台电脑的 ${DISTRIBUTION.dshApp} 时交给它`, settings.preferLocalDsh
+    ? `${DISTRIBUTION.dshApp} 开着时交给它办，网页和电脑上的事都能做；关着时用服务器上的。`
+    : '总是交给云端，只能办网页上的事。', settings.preferLocalDsh, on => saveSettings({preferLocalDsh: on})) : null;
+  prefer?.classList.add('inset');
+  const remote = switchRow(`允许 ${DISTRIBUTION.dshApp} 使用这台电脑的浏览器`, settings.remoteBrowser
+    ? `没在对话时，电脑和手机上的 ${DISTRIBUTION.dshApp} 也能让小安操作网页；提交、付款之前先问你。`
+    : `只有和小安对话时，${DISTRIBUTION.dshApp} 才能操作网页。`, settings.remoteBrowser, on => saveSettings({remoteBrowser: on}));
+  remote.classList.add('inset');
+  if (paired) {
+    return h('div', {class: 'box', id: 'pair'}, head, prefer, remote,
+      pairMessage?.ok ? h('div', {class: 'note', role: 'status'}, pairMessage.text) : null,
+      h('details', {class: 'more'}, h('summary', {}, '断开连接'),
+        h('p', {class: 'small'}, `断开后，要在 ${DISTRIBUTION.dshApp} 里执行 /browser-link pair 重新配对。`),
+        h('button', {class: 'btn btn-danger', onclick: async () => { await implStorage().set(TOKEN_KEY, undefined); await implStorage().set(TRUSTED_KEY, undefined); paired = false; pairMessage = undefined; render(); }}, `断开这台电脑的 ${DISTRIBUTION.dshApp}`)));
+  }
+  const code = h('input', {class: 'input otp', inputmode: 'numeric', maxlength: 6, placeholder: '6 位数字', 'aria-label': '配对码', autocomplete: 'off',
+    value: pairCode, oninput: (e: Event) => { pairCode = (e.target as HTMLInputElement).value.replace(/\D/g, ''); }});
+  const button = h('button', {class: 'btn btn-primary', disabled: pairing, onclick: async () => {
+    pairing = true;
+    pairMessage = undefined;
+    render();
+    try {
+      const name = await pairLocalDsh(pairCode, extensionEnv(), localPort());
+      pairCode = '';
+      paired = true;
+      pairMessage = {text: `已连接这台电脑的 ${DISTRIBUTION.dshApp}（${name}）`, ok: true};
+      // DSH may now use this browser when nobody talks to 小安 (if that is switched on).
+      void chrome.runtime.sendMessage({target: 'offscreen', type: 'standing'} satisfies OffscreenMessage).catch(() => undefined);
+    } catch (error) {
+      pairMessage = {text: (error as Error).message, ok: false};
+    } finally {
+      pairing = false;
+      render();
+    }
+  }}, pairing ? '正在连接…' : '连接');
+  return h('div', {class: 'box', id: 'pair'}, head, prefer, remote,
+    h('details', {class: 'more', ...(usesLocal || pairMessage ? {open: true} : {})}, h('summary', {}, '手动安装的：用配对码连接'),
+      h('p', {class: 'small'}, `在 ${DISTRIBUTION.dshApp} 里执行 /browser-link pair，把显示的 6 位数字填在这里。`),
+      h('div', {class: 'row wrap'}, code, button)),
+    pairMessage ? h('div', {class: pairMessage.ok ? 'note' : 'error-text', role: pairMessage.ok ? 'status' : 'alert'}, pairMessage.text) : null);
+}
+
+function localPort(): number | undefined {
+  // The DSH on this computer: its own slot's port, or the one set for it while a service is in use.
+  const port = Number(slotsInUse().executor?.config.port ?? draft.presetConfig['local-dsh']?.port);
+  return Number.isInteger(port) && port > 1023 ? port : undefined;
+}
+
+/** Takes effect by itself. */
+const switchRow = (title: string, about: string, checked: boolean, change: (on: boolean) => Promise<Settings>) => h('label', {class: 'switch-row'},
+  h('div', {}, h('b', {}, title), h('small', {}, about)),
+  h('input', {type: 'checkbox', class: 'sw', checked, onchange: async (e: Event) => {
+    settings = await change((e.target as HTMLInputElement).checked);
+    render();
+  }}));
+
+/** Which sites 小安 may operate, and the ones she was told about once: allowed, stopped, or not shown on. */
+function sitesBox(): HTMLElement | null {
+  const all = switchRow('所有网站都可以操作', settings.allSites
+    ? '小安直接查看和操作你打开的网页，不用每个网站先允许；提交、付款、删除之前仍会先问你。'
+    : '每个网站第一次要查看或操作时先问你。', settings.allSites, on => saveSettings({allSites: on}));
+  const list = (title: string, sites: string[], remove: (origin: string) => Promise<Settings>) => sites.length
+    ? h('div', {}, h('h2', {}, `${title}（${sites.length}）`),
+      h('div', {class: 'list'}, ...sites.map(origin => h('div', {class: 'item'}, origin.replace(/^https?:\/\//, ''),
+        h('button', {class: 'icon-btn', 'aria-label': `移除 ${origin}`, onclick: async () => { settings = await remove(origin); render(); }}, icon('x', 16))))))
+    : null;
+  const allowed = settings.allSites ? null : list('不用再问就能操作的网站', settings.allowedSites, origin => saveSettings({allowedSites: settings.allowedSites.filter(o => o !== origin)}));
+  const blocked = list('不让小安操作的网站', settings.blockedSites, origin => saveSettings({blockedSites: settings.blockedSites.filter(o => o !== origin)}));
+  const hidden = list('不显示小安的网站', settings.hiddenSites, origin => saveSettings({hiddenSites: settings.hiddenSites.filter(o => o !== origin)}));
+  return h('div', {class: 'sites', id: 'sites'}, all, allowed, blocked, hidden);
+}
+
+let packs: AvatarPack[] = [];
+let packProblems: string[] = [];
+
+function avatarSection(): HTMLElement {
+  const none = h('button', {class: 'avatar-card', 'aria-pressed': String(settings.avatarHidden), onclick: async () => {
+    settings = await saveSettings({avatarHidden: true});
+    render();
+  }}, h('div', {class: 'stage'}, icon('eye-off', 36)), h('b', {}, '网页上不显示'), h('small', {}, '对话时只显示状态条和确认卡；点工具栏的小安或按快捷键开始对话'));
+  const card = (choice: AvatarChoice, drawn: AvatarKind | AvatarPack, title: string, sub: string) => {
+    const avatar = createAvatar(drawn);
+    avatar.update({phase: 'listening'});
+    avatar.element.tabIndex = -1;
+    avatar.element.removeAttribute('role');
+    return h('button', {class: 'avatar-card', 'aria-pressed': String(!settings.avatarHidden && settings.avatar === choice), onclick: async () => {
+      settings = await saveSettings({avatar: choice, avatarPicked: true, avatarHidden: false});
+      render();
+    }}, h('div', {class: 'stage'}, avatar.element), h('b', {}, title), h('small', {}, sub));
+  };
+  const file = h('input', {type: 'file', accept: '.json,application/json', hidden: true, 'aria-label': '形象文件'}) as HTMLInputElement;
+  file.addEventListener('change', async () => {
+    const chosen = file.files?.[0];
+    if (!chosen) return;
+    const added = chosen.size > MAX_PACK_BYTES ? {problems: ['文件太大，最多 3 MB']} : await addPack(await chosen.text());
+    packProblems = 'problems' in added ? added.problems : [];
+    packs = await loadPacks();
+    if ('pack' in added) settings = await saveSettings({avatar: `pack:${added.pack.id}`, avatarPicked: true, avatarHidden: false});
+    render();
+  });
+  const own = packs.map(pack => h('div', {class: 'avatar-own'},
+    card(`pack:${pack.id}`, pack, pack.name, [pack.author ? `作者：${pack.author}` : '', pack.license ?? ''].filter(Boolean).join(' · ') || '自己添加的形象'),
+    h('button', {class: 'btn btn-quiet', onclick: async () => {
+      await removePack(pack.id);
+      packs = await loadPacks();
+      if (settings.avatar === `pack:${pack.id}`) settings = await saveSettings({avatar: DISTRIBUTION.avatar});
+      render();
+    }}, `删除「${pack.name}」`)));
+  return h('section', {id: 'avatar'},
+    head('形象', '点一下就换，网页上和桌面宠物用同一个。'),
+    h('div', {class: 'avatars'}, ...BUILTIN_AVATARS.map(a => card(a.kind, a.kind, a.name, a.about)), none),
+    h('p', {class: 'lead'}, '也可以添加自己做的形象文件（.json，最多 3 MB），只存在这台电脑上。'),
+    ...(own.length ? [h('div', {class: 'avatars'}, ...own)] : []),
+    ...(packProblems.length ? [h('div', {class: 'problems', role: 'alert'}, h('b', {}, '这个文件用不了'), h('ul', {}, ...packProblems.map(p => h('li', {}, p))))] : []),
+    h('div', {class: 'row'}, h('button', {class: 'btn btn-quiet', onclick: () => file.click()}, '添加形象文件'), file));
+}
+
+window.addEventListener('hashchange', render);
+void (async () => {
+  // A newer 小安 on disk is taken up now (the installer just ran, say).
+  void chrome.runtime.sendMessage({type: 'update.check'}).catch(() => undefined);
+  settings = await loadSettings();
+  packs = await loadPacks();
+  await loadWhale();
+  pet = await petState();
+  onPetState(async state => {
+    pet = state;
+    // It can be hidden from its own menu.
+    settings = await loadSettings();
+    render();
+  });
+  draft = {preset: settings.preset, custom: structuredClone(settings.custom), presetConfig: structuredClone(settings.presetConfig), service: settings.service};
+  paired = await isLinked(implStorage());
+  newer = await newerNote();
+  render();
+  // Whether DSH is running now: looked at once the page shows.
+  dshNow = await probeLocalDsh(extensionEnv(), localPort()).catch(() => 'offline' as const);
+  render();
+})();

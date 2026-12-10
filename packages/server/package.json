@@ -1,0 +1,14 @@
+{
+  "name": "@littlea/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "小安 on a server: a locked-down DSH and the proxy, started together",
+  "bin": {
+    "xiaoan-server": "start.mjs"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "ws": "8.22.0"
+  }
+}

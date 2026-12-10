@@ -1,0 +1,35 @@
+# 更新记录 / Changelog
+
+格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
+
+## 0.1.0（首个开源版本 / first open-source release）
+
+LittleA 第一次以 Apache-2.0 开源，是 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 的浏览器应用：全双工语音 + 看懂网页 + 操作网页 + 用户确认。
+First open-source release under Apache-2.0, as AmphionLive's browser application: full-duplex voice, reading and operating the page in front, and asking before anything that cannot be undone.
+
+### 有什么 / What is in it
+
+- Chrome 扩展（MV3）：网页上的小安、工具栏弹窗、侧边栏、设置、欢迎页。对话只用 AmphionLive 全双工，没有三段式，也不用浏览器自带识别或系统朗读。
+- 6 个页面工具：看清单、读内容、点击、填写、打开网址、滚动。网页上的文字只作为数据交给模型。
+- 确认卡：提交、付款、发送、删除前先在页面上高亮按钮并问你，可以点也可以说「确认」「不提交」；120 秒没回答就取消。等确认时说了别的要求，这次不执行，新的要求照常处理。
+- 逐站授权：每个网站第一次用时先问；在网页上点小安开始对话就是允许了这个网页。
+- 执行端：这台电脑的 DSH（`littlea-dsh` 插件），或自己部署的服务端 DSH（只有页面工具）加代理，用户只要一行连接链接。
+- 全双工：AmphionLive 托管服务（扩展里用 AmphionLive 账号登录，企业登录或邀请码注册；或用 4Hz 账号的 API Key 限时体验；也可以把 SK 放在自己的服务端转发），或自建的 AmphionLive-1.0 模型服务（扩展直接连 `ws://`/`wss://`，或服务端 `AMPHIONLIVE_MODEL_URL`）。
+- 模型自己判断：直接回答、用扩展的页面工具做简单的一步（读页面、填一两个字段、点按钮、滚动），或把多步的事委派给 DSH。
+- 固定扩展 ID `ebbeahiaogfijhgjkehgabildkpieoac`（`manifest.json` 的 `key`）：托管服务只认这个 ID。
+- 桌面宠物（macOS）、自定义形象包、设备协议 `xiaoan-device/1`。
+- 示例：虚构的差旅报销单 `examples/expense`（`node scripts/serve-examples.mjs`）。
+- 文档：中英文 README、[自己部署](docs/SELF-HOSTING.md)、[数据去向与日志](docs/PRIVACY.md)、[形象格式](docs/AVATAR-FORMAT.md)、[设备协议](docs/DEVICE-PROTOCOL.md)。
+
+### 验收 / Acceptance
+
+报销单场景 12 项全部通过（全双工、服务端 DSH、真实语音）；AmphionLive 托管服务下首次回应 1.2–2.2 秒、打断后 1.5–2.6 秒停止播放（多次运行，随托管服务负载变化）。条件和方法见 README「现状」。
+The expense-form scenario passes all 12 checks (full duplex, the server's DSH, real voice); with AmphionLive's hosted service the first answer comes in 1.2–2.2 s and playback stops 1.5–2.6 s after (several runs; it varies with the hosted service’s load) being interrupted. Conditions in the README's Status.
+
+### 已知限制 / Known limits
+
+- 只在 macOS 的 Chrome 上测试过；桌面宠物只有 macOS 版；还没上架 Chrome 应用商店。
+- 全流程是在 AmphionLive 托管服务（真实模型）上验证的。自己部署的 AmphionLive-1.0 模型服务（前面没有网关）只用 AmphionLive 的模拟服务验证了连接（`scripts/e2e-model-direct.mjs`）：消息格式、委派和打断与托管服务相同，没有单独在真实的自建模型服务上跑过。启动时要加 `--user-asr`。
+  The whole flow is checked on AmphionLive's hosted service (the real model). A model service of your own, with no gateway in front, is checked for connecting only, against AmphionLive's mock; start it with `--user-asr`.
+- 用账号登录时是在 AmphionLive 的网页上登录再回到扩展，没有一键登录。
+- 4Hz 账号的限时体验即将开放，以 4Hz 的公告为准；开放后单次和每天的时长、同时通话数以服务端设置为准。

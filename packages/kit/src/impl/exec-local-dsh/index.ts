@@ -1,0 +1,462 @@
+/**
+ * Executor: DSH on this computer, over the local loopback link (protocol package, "local loopback
+ * link"). The browser plays the gateway's part of livecode.agent.v1, so DSH runs the work through
+ * the same remote executor that serves the phone, and asks for page actions with browser.* frames.
+ *
+ * The same link also reaches a DSH through a website's own proxy (`site-dsh`, used by the site
+ * SDK): the proxy holds the pairing token and relays the frames, so the page connects without one.
+ * DSH may then run on the site's server or, for development, on the computer serving the site.
+ */
+import {refusedText} from '../../presets.js';
+import {
+  AGENT_PROTOCOL,
+  BROWSER_ACTIONS,
+  BROWSER_TOOLS,
+  BROWSER_PROTOCOL,
+  LINK_CLOSE_UNAUTHORIZED,
+  LINK_PAIR_CODE,
+  LINK_PATH,
+  LOCAL_LINK_PORT,
+  parseAgentFrame,
+  parseLinkPaired,
+  readToolEvent,
+  type AgentFrame,
+  type BrowserResult,
+  type DelegateKind,
+  type LinkFrame,
+} from '@littlea/protocol';
+import type {
+  Sensitive,
+  Executor,
+  ExecutorEvent,
+  ExecutorState,
+  ImplEnv,
+  ImplFactory,
+  KeyValueStore,
+  Unsubscribe,
+} from '../../types.js';
+import {dshPass} from '../../dsh-pass.js';
+import {DISTRIBUTION} from '../../distribution.js';
+
+export const TOKEN_KEY = 'exec-local-dsh.token';
+/** Set when DSH let this extension in without a token: its installer trusted it. */
+export const TRUSTED_KEY = 'exec-local-dsh.trusted';
+
+/** Whether this browser can reach DSH without asking for a code: paired, or trusted by the installer. */
+export async function isLinked(storage: ImplEnv['storage']): Promise<boolean> {
+  return Boolean((await storage.get(TOKEN_KEY)) || (await storage.get(TRUSTED_KEY)));
+}
+
+export type LinkProbe = 'linked' | 'unpaired' | 'offline';
+
+/**
+ * Tries the link once, as the extension would: 'linked' when DSH lets it in (with its token, or
+ * trusted without one), 'unpaired' when DSH asks for pairing, 'offline' when DSH is not reachable.
+ */
+export function probeLocalDsh(env: Pick<ImplEnv, 'WebSocket' | 'storage'>, port = LOCAL_LINK_PORT): Promise<LinkProbe> {
+  return new Promise<LinkProbe>(resolve => {
+    void (async () => {
+      const token = await env.storage.get(TOKEN_KEY);
+      let socket: WebSocket;
+      try {
+        socket = new env.WebSocket(linkUrl(port, token ? `token=${encodeURIComponent(token)}` : ''), [AGENT_PROTOCOL]);
+      } catch {
+        return resolve('offline');
+      }
+      let done = false;
+      const finish = (result: LinkProbe) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(result);
+      };
+      const timer = setTimeout(() => { socket.close(); finish('offline'); }, READY_TIMEOUT_MS);
+      socket.addEventListener('message', async event => {
+        if (parseAgentFrame(event.data)?.type !== 'agent.hello') return;
+        if (!token) await env.storage.set(TRUSTED_KEY, '1');
+        socket.close(1000, 'probe');
+        finish('linked');
+      });
+      socket.addEventListener('close', async event => {
+        if (event.code === LINK_CLOSE_UNAUTHORIZED) {
+          await env.storage.set(TOKEN_KEY, undefined);
+          await env.storage.set(TRUSTED_KEY, undefined);
+          finish('unpaired');
+        } else finish('offline');
+      });
+    })();
+  });
+}
+const READY_TIMEOUT_MS = 10_000;
+const BACKOFF = [1000, 2000, 5000, 10_000, 30_000];
+/** Close codes of the site proxy's relay (packages/server/proxy.mjs). */
+export const RELAY_CLOSE_BUSY = 4409;
+export const RELAY_CLOSE_UNAVAILABLE = 4503;
+
+/** Where the link is: DSH on this computer (paired, token kept here), or a site's relay. */
+/** pass: no access code of its own; it shows a 4Hz account's DSH pass (dsh-pass.ts), which comes with the call. */
+type Target = {kind: 'local'; port: number; standing?: boolean} | {kind: 'relay'; url: string; accessCode?: string; pass?: boolean};
+
+function linkUrl(port: number, query: string): string {
+  return `ws://127.0.0.1:${port}${LINK_PATH}?${query}`;
+}
+
+function portOf(config: Readonly<Record<string, string>>): number {
+  const port = Number(config.port);
+  return Number.isInteger(port) && port > 1023 && port < 65536 ? port : LOCAL_LINK_PORT;
+}
+
+/**
+ * Pairs with DSH using the code it shows (`/browser-link pair`), and keeps the token. Resolves with
+ * the DSH workspace name, or rejects with a message for the user.
+ */
+export async function pairLocalDsh(
+  code: string,
+  env: Pick<ImplEnv, 'WebSocket' | 'storage'>,
+  port = LOCAL_LINK_PORT
+): Promise<string> {
+  if (!LINK_PAIR_CODE.test(code)) throw new Error('配对码是 6 位数字');
+  return new Promise<string>((resolve, reject) => {
+    let socket: WebSocket;
+    try {
+      socket = new env.WebSocket(linkUrl(port, `pair=${code}`), [AGENT_PROTOCOL]);
+    } catch {
+      reject(new Error(`连不上这台电脑的 ${DISTRIBUTION.dshApp}`));
+      return;
+    }
+    let paired = false;
+    const timer = setTimeout(() => {
+      socket.close();
+      reject(new Error(`这台电脑的 ${DISTRIBUTION.dshApp} 没有响应`));
+    }, READY_TIMEOUT_MS);
+    socket.addEventListener('message', async event => {
+      const pairedFrame = parseLinkPaired(event.data);
+      if (pairedFrame) {
+        paired = true;
+        await env.storage.set(TOKEN_KEY, pairedFrame.token);
+        return;
+      }
+      const frame = parseAgentFrame(event.data);
+      if (frame?.type === 'agent.hello' && paired) {
+        clearTimeout(timer);
+        socket.close(1000, 'paired');
+        resolve(frame.workspace || frame.name);
+      }
+    });
+    socket.addEventListener('close', event => {
+      clearTimeout(timer);
+      if (paired) return;
+      reject(
+        new Error(
+          event.code === LINK_CLOSE_UNAUTHORIZED
+            ? `配对码不对或已过期，请在 ${DISTRIBUTION.dshApp} 里重新显示配对码`
+            : `连不上这台电脑的 ${DISTRIBUTION.dshApp}：请确认 ${DISTRIBUTION.dshApp} 已打开，并且${DISTRIBUTION.dshAdd}`
+        )
+      );
+    });
+  });
+}
+
+class LocalDshExecutor implements Executor {
+  private socket: WebSocket | undefined;
+  private closed = true;
+  private attempt = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
+  private sessionId = '';
+  private frameSeq = 0;
+  private online = false;
+  private page: {origin: string; title: string; permitted: boolean} | undefined;
+  private readonly listeners = new Set<(event: ExecutorEvent) => void>();
+  private offPass: (() => void) | undefined;
+
+  constructor(
+    private readonly target: Target,
+    private readonly env: ImplEnv
+  ) {}
+
+  on(listener: (event: ExecutorEvent) => void): Unsubscribe {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private get relayName(): string {
+    return this.target.kind === 'relay' && (this.target.accessCode || this.target.pass) ? '云端' : '网站服务';
+  }
+
+  private emit(event: ExecutorEvent): void {
+    for (const listener of this.listeners) listener(event);
+  }
+
+  private state(state: ExecutorState): void {
+    this.emit({type: 'state', state});
+  }
+
+  async connect(): Promise<void> {
+    if (!this.closed) return;
+    this.closed = false;
+    this.attempt = 0;
+    if (this.target.kind === 'relay' && this.target.pass) {
+      this.offPass = dshPass.on(() => {
+        if (this.closed || this.online || this.socket) return;
+        clearTimeout(this.retryTimer);
+        this.attempt = 0;
+        void this.open();
+      });
+    }
+    await this.open();
+  }
+
+  private async open(): Promise<void> {
+    if (this.closed) return;
+    let url: string;
+    if (this.target.kind === 'local') {
+      // Without a token it may still be let in: the installer can trust this extension by its id.
+      // If not, DSH refuses (4401) and it asks for pairing.
+      const token = await this.env.storage.get(TOKEN_KEY);
+      // Standing: no conversation of its own, only the page tools for DSH (and a phone following it).
+      url = linkUrl(this.target.port, [token ? `token=${encodeURIComponent(token)}` : '', this.target.standing ? 'standing=1' : ''].filter(Boolean).join('&'));
+    } else {
+      url = this.target.url;
+    }
+    this.state({state: 'connecting'});
+    const code = this.target.kind === 'relay' ? (this.target.pass ? dshPass.get() : this.target.accessCode) : undefined;
+    if (this.target.kind === 'relay' && this.target.pass && !code) {
+      // The pass comes with the call: it connects then (connect() listens for it).
+      this.state({state: 'offline', reason: '开始通话后连上云端'});
+      return;
+    }
+    if (this.target.kind === 'relay' && code) {
+      // The socket cannot carry the code in a header: it is traded for a one-time ticket first.
+      const ticket = await this.ticket(this.target.url, code);
+      if (this.closed) return;
+      if ('reason' in ticket) return this.retry(ticket.reason);
+      url = `${url}?ticket=${encodeURIComponent(ticket.ticket)}`;
+    }
+    let socket: WebSocket;
+    try {
+      socket = new this.env.WebSocket(url, [AGENT_PROTOCOL]);
+    } catch {
+      this.retry(this.target.kind === 'local' ? `连不上这台电脑的 ${DISTRIBUTION.dshApp}` : `连不上${this.relayName}`);
+      return;
+    }
+    this.socket = socket;
+    this.online = false;
+    const ready = setTimeout(() => {
+      if (this.socket === socket && !this.online) socket.close();
+    }, READY_TIMEOUT_MS);
+    socket.addEventListener('message', event => {
+      if (this.socket !== socket) return;
+      const frame = parseAgentFrame(event.data);
+      if (frame) this.receive(frame);
+    });
+    socket.addEventListener('close', async event => {
+      clearTimeout(ready);
+      if (this.socket !== socket) return;
+      this.socket = undefined;
+      this.online = false;
+      if (this.closed) return;
+      if (this.target.kind === 'relay') {
+        this.retry(
+          event.code === RELAY_CLOSE_BUSY
+            ? this.target.accessCode ? '云端正忙，稍后会自动重试' : '小安正在帮别的访客办事，稍后再试'
+            : event.code === LINK_CLOSE_UNAUTHORIZED || event.code === RELAY_CLOSE_UNAVAILABLE
+              ? `${this.relayName}暂时不可用`
+              : `和${this.relayName}断开了`
+        );
+        return;
+      }
+      if (event.code === LINK_CLOSE_UNAUTHORIZED) {
+        await this.env.storage.set(TOKEN_KEY, undefined);
+        await this.env.storage.set(TRUSTED_KEY, undefined);
+        this.state({state: 'pairing'});
+        return;
+      }
+      this.retry(`${DISTRIBUTION.dshApp} 没有打开（打开后会自动连上）`);
+    });
+  }
+
+  private async ticket(url: string, accessCode: string): Promise<{ticket: string} | {reason: string}> {
+    try {
+      const response = await this.env.fetch(url.replace(/^ws/, 'http').replace(/\/dsh$/, '/ticket'), {method: 'POST', headers: {Authorization: `Bearer ${accessCode}`}});
+      if (response.status === 401 || response.status === 403)
+        return {reason: this.target.kind === 'relay' && this.target.pass ? '云端没认出这次通话，重新开始通话再试' : refusedText(accessCode)};
+      if (response.status === 429) return {reason: '请求太频繁，稍后再试'};
+      const body = (await response.json().catch(() => ({}))) as {ticket?: string};
+      return response.ok && body.ticket ? {ticket: body.ticket} : {reason: '云端暂时不可用'};
+    } catch {
+      return {reason: '连不上云端'};
+    }
+  }
+
+  private retry(reason: string): void {
+    if (this.closed) return;
+    const inMs = BACKOFF[Math.min(this.attempt, BACKOFF.length - 1)]!;
+    this.attempt += 1;
+    this.state({state: 'offline', reason, retryInMs: inMs});
+    clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => void this.open(), inMs);
+  }
+
+  private send(frame: LinkFrame): boolean {
+    const socket = this.socket;
+    if (!socket || socket.readyState !== 1) return false;
+    socket.send(JSON.stringify(frame));
+    return true;
+  }
+
+  private receive(frame: AgentFrame): void {
+    switch (frame.type) {
+      case 'agent.hello':
+        this.attempt = 0;
+        this.sessionId = `s-${Date.now().toString(36)}`;
+        this.send({type: 'agent.ready'});
+        this.send({type: 'session.attach', session_id: this.sessionId, mode: 'delegation'});
+        this.online = true;
+        if (this.target.kind === 'local') void this.env.storage.get(TOKEN_KEY).then(token => token ? undefined : this.env.storage.set(TRUSTED_KEY, '1'));
+        this.sendCapabilities();
+        this.state({
+          state: 'online',
+          name: this.target.kind === 'relay' ? this.relayName : frame.workspace ? `${DISTRIBUTION.dshApp} · ${frame.workspace}` : `${DISTRIBUTION.dshApp}`,
+        });
+        return;
+      case 'input.text':
+        this.emit({type: 'tool', event: readToolEvent(frame.text)});
+        return;
+      case 'task.update':
+        this.emit({
+          type: 'task',
+          update: {
+            taskId: frame.task_id,
+            status: frame.status,
+            title: frame.title,
+            detail: frame.detail,
+            steps: frame.steps ?? [],
+            ...(frame.summary ? {summary: frame.summary} : {}),
+            ...(frame.open ? {openable: true} : {}),
+          },
+        });
+        return;
+      case 'confirm.request':
+        this.emit({type: 'confirm', confirmId: frame.confirm_id, taskId: frame.task_id, summary: frame.summary});
+        return;
+      case 'browser.open':
+        this.emit({type: 'open', what: frame.what});
+        return;
+      case 'browser.allow':
+        this.emit({type: 'allow', origin: frame.origin});
+        return;
+      case 'browser.inspect':
+        this.emit({type: 'inspect', callId: frame.call_id, request: frame.request});
+        return;
+      case 'confirm.cancel':
+        this.emit({type: 'confirm-cancel', confirmId: frame.confirm_id, ...(frame.approve === undefined ? {} : {approved: frame.approve})});
+        return;
+      case 'browser.request':
+        this.emit({type: 'browser', request: frame});
+        return;
+      case 'session.memories':
+        return;
+    }
+  }
+
+  delegate(kind: DelegateKind, text: string): void {
+    if (!this.online) return;
+    this.send({
+      type: 'tool_call',
+      session_id: this.sessionId,
+      frame: ++this.frameSeq,
+      name: 'delegate',
+      arguments: {kind, text},
+      text: JSON.stringify({name: 'delegate', arguments: {kind, text}}),
+    });
+  }
+
+  answerConfirm(confirmId: string, approve: boolean): void {
+    this.send({type: 'confirm.response', confirm_id: confirmId, approve});
+  }
+
+  openTask(taskId: string): void {
+    this.send({type: 'task.open', session_id: this.sessionId, task_id: taskId});
+  }
+
+  sendInspected(callId: string, sensitive: Sensitive | undefined): void {
+    this.send({type: 'browser.inspected', call_id: callId, ...(sensitive ? {sensitive: {title: sensitive.title, detail: sensitive.detail, target: sensitive.target}} : {})});
+  }
+
+  sendBrowserResult(result: BrowserResult): void {
+    this.send({...result, session_id: this.sessionId});
+  }
+
+  describePage(page: {origin: string; title: string; permitted: boolean} | undefined): void {
+    this.page = page;
+    if (this.online) this.sendCapabilities();
+  }
+
+  private sendCapabilities(): void {
+    this.send({
+      type: 'browser.capabilities',
+      session_id: this.sessionId,
+      protocol: BROWSER_PROTOCOL,
+      actions: [...BROWSER_ACTIONS],
+      tools: BROWSER_TOOLS,
+      ...(this.page ? {page: this.page} : {}),
+    });
+  }
+
+  async close(): Promise<void> {
+    this.closed = true;
+    clearTimeout(this.retryTimer);
+    this.offPass?.();
+    this.offPass = undefined;
+    const socket = this.socket;
+    this.socket = undefined;
+    if (socket && this.online) {
+      try {
+        socket.send(JSON.stringify({type: 'session.detach', session_id: this.sessionId} satisfies LinkFrame));
+      } catch {
+        // Closing anyway.
+      }
+    }
+    this.online = false;
+    socket?.close(1000, 'session ended');
+  }
+}
+
+export const localDshExecutor: ImplFactory<Executor> = {
+  meta: {
+    id: 'local-dsh',
+    slot: 'executor',
+    label: `这台电脑的 ${DISTRIBUTION.dshApp}`,
+    summary: `交给这台电脑上的 ${DISTRIBUTION.dshApp} 执行，${DISTRIBUTION.dshAdd}即可。`,
+    dataFlow: () => `页面内容只发送给这台电脑的 ${DISTRIBUTION.dshApp}，由它调用你在 ${DISTRIBUTION.dshApp} 里用的模型。`,
+    fields: [{key: 'port', label: '本机端口', kind: 'text', placeholder: String(LOCAL_LINK_PORT), help: '一般不用改'}],
+  },
+  create: (config, env) => new LocalDshExecutor({kind: 'local', port: portOf(config), ...(config.standing === '1' ? {standing: true} : {})}, env),
+};
+
+/** The ws(s) URL of a site relay: absolute, or a path on this page's origin. */
+function relayUrl(value: string | undefined): string {
+  const raw = value?.trim();
+  if (!raw) throw new Error('网站服务需要中转地址');
+  const base = typeof location === 'undefined' ? undefined : location.href;
+  const url = new URL(raw, base);
+  if (url.protocol === 'http:') url.protocol = 'ws:';
+  if (url.protocol === 'https:') url.protocol = 'wss:';
+  if (url.protocol !== 'ws:' && url.protocol !== 'wss:') throw new Error('网站服务的中转地址要以 ws(s):// 或 / 开头');
+  return url.href;
+}
+
+export const siteDshExecutor: ImplFactory<Executor> = {
+  meta: {
+    id: 'site-dsh',
+    slot: 'executor',
+    label: '云端',
+    summary: '交给服务器上的执行端，经网站自己的代理中转，不需要配对。',
+    dataFlow: () => '页面内容经网站的代理发送给服务器上的执行端，由它调用网站配置的模型。',
+    fields: [{key: 'url', label: '中转地址', kind: 'text', required: true, placeholder: 'https://…/xiaoan/dsh'}, {key: 'accessCode', label: '访问码', kind: 'secret'}],
+  },
+  create: (config, env) =>
+    new LocalDshExecutor({kind: 'relay', url: relayUrl(config.url), ...(config.pass === '1' ? {pass: true} : config.accessCode ? {accessCode: config.accessCode} : {})}, env),
+};
+
+export type {KeyValueStore};
