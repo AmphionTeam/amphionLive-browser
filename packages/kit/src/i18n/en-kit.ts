@@ -197,4 +197,6 @@ export const EN_KIT: Record<string, string> = {
   '每句话都交给执行端处理，闲聊也由它回答。': 'Every sentence goes to the executor, small talk included.',
   '你说的每句话（文字）都交给所选的执行端；响应会比单独的对话模型慢一些。':
     'Everything you say (as text) goes to the chosen executor; replies are a bit slower than with a separate chat model.',
+  '先在设置里填自建模型服务地址，才能对话': 'Enter your own model service address in Settings to start talking',
+  '先试用或登录 AmphionLive 账号，或在设置里填自建模型服务地址，才能对话': 'Start the trial or sign in to an AmphionLive account, or enter your own model service address in Settings, to start talking',
 };

@@ -1,10 +1,11 @@
-/* 小安's light tokens: the amber of AmphionLive stays the one colour of emphasis. No web fonts. */
+/* AmphionLive's light tokens (live.amphiondev.com/app/): one blue for emphasis, amber only for "needs attention". No web fonts. */
 :root {
-  --bg: #F5F6F8; --surface: #FFFFFF; --raised: #F0F2F5; --line: #E2E5EA; --line-strong: #CBD1D9;
-  --text: #1D2129; --text-2: #3D4450; --muted: #5F6773; --faint: #7D8592;
-  --accent: #F2A93B; --accent-ink: #2B1A00; --accent-soft: #FFF6E6; --accent-line: #F1D29A; --accent-text: #8A5200; --focus: #B86A00;
-  --danger: #D93B30; --danger-soft: #FDEEEC; --danger-line: #F3B8B2; --danger-text: #B3261E; --online: #1F9D55;
-  --shadow: 0 1px 2px rgba(16,24,40,.05);
+  --bg: #F8F9FB; --surface: #FFFFFF; --raised: #EEF1F4; --line: #DCE0E5; --line-strong: #BFC6CF;
+  --text: #1F252D; --text-2: #3F4854; --muted: #536070; --faint: #616C79;
+  --accent: #2563EB; --accent-ink: #FFFFFF; --accent-soft: #EAF1FF; --accent-line: #BFD3FB; --accent-text: #1D4FB8; --focus: #2563EB;
+  --warn: #C98216; --warn-soft: #FFF6E5; --warn-line: #F1D29A; --warn-text: #8A5200;
+  --danger: #B43B3A; --danger-soft: #FBEDEC; --danger-line: #E3B6B2; --danger-text: #B43B3A; --online: #187548;
+  --shadow: 0 1px 2px rgba(16,24,40,.04);
   --sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
   color-scheme: light;
@@ -14,16 +15,32 @@ html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.
 [hidden] { display: none !important; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:disabled { opacity: .5; cursor: default; }
+button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+a { color: var(--accent); }
 .i { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; display: inline-block; }
-.dot.ok { background: var(--online); } .dot.bad { background: var(--danger); } .dot.wait { background: var(--accent); }
-.btn { height: 38px; padding: 0 14px; border-radius: 10px; border: 0; display: inline-flex; align-items: center; justify-content: center;
-  gap: 6px; font-weight: 500; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; display: inline-block; }
+.dot.ok { background: var(--online); } .dot.bad { background: var(--danger); } .dot.wait { background: var(--warn); }
+
+/* The header of AmphionLive's pages: its wordmark, a quiet product name. */
+.app-header { height: 64px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 32px;
+  border-bottom: 1px solid var(--line); background: var(--surface); }
+.app-brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
+.wordmark { font-size: 20px; color: var(--text); }
+.wordmark b { font-weight: 600; } .wordmark span { font-weight: 300; letter-spacing: .01em; }
+.brand-product { color: var(--muted); font-size: 15px; }
+.brand-divider { color: var(--line-strong); }
+.brand-section { color: var(--text-2); font-size: 15px; font-weight: 600; }
+
+.btn { height: 40px; padding: 0 16px; border-radius: 10px; border: 0; display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; font-weight: 600; white-space: nowrap; }
+.btn-44 { height: 44px; border-radius: 12px; font-size: 15px; padding: 0 20px; }
+.btn-sm { height: 30px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 500; }
 .btn.grow { flex: 1; }
 .btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover:not(:disabled) { filter: brightness(.96); }
 .btn-quiet { background: var(--raised); border: 1px solid var(--line-strong); color: var(--text); }
+.btn-quiet:hover:not(:disabled) { background: #E6EAEF; }
 .btn-danger { background: transparent; border: 1px solid var(--danger-line); color: var(--danger-text); }
 .icon-btn { width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent; color: var(--muted);
   display: inline-flex; align-items: center; justify-content: center; }
@@ -32,23 +49,24 @@ button:disabled { opacity: .5; cursor: default; }
   font-size: 12px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .chip.bad { border-color: var(--danger-line); color: var(--danger-text); }
 .card { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
-.card.warn { border-color: var(--accent-line); background: var(--accent-soft); }
+.card.warn { border-color: var(--warn-line); background: var(--warn-soft); }
 .card.err { border-color: var(--danger-line); background: var(--danger-soft); }
 .card .t { display: flex; gap: 8px; align-items: center; font-weight: 600; }
-.card.warn .t { color: var(--accent-text); } .card.err .t { color: var(--danger-text); }
+.card.warn .t { color: var(--warn-text); } .card.err .t { color: var(--danger-text); }
 .card p { margin: 0; font-size: 13px; color: var(--text-2); }
 .row { display: flex; gap: 8px; align-items: center; }
-.input, .select, textarea.input { width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+.input, .select, textarea.input { width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface);
   padding: 0 12px; color: var(--text); }
 .input::placeholder { color: var(--faint); }
-.label { font-size: 12px; color: var(--faint); margin-bottom: 4px; display: block; }
+.label { font-size: 12px; color: var(--muted); margin-bottom: 4px; display: block; }
 .note { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: flex-start; }
 .note .i { margin-top: 3px; }
 .error-text { color: var(--danger-text); font-size: 13px; }
 .account { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .account .small { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .account .row { flex-wrap: wrap; }
-.usercode { font-variant-numeric: tabular-nums; letter-spacing: .06em; color: var(--text); }
+.usercode { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: .06em; color: var(--text); }
+.account-number { gap: 10px; }
 
 /* The one switch of all pages. */
 .sw { appearance: none; width: 40px; height: 24px; border-radius: 12px; background: var(--line-strong); border: 0; position: relative; flex: none; margin: 0; cursor: pointer; }
@@ -57,3 +75,4 @@ button:disabled { opacity: .5; cursor: default; }
 .sw:checked { background: var(--accent); }
 .sw:checked::before { left: 19px; }
 .sw:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 640px) { .app-header { padding: 0 16px; } }

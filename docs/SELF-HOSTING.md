@@ -1,63 +1,67 @@
-# 自己部署服务端
+# 接入自己部署的 AmphionLive
 
-部署后，用户不用装 DSH、不用填密钥：在扩展设置里粘贴一行连接链接 `https://你的域名/xiaoan#访问码` 就能用。
+AmphionLive Browser 有两种用法：
 
-## 它做什么
+- **用 AmphionLive 托管服务**：装好就能用。欢迎页点「开始试用」，不用注册，每天有一定时长。什么都不用部署。
+- **用自己部署的 AmphionLive**：在你自己的 GPU 机器上启动 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 模型服务，扩展直接连它。不用账号，没有时长限制，声音只发给你自己的机器。
 
-- **服务端 DSH**：每个用户一个独立的 DSH 会话，断开就结束。只有 6 个页面工具（看清单、读、点、填、打开网址、滚动），命令行、文件、联网都关掉，插件再做一道拦截。所以服务端 DSH 只能操作用户面前的网页，动不了用户的电脑。
-- **代理**：模型密钥只在服务器上。DSH 只监听 127.0.0.1，令牌每次启动随机生成；访问码只走 Authorization 头；DSH 的 WebSocket 用一次性票据（60 秒）。
-- **声音**：扩展只用 AmphionLive 全双工对话，所以服务端要接一种（见下面「全双工接哪一个」）。
+这篇讲第二种。
 
-## 先在本机试一遍
+## 1. 启动模型服务
 
-不用任何密钥：`scripts/e2e-server.mjs` 在本机起服务端，用一个按脚本回答的模型，扩展在单独的 Chrome 里粘贴连接链接、交代一件事，看服务端 DSH 把面前的表填好、提交前先问。用法见脚本开头。
-
-全双工这条主链路（实时语音 → 模型把要办的事委派给服务端 DSH → DSH 操作面前的网页）用 `scripts/e2e-duplex-server.mjs` 验证：需要 AmphionLive 托管服务一个测试账号的 SK（放在文件里），声音是真的（macOS `say` 当麦克风），服务端 DSH 的模型是脚本。加 `SCENARIO=expense` 跑首版验收的报销单场景。接自建模型服务的两条路用 `scripts/e2e-model-direct.mjs` 验证（AmphionLive 的模拟服务代替模型，不用 GPU）。
-
-## 部署
-
-需要 Node 24、一个 OpenAI 兼容的模型（地址、模型名、Key），以及一个 HTTPS 域名。
+按 AmphionLive 的 [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) 准备好 GPU 机器和模型权重，然后启动：
 
 ```bash
-pnpm install && pnpm build:all
-docker build -f packages/server/Dockerfile -t amphionlive-browser-server .
-
-# 生成访问码和连接链接（每个用户一个，便于单独吊销）
-docker run --rm amphionlive-browser-server --new-code https://你的域名/xiaoan
-
-docker run -d -p 127.0.0.1:8790:8790 \
-  -e XIAOAN_ACCESS_CODES='访问码1,访问码2' \
-  -e MODEL_BASE_URL='https://…/v1' -e MODEL='模型名' -e MODEL_API_KEY='…' \
-  amphionlive-browser-server
+CKPT=… bash scripts/start_server.sh --user-asr --asr-language zh-CN   # 说英文就用 en-US
 ```
 
-放在 HTTPS 反向代理后面，把 `/xiaoan/` 转发到 8790（包括 WebSocket 升级），并由反向代理**覆盖**写入 `X-Forwarded-For`。不用 Docker 的话见 [packages/server/README.md](../packages/server/README.md)。
+**一定要加 `--user-asr`。** 不加的话，扩展收不到你说的话的文字：说「确认」「不提交」不会生效，侧边栏里也看不到你说了什么。
 
-把连接链接发给用户：扩展设置 →「账号与连接」粘贴，或在引导页粘贴。
+模型服务默认只在本机 `127.0.0.1:8765` 监听。同时能接几个通话、要不要把通话录音存进 `--record-dir`（设为空就不存），都按它自己的参数来。
 
-## 环境变量
+## 2. 让浏览器连得到它
 
-| 变量 | 作用 |
+| 模型服务在哪 | 扩展里填的地址 |
 | --- | --- |
-| `XIAOAN_ACCESS_CODES` | 访问码，逗号分隔，每个至少 24 位。删掉某个后重启，就吊销了它 |
-| `MODEL_BASE_URL`、`MODEL`、`MODEL_API_KEY` | OpenAI 兼容的模型（必填） |
-| `MODEL_FALLBACK_BASE_URL`、`MODEL_FALLBACK`、`MODEL_FALLBACK_API_KEY` | 主模型拒绝（限流、余额不足、连不上）时改用的模型，可选 |
-| `XIAOAN_MAX_VISITORS` | 同时在线人数，默认 4，其余的人收到「正忙」 |
-| `XIAOAN_HOST` | 监听地址，默认 `127.0.0.1`；容器里是 `0.0.0.0` |
-| `LIVECODE_GATEWAY`、`LIVECODE_API_KEYS` | 可选，全双工用 AmphionLive 托管服务：`LIVECODE_GATEWAY=https://live.amphiondev.com`，`LIVECODE_API_KEYS` 是在托管服务「设置 → 账号 → API / SK」申请的 SK，逗号分隔，顺序与访问码一致。**每个访问码一个自己的账号**（托管服务按账号保存「记住」的内容和通话记录）。SK 只在服务端，用户拿不到 |
-| `XIAOAN_VOICE_RELAY` | 默认 `1`：全双工的语音连接经服务端转发到托管服务（它只认自己列出的浏览器来源，自己构建的扩展不在其中；服务端连过去不带来源）。托管服务已允许你的扩展来源时可以设 `0` 直连，少一跳 |
-| `AMPHIONLIVE_MODEL_URL` | 可选，全双工用自建的 AmphionLive-1.0 模型服务：`ws://127.0.0.1:8765` 这样的地址（模型服务在别的机器上时，用 SSH 隧道把它接到本机）。设了它就不用上面两项：服务端自己发一次性票据（60 秒、只能用一次），语音一律经服务端转发。模型服务要加 `--user-asr` 启动 |
-| `XIAOAN_MAX_DUPLEX` | 同时进行的全双工通话上限，默认不限；设了 `AMPHIONLIVE_MODEL_URL` 时默认 1（模型服务一次只接一个通话） |
+| 就在这台电脑上 | `ws://127.0.0.1:8765` |
+| 在另一台机器上（推荐用 SSH 隧道） | 先在这台电脑上运行 `ssh -N -L 8765:127.0.0.1:8765 你的用户名@GPU机器`，然后填 `ws://127.0.0.1:8765` |
+| 放在你自己的 HTTPS 反向代理后面 | `wss://你的域名/路径` |
 
-账号：只用访问码就够。这个版本没有统一登录（SSO）和别的应用交来的登录：`XIAOAN_SSO_*`、`XIAOAN_AW_*` 不要设，设了 `XIAOAN_SSO_TENANT_KEY` 服务端会停下并说明原因。
+模型服务本身不认账号，谁能连上谁就能用。不要把它直接暴露在公网上；要用反向代理的话，自己在代理上加访问控制（比如只允许内网，或者加一层登录）。
 
-## 全双工接哪一个
+## 3. 在扩展里填地址
 
-| | AmphionLive 托管服务 | 自建 AmphionLive-1.0 模型服务 |
-| --- | --- | --- |
-| 要准备什么 | 托管服务的账号和 SK（每个访问码一个） | 一台有 GPU 的机器、模型权重，按 AmphionLive 的 `model_serving/README.md` 启动，加 `--user-asr`（中文加 `--asr-language zh-CN`） |
-| 服务端变量 | `LIVECODE_GATEWAY`、`LIVECODE_API_KEYS` | `AMPHIONLIVE_MODEL_URL` |
-| 同时几个通话 | 看账号额度 | 一个模型服务一个；要更多就在多张卡或多个端口上起多个 |
-| 声音和通话记录 | 发到托管服务，按账号保存，以托管服务的说明为准 | 只在你的机器上；默认存进 `--record-dir`，设为空就不存 |
+- **第一次**：装好扩展后会打开欢迎页。点「其他方式：自己部署的 AmphionLive」，在「用自己部署的 AmphionLive」里填地址，点「连接」，再允许麦克风。
+- **以后改**：扩展设置 →「高级」→「自己部署的 AmphionLive」→「自建模型服务地址」，改完点「保存高级设置」。清空这一项就回到托管服务。
 
-两种都没有时，用户的扩展不能对话（会提示还缺什么）。服务只认访问码（和账号），网页不能直接调用它。各模式数据去向的完整说明见 [PRIVACY.md](PRIVACY.md)。
+填了地址后，对话一律直连你的模型服务。地址不是 `ws://` 或 `wss://` 开头时，欢迎页会直接提示。
+
+## 4. 确认通了
+
+打开任意网页，点右下角的小安，说一句「你好，介绍一下你自己」：
+
+- 小安的状态变成「在听」，说明连上了模型服务；
+- 侧边栏里出现你说的话（文字），说明 `--user-asr` 生效了；
+- 接着出现并播放小安的回答。
+
+| 现象 | 原因和办法 |
+| --- | --- |
+| 一直连不上，提示服务不可用 | 地址或端口不对，或者 SSH 隧道断了。在这台电脑上用 `nc -z 127.0.0.1 8765` 看端口通不通 |
+| 有回答，但侧边栏看不到你说的话；说「确认」不管用 | 模型服务没加 `--user-asr`，加上后重启 |
+| 提示正忙 | 模型服务同时接的通话满了：等别人挂断，或者多起一个服务 |
+
+## 办事和电脑上的事
+
+模型自己就能做简单的一步：读网页、填一两个字段、点按钮、滚动。多步骤的任务和电脑上的事（文件、命令、应用）要委派给 DSH，需要在这台电脑上装 DSH，见 [开源桌面语音助手](DESKTOP-ASSISTANT.md) 和 README 的「快速开始」。没装 DSH 时，小安会说明它做不了哪一步。
+
+## 数据去哪儿
+
+用自己部署的 AmphionLive 时，声音和文字只发给你的模型服务，不经过 AmphionLive 托管服务；录不录音、存多久，由你的模型服务决定。完整说明见 [PRIVACY.md](PRIVACY.md)。
+
+## 开发者：不用 GPU 也能测
+
+`node scripts/e2e-model-direct.mjs` 用 AmphionLive 仓库里的模拟服务代替模型，检查扩展直连这条路（用法见脚本开头）。
+
+## 我们怎么验证的
+
+2026-12-10，用 0.1.4 版扩展（无界面 Chrome，假麦克风播放一段合成语音），经 SSH 隧道连一台用 `--user-asr` 启动的 AmphionLive 模型服务：在欢迎页填地址、连接、允许麦克风，然后开始对话。模型服务识别出「你好，请用一句话介绍一下你自己」，并作了回答。

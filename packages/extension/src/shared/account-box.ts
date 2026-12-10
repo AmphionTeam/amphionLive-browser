@@ -1,5 +1,6 @@
 /** account login as the pages show it: logged out, waiting for the user in the other tab, logged in. */
-import {t} from '@littlea/kit';
+import {DISTRIBUTION, t} from '@littlea/kit';
+import {accountCode} from './account-code.js';
 import {ACCOUNT_HOST, ssoLogin, ssoOffered, startLogin, type LoginStep} from './account.js';
 import {saveAccount} from './account-store.js';
 import {h} from './dom.js';
@@ -16,8 +17,11 @@ export class AccountBox {
   /** `changed`: the account changed (its name, '' when logged out); `render`: only this box did. */
   constructor(private readonly changed: (name: string) => void, private readonly render: () => void) {}
 
-  /** `quiet`: another way in is the main one on the page; this button is drawn as a second choice. */
-  element(name: string, lead: string, expired = false, quiet = false): HTMLElement {
+  /**
+   * `quiet`: another way in is the main one on the page; this button is drawn as a second choice.
+   * `accountId`: the account's number is shown (full duplex only builds): what people give when they ask for more time.
+   */
+  element(name: string, lead: string, expired = false, quiet = false, accountId = ''): HTMLElement {
     if (name && expired && !this.sso && !this.step) {
       return h('div', {class: 'box account', id: 'account-box'},
         h('div', {class: 'row'}, h('span', {class: 'dot bad'}), h('b', {}, t('账号登录过期了：{name}', {name}))),
@@ -26,9 +30,11 @@ export class AccountBox {
         this.error ? h('div', {class: 'error-text', role: 'alert'}, this.error) : null);
     }
     if (name) {
+      const tried = name === '试用';
       return h('div', {class: 'box account', id: 'account-box'},
-        h('div', {class: 'row'}, h('span', {class: 'dot ok'}), h('b', {}, t('已登录：{name}', {name}))),
-        h('p', {class: 'small'}, t('全双工和办事都用你自己的账号，不用连接码。')),
+        h('div', {class: 'row'}, h('span', {class: 'dot ok'}), h('b', {}, tried ? t('正在用试用账号') : t('已登录：{name}', {name}))),
+        h('p', {class: 'small'}, tried ? t('每天的时长有限。想用得更久，把下面的账号编号发给 AmphionLive 团队，开通后不用做任何操作。') : DISTRIBUTION.duplexOnly ? t('对话用你自己的账号。') : t('全双工和办事都用你自己的账号，不用连接码。')),
+        DISTRIBUTION.duplexOnly && accountId ? this.number(accountId) : null,
         h('div', {class: 'row'}, h('button', {class: 'btn btn-quiet', disabled: this.busy, onclick: () => void this.logout()}, this.busy ? t('正在退出…') : t('退出登录'))));
     }
     if (this.sso) {
@@ -46,10 +52,22 @@ export class AccountBox {
         h('p', {class: 'small', role: 'status'}, t('正在等你授权…')));
     }
     return h('div', {class: 'box account', id: 'account-box'},
-      h('b', {}, t('有企业账号：用企业登录')),
+      h('b', {}, DISTRIBUTION.duplexOnly ? t('已有 AmphionLive 账号') : t('有企业账号：用企业登录')),
       h('p', {class: 'small'}, lead),
       h('div', {class: 'row'}, h('button', {class: quiet ? 'btn btn-quiet' : 'btn btn-primary', id: 'login', disabled: this.busy, onclick: () => void this.login()}, this.busy ? t('正在打开…') : t('账号登录'))),
       this.error ? h('div', {class: 'error-text', role: 'alert'}, this.error) : null);
+  }
+
+  /** 账号编号 with a copy button; worked out after drawing (a hash takes a moment). */
+  private number(accountId: string): HTMLElement {
+    const value = h('b', {class: 'usercode', id: 'account-code'}, '····-····');
+    const copy = h('button', {class: 'btn btn-quiet btn-sm', type: 'button', disabled: true}, t('复制'));
+    void accountCode(accountId).then(code => {
+      value.textContent = code;
+      copy.disabled = false;
+      copy.onclick = () => void navigator.clipboard.writeText(code).then(() => { copy.textContent = t('已复制'); setTimeout(() => (copy.textContent = t('复制')), 1500); }, () => undefined);
+    });
+    return h('div', {class: 'row account-number'}, h('span', {class: 'small'}, t('账号编号')), value, copy);
   }
 
   private tab: number | undefined;

@@ -12,6 +12,8 @@ export interface Distribution {
   /** Where releases are published (…/dsh-plugin.json); '' none: no update check. */
   site: string;
   /** The DSH app people have on their computer, as named to them. */
+  /** The product after the AmphionLive wordmark at the top of its pages: 「AmphionLive 小安」, 「AmphionLive Browser」. */
+  productName: string;
   dshApp: string;
   /** How that app is told to let the assistant in, as told to people. */
   dshAdd: string;
@@ -40,6 +42,7 @@ export const DISTRIBUTION: Distribution = {
   gateway: 'https://live.amphiondev.com', // AmphionLive's hosted accounts: 企业登录 or an invite, on its own page
   ssoHost: 'https://live.amphiondev.com/xiaoan/sso', // 企业登录 in Chrome's sign-in window: the service sends on to the sign-in page
   site: '',
+  productName: 'Browser',
   dshApp: 'DSH',
   dshAdd: '在 DSH 会话里执行 /browser-link pair，把配对码填到设置里（用 pnpm install-local 装的不用配对）',
   login: '账号登录',
@@ -47,7 +50,7 @@ export const DISTRIBUTION: Distribution = {
   avatar: 'pet', // 小安's own drawing
   allSites: false, // a site is not read or operated before its first use is allowed
   modelPageTools: true,
-  fourhzDsh: 'https://live.amphiondev.com/xiaoan/dsh',
+  fourhzDsh: '', // a 4Hz account's trial stays the service's own business: not offered here
   duplexOnly: true, // AmphionLive only: no three-stage conversation, no other voice service
   english: true, // shown in English where the browser is not in Chinese (i18n.ts)
   petInstall: '运行 pnpm install-local',

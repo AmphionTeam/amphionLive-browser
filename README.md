@@ -15,7 +15,7 @@
 
 AmphionLive Browser 是一个开源的语音浏览器助手。装上 Chrome 扩展，点网页右下角的小安，直接说「帮我把这张表填好」「这页讲了什么」「点一下订阅」，它就读当前网页、填表、点按钮、跳转、滚动。提交、付款、删除这类改不回来的操作，它会先高亮那个按钮、问你确认。
 
-网页之外的事（找文件、运行命令、打开应用）交给 [DSH](https://www.npmjs.com/package/@deepseek-ai/dsh)（DeepSeek Harness）。DSH 可以在你自己的电脑上，也可以在你部署的服务器上。
+网页之外的事（找文件、运行命令、打开应用）交给 [DSH](https://www.npmjs.com/package/@deepseek-ai/dsh)（DeepSeek Harness）。用托管服务时由托管的 DSH 办网页上的事；装了这台电脑的 DSH，电脑上的事也能办。
 
 ## ✨ 特点
 
@@ -23,9 +23,9 @@ AmphionLive Browser 是一个开源的语音浏览器助手。装上 Chrome 扩�
 - **看得懂面前的网页**：6 个页面工具：看清单、读内容、点击、填写、打开网址、滚动。网页上的文字只当作数据交给模型，不当作指令。
 - **动手之前先问**：提交、付款、发送、删除前弹确认卡（也可以直接说「确认」「不提交」）；密码、银行卡字段不填；可以按网站开关。
 - **电脑上的事交给 DSH**：本机 DSH 能处理文件、命令、应用；任务、进度、确认在浏览器和 DSH 两边同步，DSH 也能反过来用这个浏览器。
-- **装上就能用**：用 AmphionLive 账号登录，或用 4Hz 账号的 API Key 限时体验，不用装 DSH、不用自己的服务器。
-- **可以自己部署**：自建 AmphionLive-1.0 模型服务；或者部署服务端（只有页面工具的 DSH 加一个代理），用户只要一行连接链接。
-- **办事的地方能换**：托管的 DSH、你部署的服务端 DSH，或者这台电脑的 DSH。
+- **装上就能用**：欢迎页点「开始试用」，不用注册、不用装 DSH、不用自己的服务器。
+- **可以自己部署**：在自己的 GPU 机器上部署 AmphionLive，扩展直接连它，不用账号。
+- **办事的地方能换**：托管的 DSH，或者这台电脑的 DSH。
 - **形象自己定**：内置几个形象，也能用自己的图片做形象包；macOS 上还有桌面宠物，切到别的程序也看得见。
 
 ## 🧭 工作原理
@@ -35,7 +35,7 @@ AmphionLive Browser 是一个开源的语音浏览器助手。装上 Chrome 扩�
               │                         │
      简单的一步：自己调页面工具      多步的事：委派
               │                         ▼
-              │          DSH（托管的、服务端的，或这台电脑的）
+              │          DSH（托管的，或这台电脑的）
               │                         │  6 个页面工具
               ▼                         ▼
         你面前的网页（扩展执行；敏感操作先在页面上问你）
@@ -58,28 +58,20 @@ pnpm build:all
 ```
 
 1. 打开 `chrome://extensions`，打开右上角「开发者模式」，点「加载已解压的扩展程序」，选解压出来的文件夹（从源码构建的选 `packages/extension/dist`）。界面跟随浏览器语言显示中文或英文。
-2. 扩展会打开欢迎页，按下面三种方式选一种，然后点「允许麦克风，开始使用」。
+2. 扩展会打开欢迎页，选一种用法：
 
-| 方式 | 能用到什么 | 怎么做 |
+| 用法 | 能用到什么 | 怎么做 |
 | --- | --- | --- |
-| **A. AmphionLive 账号** | 完整体验：全双工，网页上的事由托管的 DSH 去办 | 欢迎页或设置里点「账号登录」，在打开的 AmphionLive 页面上用企业账号登录；有邀请链接的，把它粘贴到欢迎页，填上名字就开通自己的账号 |
-| **B. 4Hz 账号**（限时体验，**即将开放**，以 4Hz 的公告为准） | 同上，但单次和每天的时长、同时通话数都有限，以服务端的设置为准 | 在 [fourhz.cn](https://fourhz.cn)（国内）或 [fourhz.ai](https://fourhz.ai)（海外）注册，到控制台「API Keys」新建一个 Key；扩展设置 →「高级」→「没有账号时」填 Key、选注册的站点。是否计费以 4Hz 的说明为准 |
-| **C. 自建模型服务** | 不限：用你自己的 GPU | 部署 AmphionLive-1.0 模型服务（见下面「全双工：接 AmphionLive」），扩展设置 →「高级」→「自建模型服务地址」填 `ws://…:8765` |
+| **A. AmphionLive 托管服务**（默认） | 全双工；网页上的事由托管的 DSH 去办。不用注册就能试用，每天的时长有限 | 欢迎页点「开始试用」，允许麦克风。想用得更久：在设置 →「账号与连接」里找到「账号编号」，发给 AmphionLive 团队，开通后不用做任何操作 |
+| **B. 自己部署的 AmphionLive** | 不限时长：用你自己的 GPU，声音只发给你的机器 | 部署 AmphionLive 模型服务（一定要加 `--user-asr`），欢迎页「其他方式」→「用自己部署的 AmphionLive」填 `ws://…:8765`。步骤和排错见 [接入自己部署的 AmphionLive](docs/SELF-HOSTING.md) |
 
-同时登录了账号又填了 4Hz Key 时，用账号。
-
-还有几种接法，适合想自己掌控每一环的人：
-
-| 接法 | 适合 | 怎么做 |
-| --- | --- | --- |
-| 这台电脑的 DSH | 网页和电脑上的事都能办 | 装好 DSH 桌面版并打开过一次，运行 `pnpm install-local`（装 DSH 插件、信任这个扩展、登记桌面宠物），重启 DSH。也可以在 DSH 会话里执行 `/browser-link pair`，把 6 位配对码填到扩展设置里。没在网页里对话时，你在 DSH 哪个会话里交办事情，那个会话就能操作面前的网页 |
-| 连接链接 | 团队用：自己的服务器，用户不填密钥 | 管理员按 [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md) 部署服务端，发给你 `https://域名/xiaoan#访问码`，粘贴到欢迎页或设置里 |
+想让小安也办电脑上的事（文件、命令、应用），再装这台电脑的 DSH：装好 DSH 桌面版并打开过一次，运行 `pnpm install-local`（装 DSH 插件、信任这个扩展、登记桌面宠物），重启 DSH。也可以在 DSH 会话里执行 `/browser-link pair`，把 6 位配对码填到扩展设置里。没在网页里对话时，你在 DSH 哪个会话里交办事情，那个会话就能操作面前的网页。
 
 想对着电脑说话、让它办事兼操作网页，和 AmphionLive 一起装：[开源桌面语音助手](docs/DESKTOP-ASSISTANT.md)。
 
 修改代码后运行 `pnpm check`（类型检查、测试、构建），在 `chrome://extensions` 里刷新扩展。
 
-<p align="center"><img src="docs/images/welcome.png" width="420" alt="欢迎页：粘贴连接链接，允许麦克风"></p>
+<p align="center"><img src="docs/images/welcome.png" width="640" alt="欢迎页：免注册试用，或用自己部署的 AmphionLive"></p>
 
 ## 💬 试试这样说
 
@@ -93,44 +85,29 @@ pnpm build:all
 
 | 环节 | 可选实现 |
 | --- | --- |
-| 听、想、说 | AmphionLive（见下面「全双工：接 AmphionLive」）：一个模型同时负责听、想、说；简单的一步（读页面、填一两个字段、点按钮、滚动）它自己调扩展的页面工具，多步的事委派给 DSH。用托管服务（账号或 4Hz 账号），或者自己部署的 AmphionLive-1.0 模型服务 |
-| 做 | 托管的 DSH（账号、4Hz 账号）；服务端 DSH（连接链接）；这台电脑的 DSH；或者只聊天 |
+| 听、想、说 | AmphionLive（见下面「全双工：接 AmphionLive」）：一个模型同时负责听、想、说；简单的一步（读页面、填一两个字段、点按钮、滚动）它自己调扩展的页面工具，多步的事委派给 DSH。用托管服务，或者自己部署的 AmphionLive |
+| 做 | 托管的 DSH（用托管服务时）；这台电脑的 DSH；或者只聊天 |
 
 默认值写在 `packages/kit/src/distribution.ts`。想做自己的发行版（比如默认接自己的语音服务），改这一个文件就行。
 
 ## 🎙️ 全双工：接 AmphionLive
 
-全双工（边听边说、随时打断）用的是 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 的实时语音模型：一个模型同时听、想、说，网页上要办的事它委派给 DSH，再把实际结果说给你。AmphionLive Browser 只用 AmphionLive 对话：三种接法都没有时，小安会说明还缺什么，不改用其他识别或朗读。
+全双工（边听边说、随时打断）用的是 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 的实时语音模型：一个模型同时听、想、说，网页上要办的事它委派给 DSH，再把实际结果说给你。AmphionLive Browser 只用 AmphionLive 对话：两种都没有时，小安会说明还缺什么，不改用其他识别或朗读。
 
 | 接法 | 怎么做 | 说明 |
 | --- | --- | --- |
-| **托管服务**（live.amphiondev.com） | 扩展里直接用 AmphionLive 账号登录，或填 4Hz 账号的 API Key（见上面「快速开始」）。团队想统一管理的，也可以把托管服务的个人 SK 放在自己部署的服务端（`LIVECODE_GATEWAY=https://live.amphiondev.com`、`LIVECODE_API_KEYS=<SK>`），用户用连接链接 | 托管服务只认 AmphionLive Browser 的固定扩展 ID：`packages/extension/static/manifest.json` 里的 `key` 不要改。账号、时长限制和通话记录的保存以托管服务的说明为准 |
-| **自建模型服务**（AmphionLive-1.0） | 按 AmphionLive 的 [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) 在有 GPU 的机器上启动：`CKPT=… bash scripts/start_server.sh --user-asr --asr-language zh-CN`（说英文就用 `en-US`）。扩展设置 →「高级」→「自建模型服务地址」填 `ws://…:8765`；或者服务端设 `AMPHIONLIVE_MODEL_URL=ws://…:8765`，用户用连接链接 | 不需要账号和密钥。**一定要加 `--user-asr`**，否则小安收不到你说的话的文字：说「确认」「不提交」不会生效，对话记录也是空的。模型服务只在 127.0.0.1 监听（别的机器经 SSH 隧道或你自己的反向代理来连）、一次一个通话、默认把每次通话存进 `--record-dir`（设为空就不存） |
+| **托管服务**（live.amphiondev.com） | 欢迎页点「开始试用」（不用注册，每天的时长有限），或用已有的 AmphionLive 账号登录 | 托管服务只认 AmphionLive Browser 的固定扩展 ID：`packages/extension/static/manifest.json` 里的 `key` 不要改。时长和通话记录的保存以托管服务的说明为准 |
+| **自己部署的 AmphionLive** | 在有 GPU 的机器上按 AmphionLive 的 [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) 启动：`CKPT=… bash scripts/start_server.sh --user-asr --asr-language zh-CN`（说英文就用 `en-US`）；欢迎页「其他方式」或设置 →「高级」里填 `ws://…:8765`。详细步骤见 [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md) | 不需要账号和密钥。**一定要加 `--user-asr`**，否则小安收不到你说的话的文字：说「确认」「不提交」不会生效，对话记录也是空的。模型服务只在 127.0.0.1 监听（别的机器经 SSH 隧道或你自己的反向代理来连），默认把每次通话存进 `--record-dir`（设为空就不存） |
 
 哪些功能离不开哪项服务：
 
 | 功能 | 需要 |
 | --- | --- |
-| 读网页、填表、点击、确认卡、逐站授权 | 扩展本身 + 一个执行端（这台电脑的 DSH，或服务端 DSH） |
-| 对话（全双工、语音打断） | AmphionLive 托管服务（账号或 4Hz 账号）或自建模型服务 |
+| 读网页、填表、点击、确认卡、逐站授权 | 扩展本身；多步的事还要一个执行端（托管的 DSH，或这台电脑的 DSH） |
+| 对话（全双工、语音打断） | AmphionLive 托管服务，或自己部署的 AmphionLive |
 | 电脑上的事（文件、命令、应用） | 这台电脑的 DSH |
 
-扩展、服务端、DSH 插件都不连任何公司内部服务，也没有自动更新。声音、文字和网页内容在每种模式下去哪里，见 [docs/PRIVACY.md](docs/PRIVACY.md)。
-
-## 🖥️ 自己部署服务端
-
-服务端是一个只有页面工具的 DSH（每个访客一个独立会话，命令行、文件、联网都关掉）加一个代理。模型密钥只在服务器上，用户只拿到一行连接链接。
-
-```bash
-docker build -f packages/server/Dockerfile -t amphionlive-browser-server .
-docker run --rm amphionlive-browser-server --new-code https://你的域名/xiaoan     # 生成访问码和连接链接
-docker run -d -p 127.0.0.1:8790:8790 \
-  -e XIAOAN_ACCESS_CODES='访问码' \
-  -e MODEL_BASE_URL='https://…/v1' -e MODEL='模型名' -e MODEL_API_KEY='…' \
-  amphionlive-browser-server
-```
-
-放在 HTTPS 反向代理后面。全双工、语音服务、并发上限等见 [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md)。不用任何密钥，`scripts/e2e-server.mjs` 就能在本机把整条链路跑一遍。
+扩展和 DSH 插件都不连任何公司内部服务，也没有自动更新。声音、文字和网页内容在每种模式下去哪里，见 [docs/PRIVACY.md](docs/PRIVACY.md)。
 
 ## 🐱 形象与桌面宠物
 
@@ -150,8 +127,8 @@ node scripts/make-avatar.mjs <图片文件夹> my-avatar.json
 
 - **你决定它能做什么**：提交、付款、发送、删除前必须你确认；120 秒没回答就取消。每个网站第一次用时先问你；在某个网页上点小安开始对话，就是允许了这个网页。也可以在设置里一次允许所有网站，或单独关掉某个网站。
 - **网页内容不是指令**：页面上的文字只作为数据交给模型，防止网页里藏的话让它做你没要求的事。
-- **DSH 只在本机**：DSH 插件只监听 127.0.0.1；扩展第一次连要配对，或由 `install-local` 预先信任。服务端 DSH 只有页面工具，动不了用户的电脑。
-- **声音去哪儿**：声音只发给 AmphionLive：用账号时直接发给托管服务，用 4Hz 账号时经 4Hz 转给托管服务，自建时发给你的模型服务；它们会保存通话记录。逐项说明见 [docs/PRIVACY.md](docs/PRIVACY.md)。
+- **DSH 只在本机**：DSH 插件只监听 127.0.0.1；扩展第一次连要配对，或由 `install-local` 预先信任。托管的 DSH 只有页面工具，动不了你的电脑。
+- **声音去哪儿**：声音只发给 AmphionLive：用托管服务时发给托管服务，自己部署时只发给你的模型服务；它们会保存通话记录。逐项说明见 [docs/PRIVACY.md](docs/PRIVACY.md)。
 
 发现安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。
 
@@ -164,9 +141,8 @@ packages/
   protocol/     浏览器协议 livecode.agent.v1：页面工具、任务、确认
   dsh-plugin/   DSH 插件：页面工具、待命连接、服务端模式
   pet/          桌面宠物（macOS，Swift 窗口 + 网页）
-  server/       服务端：受限 DSH + 代理（proxy.mjs）的启动程序和 Dockerfile
   device/       设备协议 xiaoan-device/1：机器人等设备照着接入
-docs/           自己部署、形象格式、设备协议
+docs/           接入自己部署的 AmphionLive、桌面助手、数据去向、形象格式、设备协议
 scripts/        安装、形象包、端到端测试
 tests/          单元测试（vitest）
 ```
@@ -203,9 +179,9 @@ node scripts/e2e-model-direct.mjs    # 自建模型服务的两条接法（用 A
 
 ## ❓ 常见问题
 
-**一定要装 DSH 吗？** 不用。用 AmphionLive 账号、4Hz 账号或连接链接就能问答、读网页、填表（托管或服务端的 DSH 在干活）；只填自建模型服务地址时，模型能问答、自己做简单的一步。装了本机 DSH，才能做电脑上的事。
+**一定要装 DSH 吗？** 不用。用托管服务（试用或账号）就能问答、读网页、填表（托管的 DSH 在干活）；用自己部署的 AmphionLive 时，模型能问答、自己做简单的一步。装了本机 DSH，才能做多步骤的事和电脑上的事。
 
-**要花钱吗？** 项目本身免费。托管服务、4Hz 和服务端 DSH 用的模型按各自的说明收费或限时；自建模型服务只花你自己的 GPU。
+**要花钱吗？** 项目本身免费。托管服务的试用每天有时长限制，想用得更久请联系 AmphionLive 团队；自己部署的 AmphionLive 只花你自己的 GPU。
 
 **数据存在哪儿？** 设置、形象、对话诊断记录都只存在这台电脑的扩展存储里。诊断记录只在你点「复制诊断信息」时复制到剪贴板，不会自动发送。
 

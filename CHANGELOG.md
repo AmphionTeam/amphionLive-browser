@@ -2,6 +2,19 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.4
+
+- 两种用法：AmphionLive 托管服务（欢迎页点「开始试用」，不用注册），或自己部署的 AmphionLive（欢迎页「其他方式」里填 `ws://…` 地址，扩展直接连它）。连接链接和 4Hz API Key 不再出现在扩展和文档里。
+  Two ways to use it: the AmphionLive hosted service (press "Start the trial" on the first page, no sign-up), or AmphionLive on your own machine (enter its `ws://…` address under "Other ways"; the extension talks to it directly). Connection links and 4Hz API keys are gone from the extension and the docs.
+- 设置 →「账号与连接」显示试用账号的「账号编号」，可以复制。想用得更久，把它发给 AmphionLive 团队；开通后不用做任何操作。
+  Settings → Account shows the trial account's number, with a copy button. For more time, send it to the AmphionLive team; once granted there is nothing for you to do.
+- 账号登录只在托管服务提供时出现。
+  The account sign-in shows only where the hosted service offers it.
+- 界面换成 AmphionLive 的样式：顶部品牌栏、蓝色主色；欢迎页左边介绍、右边选择用法。
+  The pages take AmphionLive's look: its header and blue; the first page has the introduction on one side and the ways in on the other.
+- 新的接入说明：[接入自己部署的 AmphionLive](docs/SELF-HOSTING.md)。
+  New guide: [Using AmphionLive on your own machine](docs/SELF-HOSTING.en.md).
+
 ## 0.1.3
 
 扩展功能与 0.1.2 相同，改的是浏览器的 DSH 插件（从源码安装后重新运行 `pnpm install-local`）。

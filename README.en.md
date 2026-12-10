@@ -15,7 +15,7 @@
 
 AmphionLive Browser is an open-source voice assistant for the browser. Install the Chrome extension, click the assistant in the corner of any page and just say "fill in this form", "what is this page about" or "click subscribe": it reads the current page, fills in forms, clicks, navigates and scrolls. Before anything that cannot be undone (submitting, paying, deleting) it highlights the button and asks you first.
 
-Work beyond the page (finding files, running commands, opening apps) goes to [DSH](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness), either on your own computer or on a server you run.
+Work beyond the page (finding files, running commands, opening apps) goes to [DSH](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness), With the hosted service, the hosted DSH does the work on the page; with DSH on this computer, it can do things on your computer too.
 
 The assistant is called Xiao An (小安). The interface follows the browser's language: English, or Chinese in a Chinese browser.
 
@@ -25,9 +25,9 @@ The assistant is called Xiao An (小安). The interface follows the browser's la
 - **Understands the page in front of you**: six page tools: snapshot, read, click, fill in, open a URL, scroll. Page text goes to the model as data, never as instructions.
 - **Asks before it acts**: a confirmation card before submitting, paying, sending or deleting (or just say "confirm" / "don't"); password and card fields are never filled; per-site switches.
 - **The computer is DSH's job**: DSH on your computer handles files, commands and apps; tasks, progress and confirmations stay in step between the browser and DSH, and DSH can use this browser in turn.
-- **Works once installed**: sign in with an AmphionLive account, or try it for a limited time with a 4Hz account's API key; no DSH install, no server of your own.
-- **Self-hostable**: run an AmphionLive-1.0 model service of your own; or deploy the server (a DSH with page tools only plus a proxy) and hand users one connection link.
-- **Choose where the work is done**: the hosted DSH, DSH on your own server, or DSH on this computer.
+- **Works once installed**: press "Start the trial" on the welcome page: no sign-up, no DSH install, no server of your own.
+- **Self-hostable**: deploy AmphionLive on a GPU machine of your own and the extension connects to it directly, no account needed.
+- **Choose where the work is done**: the hosted DSH, or DSH on this computer.
 - **Your own look**: built-in avatars, or a pack made from your own pictures; on macOS a desktop pet stays visible over other apps.
 
 ## 🧭 How it works
@@ -37,7 +37,7 @@ The assistant is called Xiao An (小安). The interface follows the browser's la
                    │                              │
    a single small step: its own page tools   several steps: delegated
                    │                              ▼
-                   │           DSH (hosted, on your server, or on this computer)
+                   │              DSH (hosted, or on this computer)
                    │                              │  6 page tools
                    ▼                              ▼
      the page in front of you (run by the extension; sensitive steps confirmed on the page)
@@ -60,28 +60,20 @@ pnpm build:all
 ```
 
 1. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick the unzipped folder (`packages/extension/dist` when built from source). The interface follows the browser's language: English, or Chinese in a Chinese browser.
-2. The welcome page opens. Pick one of the three ways below, then click the button to allow the microphone.
+2. The welcome page opens. Pick one way to use it:
 
 | Way | What you get | How |
 | --- | --- | --- |
-| **A. An AmphionLive account** | The full experience: full duplex, with the hosted DSH doing the work on the page | Click 账号登录 on the welcome page or in settings and sign in with your organization's account on the AmphionLive page that opens; with an invite link, paste it on the welcome page and add your name to open an account of your own |
-| **B. A 4Hz account** (limited trial, **coming soon**: see 4Hz's announcements) | The same, but the length of a call, the time per day and calls at once are limited, as the service sets them | Register at [fourhz.cn](https://fourhz.cn) (China) or [fourhz.ai](https://fourhz.ai) (elsewhere) and create a key under API Keys in its console; in the extension, Settings → Advanced → 没有账号时: enter the key and pick where you registered. Whether it is charged: see 4Hz's own terms |
-| **C. Your own model service** | No limits: your own GPU | Deploy an AmphionLive-1.0 model service (see "Full duplex with AmphionLive" below); Settings → Advanced → 自建模型服务地址 `ws://…:8765` |
+| **A. The AmphionLive hosted service** (default) | Full duplex, with the hosted DSH doing the work on the page. Try it without signing up, with limited minutes a day | Press "Start the trial" on the welcome page and allow the microphone. For more time: find the "Account number" under Settings → Account and connection and send it to the AmphionLive team; once it is granted there is nothing more to do |
+| **B. AmphionLive on your own machine** | No time limits: your own GPU, and your voice goes only to your machine | Deploy the AmphionLive model service (with `--user-asr`, always), then on the welcome page "Other ways" → "Use AmphionLive on your own machine" enter `ws://…:8765`. Steps and troubleshooting: [Using AmphionLive on your own machine](docs/SELF-HOSTING.en.md) |
 
-Signed in and with a 4Hz key as well: the account is used.
-
-Other ways, for those who want to choose every part:
-
-| Way | For | How |
-| --- | --- | --- |
-| DSH on this computer | The page and the computer | Install the DSH desktop app and open it once, run `pnpm install-local` (installs the DSH plugin, trusts this extension, registers the desktop pet), restart DSH. Or run `/browser-link pair` in a DSH session and enter the 6-digit code in the extension's settings. While you are not talking to it on the page, whichever DSH session you give a task in can operate the page in front |
-| A connection link | A team: a server of your own, no keys for users | An admin deploys the server ([docs/SELF-HOSTING.md](docs/SELF-HOSTING.md)) and hands out `https://host/xiaoan#code`; paste it on the welcome page or in settings |
+For Xiao An to do work on the computer as well (files, commands, apps), add DSH on this computer: install the DSH desktop app and open it once, run `pnpm install-local` (installs the DSH plugin, trusts this extension, registers the desktop pet), restart DSH. Or run `/browser-link pair` in a DSH session and enter the 6-digit code in the extension's settings. While you are not talking to it on the page, whichever DSH session you give a task in can operate the page in front.
 
 To speak to your computer and have it work on the page too, install it together with AmphionLive: [the open desktop voice assistant](docs/DESKTOP-ASSISTANT.en.md).
 
 After changing code, run `pnpm check` (type-check, tests, build) and reload the extension in `chrome://extensions`.
 
-<p align="center"><img src="docs/images/en/welcome.png" width="420" alt="Welcome page: paste a connection link, allow the microphone"></p>
+<p align="center"><img src="docs/images/en/welcome.png" width="640" alt="Welcome page: try it without signing up, or use AmphionLive on your own machine"></p>
 
 ## 💬 Try saying
 
@@ -97,44 +89,29 @@ Chinese works the same way (「这页讲了什么？」「确认」「不提交�
 
 | Part | Implementations |
 | --- | --- |
-| Hear, think, speak | AmphionLive (see "Full duplex with AmphionLive" below): one model hears, thinks and speaks; a single small step (reading the page, filling in one or two fields, clicking, scrolling) it does itself with the extension's page tools, and work of several steps it delegates to DSH. Its hosted service (an account or a 4Hz account), or an AmphionLive-1.0 model service of your own |
-| Do | The hosted DSH (an account or a 4Hz account); DSH on the server (a connection link); DSH on this computer; or chat only |
+| Hear, think, speak | AmphionLive (see "Full duplex with AmphionLive" below): one model hears, thinks and speaks; a single small step (reading the page, filling in one or two fields, clicking, scrolling) it does itself with the extension's page tools, and work of several steps it delegates to DSH. Its hosted service, or AmphionLive on your own machine |
+| Do | The hosted DSH (with the hosted service); DSH on this computer; or chat only |
 
 The defaults live in `packages/kit/src/distribution.ts`: to make a distribution of your own (with your voice service by default, say), change that one file.
 
 ## 🎙️ Full duplex with AmphionLive
 
-Full duplex (talking and listening at once, interrupting at any time) uses [AmphionLive](https://github.com/AmphionTeam/AmphionLive)'s realtime voice model: one model hears, thinks and speaks, delegates what needs doing on the page to DSH, and tells you how it actually went. AmphionLive Browser talks only through AmphionLive: with none of the three ways in, it says what is missing and uses no other recognition or voice.
+Full duplex (talking and listening at once, interrupting at any time) uses [AmphionLive](https://github.com/AmphionTeam/AmphionLive)'s realtime voice model: one model hears, thinks and speaks, delegates what needs doing on the page to DSH, and tells you how it actually went. AmphionLive Browser talks only through AmphionLive: with neither way in, it says what is missing and uses no other recognition or voice.
 
 | Way | How | Notes |
 | --- | --- | --- |
-| **Hosted service** (live.amphiondev.com) | Sign in with an AmphionLive account in the extension, or enter a 4Hz account's API key (see "Quick start" above). A team that wants one place to manage it can also put a personal SK of the hosted service on a server it deploys (`LIVECODE_GATEWAY=https://live.amphiondev.com`, `LIVECODE_API_KEYS=<SK>`) and hand out connection links | The hosted service lets in AmphionLive Browser's fixed extension id only: keep the `key` in `packages/extension/static/manifest.json` as it is. Accounts, time limits and how long calls are kept: see the hosted service's own terms |
-| **Your own model service** (AmphionLive-1.0) | Start it on a GPU machine as AmphionLive's [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) says: `CKPT=… bash scripts/start_server.sh --user-asr --asr-language en-US` (`zh-CN` for Chinese). In the extension: Settings → Advanced → 自建模型服务地址 `ws://…:8765`; or on your server `AMPHIONLIVE_MODEL_URL=ws://…:8765` and users use a connection link | No account, no key. **`--user-asr` is required**: without it AmphionLive Browser never gets your words as text, so a spoken 「确认」 or 「不提交」 does nothing and the transcript stays empty. The model service listens on 127.0.0.1 only (reach it through an SSH tunnel or a reverse proxy of your own), takes one call at a time and by default keeps every call in `--record-dir` (empty: nothing kept) |
+| **Hosted service** (live.amphiondev.com) | Press "Start the trial" on the welcome page (no sign-up, limited minutes a day), or sign in with an existing AmphionLive account | The hosted service lets in AmphionLive Browser's fixed extension id only: keep the `key` in `packages/extension/static/manifest.json` as it is. Time limits and how long calls are kept: see the hosted service's own terms |
+| **AmphionLive on your own machine** | Start it on a GPU machine as AmphionLive's [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) says: `CKPT=… bash scripts/start_server.sh --user-asr --asr-language en-US` (`zh-CN` for Chinese); enter `ws://…:8765` on the welcome page under "Other ways" or in Settings → Advanced. Step by step: [docs/SELF-HOSTING.en.md](docs/SELF-HOSTING.en.md) | No account, no key. **`--user-asr` is required**: without it AmphionLive Browser never gets your words as text, so a spoken "confirm" or "don't submit" does nothing and the transcript stays empty. The model service listens on 127.0.0.1 only (reach it from other machines through an SSH tunnel or a reverse proxy of your own) and by default keeps every call in `--record-dir` (empty: nothing kept) |
 
 What needs which service:
 
 | Feature | Needs |
 | --- | --- |
-| Reading pages, filling in, clicking, confirmation cards, asking per site | The extension + an executor (DSH on this computer, or the server's DSH) |
-| Conversation (full duplex, interrupting by voice) | AmphionLive's hosted service (an account or a 4Hz account) or your own model service |
+| Reading pages, filling in, clicking, confirmation cards, asking per site | The extension itself; work of several steps also needs an executor (the hosted DSH, or DSH on this computer) |
+| Conversation (full duplex, interrupting by voice) | AmphionLive's hosted service, or AmphionLive on your own machine |
 | Work on the computer (files, commands, apps) | DSH on this computer |
 
-The extension, the server and the DSH plugin reach no company-internal service and have no automatic updates. Where your voice, words and page content go in each mode: [docs/PRIVACY.md](docs/PRIVACY.md).
-
-## 🖥️ Self-hosting
-
-The server is a DSH with page tools only (one session per visitor; shell, files and web access off) plus a proxy. Model keys stay on the server; users get a connection link.
-
-```bash
-docker build -f packages/server/Dockerfile -t amphionlive-browser-server .
-docker run --rm amphionlive-browser-server --new-code https://your.host/xiaoan    # an access code and its link
-docker run -d -p 127.0.0.1:8790:8790 \
-  -e XIAOAN_ACCESS_CODES='code' \
-  -e MODEL_BASE_URL='https://…/v1' -e MODEL='model' -e MODEL_API_KEY='…' \
-  amphionlive-browser-server
-```
-
-Put it behind an HTTPS reverse proxy. Full duplex, voice services and limits: [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md) (in Chinese). `scripts/e2e-server.mjs` runs the whole path on your machine with no keys at all.
+The extension and the DSH plugin reach no company-internal service and have no automatic updates. Where your voice, words and page content go in each mode: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## 🐱 Avatars and the desktop pet
 
@@ -154,8 +131,8 @@ The desktop pet (macOS): after `pnpm install-local`, turn it on in the toolbar p
 
 - **You decide what it may do**: submitting, paying, sending and deleting need your confirmation, cancelled after 120 s without an answer. Each site is asked about at its first use; starting a conversation from AmphionLive Browser on a page allows that page. Settings can allow every site at once, or turn single sites off.
 - **Page content is not instructions**: page text goes to the model as data, so words hidden in a page cannot make it do what you did not ask.
-- **DSH stays local**: the DSH plugin listens on 127.0.0.1 only; the extension pairs first, or is trusted ahead by `install-local`. The server's DSH has page tools only and cannot touch the user's computer.
-- **Where your voice goes**: your voice goes only to AmphionLive: straight to the hosted service with an account, through 4Hz to it with a 4Hz account, or to your own model service; they keep call records. Item by item: [docs/PRIVACY.md](docs/PRIVACY.md).
+- **DSH stays local**: the DSH plugin listens on 127.0.0.1 only; the extension pairs first, or is trusted ahead by `install-local`. The hosted DSH has page tools only and cannot touch your computer.
+- **Where your voice goes**: your voice goes only to AmphionLive: to the hosted service when you use it, or only to your own model service when you deploy your own; they keep call records. Item by item: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 Report security issues privately as described in [SECURITY.md](SECURITY.md).
 
@@ -168,9 +145,8 @@ packages/
   protocol/     Browser protocol livecode.agent.v1: page tools, tasks, confirmations
   dsh-plugin/   DSH plugin: page tools, the standing link, server mode
   pet/          Desktop pet (macOS: a Swift window around a web page)
-  server/       Server: the restricted DSH and the proxy, with a Dockerfile
   device/       Device protocol xiaoan-device/1, for robots and other devices
-docs/           Self-hosting, avatar format, device protocol
+docs/           Using AmphionLive on your own machine, the desktop assistant, where data goes, avatar format, device protocol
 scripts/        Installing, avatar packs, end-to-end tests
 tests/          Unit tests (vitest)
 ```
@@ -207,9 +183,9 @@ Conditions: macOS 27.2 (Apple Silicon), headless Chrome 159, macOS `say` speech 
 
 ## ❓ FAQ
 
-**Do I need DSH?** No. With an AmphionLive account, a 4Hz account or a connection link it answers, reads pages and fills in forms (the hosted or the server's DSH does the work); with only your own model service address the model answers and takes single small steps itself. Work on the computer needs DSH on that computer.
+**Do I need DSH?** No. With the hosted service (the trial or an account) it answers, reads pages and fills in forms (the hosted DSH does the work); with AmphionLive on your own machine the model answers and takes single small steps itself. Tasks of several steps and work on the computer need DSH on this computer.
 
-**Does it cost anything?** The project is free. The hosted service, 4Hz and the model behind the server's DSH charge or limit time as their own terms say; a model service of your own costs only your GPU.
+**Does it cost anything?** The project is free. The hosted service's trial has a daily time limit; for more time, contact the AmphionLive team. AmphionLive on your own machine costs only your GPU.
 
 **Where is my data kept?** Settings, avatars and diagnostic logs stay in the extension's storage on this computer. The log is copied to the clipboard only when you click "copy diagnostics"; nothing is sent by itself.
 

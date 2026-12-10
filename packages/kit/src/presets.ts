@@ -101,7 +101,7 @@ export function planVoice(duplex: boolean, service: Service | undefined, filled:
   // Nothing to talk through yet: said, and nothing else is tried in its place.
   if (!ownVoice && !service && DISTRIBUTION.duplexOnly) {
     const voice: SlotChoice = {id: 'livecode-realtime', config: {}};
-    return {label: t('全双工对话'), slots: {recognizer: voice, understander: voice, speaker: voice, executor: staged.executor!}, duplex: true, missing: DISTRIBUTION.fourhzDsh ? t('先登录 AmphionLive 账号，或在设置里填 4Hz API Key、自建模型服务地址，才能对话') : t('先在设置里填自建模型服务地址，或粘贴连接链接，才能对话')};
+    return {label: t('全双工对话'), slots: {recognizer: voice, understander: voice, speaker: voice, executor: staged.executor!}, duplex: true, missing: DISTRIBUTION.fourhzDsh ? t('先登录 AmphionLive 账号，或在设置里填 4Hz API Key、自建模型服务地址，才能对话') : DISTRIBUTION.gateway ? t('先试用或登录 AmphionLive 账号，或在设置里填自建模型服务地址，才能对话') : t('先在设置里填自建模型服务地址，才能对话')};
   }
   if (!ownVoice && !service) return {label: t('三段式对话'), slots: staged, duplex: false, missing: DISTRIBUTION.fourhzDsh ? t('登录 AmphionLive 账号，或在设置里填 4Hz API Key、自建模型服务地址，就是全双工；现在用三段式') : DISTRIBUTION.gateway ? t('用{login}后就是全双工，现在用三段式', {login: t(DISTRIBUTION.login)}) : t('在设置里填好自建模型服务地址，或用带全双工的连接链接，就是全双工；现在用三段式')};
   const voice: SlotChoice = ownVoice || !service

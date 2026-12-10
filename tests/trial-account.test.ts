@@ -57,7 +57,7 @@ describe('a trial account at 小安\'s server', () => {
   it('makes an account of its own for each try, with the invite only the service knows; a few per client', async () => {
     const gw = gateway();
     const {base, log} = await start({XIAOAN_TRIAL_INVITE: INVITE, XIAOAN_TRIAL_MINUTES: '10', LIVECODE_GATEWAY: await listen(gw.server)});
-    expect(await (await fetch(`${base}/login-methods`)).json()).toEqual({sso: false, aw: false, trial: {minutes: 10}});
+    expect(await (await fetch(`${base}/login-methods`)).json()).toEqual({sso: false, login: true, aw: false, trial: {minutes: 10}});
     expect((await trial(base, 'https://evil.example')).status).toBe(403);
     expect(gw.redeemed).toEqual([]);
     const first = await trial(base);
@@ -79,7 +79,7 @@ describe('a trial account at 小安\'s server', () => {
 
   it('is off without an invite', async () => {
     const {base} = await start({});
-    expect(await (await fetch(`${base}/login-methods`)).json()).toEqual({sso: false, aw: false});
+    expect(await (await fetch(`${base}/login-methods`)).json()).toEqual({sso: false, login: true, aw: false});
     expect((await trial(base)).status).toBe(404);
   });
 });

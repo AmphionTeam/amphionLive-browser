@@ -951,6 +951,6 @@ describe('the plan with an account', async () => {
   it('is the service, with the account in place of a code', () => {
     const plan = planVoice(true, {base: 'https://x.example/xiaoan', code: ACCOUNT_CODE});
     expect(plan).toMatchObject({duplex: true, slots: {recognizer: {config: {ticketUrl: 'https://x.example/xiaoan/voice-ticket', accessCode: ACCOUNT_CODE}}, executor: {id: 'site-dsh'}}});
-    expect(planVoice(true, undefined).missing).toContain(DISTRIBUTION.gateway && !DISTRIBUTION.fourhzDsh ? '账号登录' : '自建模型服务地址');
+    expect(planVoice(true, undefined).missing).toContain(DISTRIBUTION.gateway && !DISTRIBUTION.fourhzDsh && !DISTRIBUTION.duplexOnly ? '账号登录' : '自建模型服务地址');
   });
 });

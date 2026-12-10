@@ -13,13 +13,15 @@ import {extensionEnv} from './shared/catalog.js';
 import {h, icon} from './shared/dom.js';
 import type {WorkerMessage} from './shared/messages.js';
 import {LINK_NAME, inviteCode, pastedService} from './shared/trial.js';
-import {HAS_ACCOUNT, redeemInvite, startTrial, trialOffered} from './shared/account.js';
+import {HAS_ACCOUNT, loginOffered, redeemInvite, startTrial, trialOffered} from './shared/account.js';
+import {brandHeader} from './shared/brand.js';
 import {saveAccount} from './shared/account-store.js';
 import {loadWhale} from './shared/whale.js';
 import {adoptInstalledService, effectiveSlots, loadSettings, saveSettings, type Settings} from './shared/settings.js';
 import {DISTRIBUTION, htmlLang, t} from '@littlea/kit';
 
 const app = document.getElementById('app')!;
+document.body.prepend(brandHeader());
 document.documentElement.lang = htmlLang();
 document.title = t('欢迎使用 AmphionLive Browser');
 let settings: Settings;
@@ -45,6 +47,11 @@ let trialBusy = false;
 let trialError = '';
 /** 「其他方式」 is unfolded. */
 let moreOpen = false;
+/** The service offers an account login on this first page (it says which extensions get one). */
+let loginShown = false;
+/** A model service of one's own (AmphionLive deployed on one's own machine), as typed. */
+let modelDraft = '';
+let modelError = '';
 let micState: 'idle' | 'asking' | 'granted' | 'denied' | 'missing' = 'idle';
 let meterTimer = 0;
 
@@ -62,7 +69,7 @@ const account = new AccountBox(async name => {
 
 /** The way in without a link: shown unless one is in use or being pasted. */
 const accountBox = (): HTMLElement | null =>
-  !HAS_ACCOUNT || connected || trial || pastedService(service) || invite() ? null : account.element(settings.account, simple() ? t('登录后不限试用时长。第一次登录自动开通。') : t('不用装 {app}，不用连接码，直接用全双工对话。第一次登录自动开通。', {app: DISTRIBUTION.dshApp}), false, simple() && trialMinutes !== undefined);
+  !HAS_ACCOUNT || connected || trial || pastedService(service) || invite() || (simple() && !loginShown) ? null : account.element(settings.account, simple() ? t('登录后用你自己的账号和时长。') : t('不用装 {app}，不用连接码，直接用全双工对话。第一次登录自动开通。', {app: DISTRIBUTION.dshApp}), false, simple() && trialMinutes !== undefined, settings.accountId);
 
 const plan = () => effectiveSlots({...settings, ...(invite() ? {account: 'invite'} : {}), service: trial?.link ?? pastedService(service) ?? ''});
 const usesLocalDsh = () => !invite() && !pastedService(service) && plan().slots.executor?.id === 'local-dsh';
@@ -100,27 +107,55 @@ async function tryIt(): Promise<void> {
 function trialBox(): HTMLElement | null {
   if (trialMinutes === undefined) return null;
   return h('div', {class: 'box box-main'},
-    h('b', {}, t('先免费试用')),
-    h('p', {class: 'small'}, trialMinutes ? t('不用注册，点一下就能说话。每天可以试用 {n} 分钟，想多用再登录。', {n: trialMinutes}) : t('不用注册，点一下就能说话。想多用再登录。')),
-    h('button', {class: 'btn btn-primary', id: 'trial', disabled: trialBusy, onclick: () => void tryIt()}, trialBusy ? t('正在准备…') : t('开始试用')),
+    h('h2', {}, t('免注册试用')),
+    h('p', {class: 'small'}, trialMinutes ? t('不用注册，点一下就能说话。每天可以用 {n} 分钟。', {n: trialMinutes}) : t('不用注册，点一下就能说话。')),
+    h('button', {class: 'btn btn-primary btn-44', id: 'trial', disabled: trialBusy, onclick: () => void tryIt()}, trialBusy ? t('正在准备…') : t('开始试用')),
     trialError ? h('div', {class: 'error-text', role: 'alert'}, trialError) : null);
+}
+
+const MODEL_URL = /^wss?:\/\/[^\s/]+(\/\S*)?$/;
+
+/** The other way: AmphionLive deployed on one's own machine, the extension talking to it directly. */
+async function useOwnModel(): Promise<void> {
+  const url = modelDraft.trim().replace(/\/+$/, '');
+  if (!MODEL_URL.test(url)) {
+    modelError = t('请填 ws:// 或 wss:// 开头的地址，例如 ws://127.0.0.1:8765');
+    return render();
+  }
+  modelError = '';
+  const own = settings.presetConfig['livecode-realtime'] ?? {};
+  settings = await saveSettings({presetConfig: {...settings.presetConfig, 'livecode-realtime': {...own, modelUrl: url}}, preset: 'auto'});
+  await onToMic();
+}
+
+function ownModelBox(): HTMLElement {
+  return h('div', {class: 'box'},
+    h('b', {}, t('用自己部署的 AmphionLive')),
+    h('p', {class: 'small'}, t('在你自己的 GPU 机器上启动 AmphionLive 模型服务（加 --user-asr），把地址填在这里。不用账号，声音只发给你的模型服务。')),
+    h('div', {class: 'row'},
+      h('input', {class: 'input', id: 'model-url', autocomplete: 'off', spellcheck: 'false', placeholder: 'ws://127.0.0.1:8765', value: modelDraft, 'aria-label': t('模型服务地址'),
+        oninput: (e: Event) => { modelDraft = (e.target as HTMLInputElement).value; },
+        onkeydown: (e: Event) => { if ((e as KeyboardEvent).key === 'Enter') void useOwnModel(); }}),
+      h('button', {class: 'btn btn-quiet', type: 'button', onclick: () => void useOwnModel()}, t('连接'))),
+    modelError ? h('div', {class: 'error-text', role: 'alert'}, modelError) : null);
 }
 
 function renderSimple(): void {
   const pet = createAvatar(settings.avatar.startsWith('pack:') ? DISTRIBUTION.avatar : (settings.avatar as AvatarKind));
   pet.update({phase: 'off'});
-  const more = h('details', {class: 'more'}, h('summary', {}, t('其他方式：连接链接、自建模型服务、这台电脑的 {app}', {app: DISTRIBUTION.dshApp})),
-    linkBox(), dshBox());
-  (more as HTMLDetailsElement).open = moreOpen;
+  const dsh = dshBox();
+  const more = h('details', {class: 'more'}, h('summary', {}, t('其他方式：自己部署的 AmphionLive{dsh}', {dsh: dsh ? t('、这台电脑的 {app}', {app: DISTRIBUTION.dshApp}) : ''})),
+    h('div', {class: 'stack'}, ownModelBox(), dsh));
+  (more as HTMLDetailsElement).open = moreOpen || Boolean(modelError);
   more.addEventListener('toggle', () => { moreOpen = (more as HTMLDetailsElement).open; });
-  app.replaceChildren(...[
-    h('div', {class: 'hero'}, pet.element), h('h1', {}, t('你好，我是小安')),
-    h('p', {class: 'lead'}, t('你说话，我回答；也能帮你读当前网页、填表、找入口。')),
-    trialBox(),
-    accountBox(),
-    more,
-    h('p', {class: 'small', id: 'how'}, t('声音发送到 AmphionLive 托管服务处理并录音。')),
-  ].filter((node): node is HTMLElement => node !== null));
+  document.body.classList.add('split');
+  app.replaceChildren(h('div', {class: 'welcome'},
+    h('div', {class: 'intro'},
+      h('div', {class: 'hero'}, pet.element),
+      h('h1', {}, t('你好，我是小安')),
+      h('p', {class: 'lead'}, t('你说话，我回答；也能帮你读当前网页、填表、找入口。')),
+      h('p', {class: 'small', id: 'how'}, t('全双工对话：可以边听边说、随时打断。声音发送到 AmphionLive 托管服务处理并录音；用自己部署的模型服务时只发给它。'))),
+    h('div', {class: 'card panel'}, ...[trialBox(), accountBox(), more].filter((node): node is HTMLElement => node !== null))));
 }
 
 /** What still keeps the button from working, in words; undefined when ready. */
@@ -152,6 +187,7 @@ async function look(): Promise<void> {
 }
 
 function render(): void {
+  document.body.classList.remove('split');
   if (view === 'setup' && simple()) renderSimple();
   else if (view === 'setup') renderSetup();
   else if (view === 'mic') renderMic();
@@ -394,5 +430,5 @@ void adoptInstalledService().catch(() => undefined).then(() => loadWhale()).then
   render();
   void look();
   // Whether there is a trial: the first page is drawn again with it.
-  if (DISTRIBUTION.duplexOnly) void trialOffered().then(minutes => { trialMinutes = minutes; if (view === 'setup' && simple() && !document.activeElement?.matches('input')) render(); });
+  if (DISTRIBUTION.duplexOnly) void Promise.all([trialOffered(), loginOffered()]).then(([minutes, login]) => { trialMinutes = minutes; loginShown = login; if (view === 'setup' && simple() && !document.activeElement?.matches('input')) render(); });
 });

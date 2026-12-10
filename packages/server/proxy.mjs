@@ -16,7 +16,8 @@
 //        With AMPHIONLIVE_MODEL_URL (ws(s)://, a model service of one's own: AmphionLive-1.0, no accounts)
 //        the tickets are this service's own (60 s, one use) and the call goes there, always through here.
 //   POST /xiaoan/ticket                     → {ticket}: lets the extension open /xiaoan/dsh once (60 s)
-//   GET  /xiaoan/login-methods              → {sso}: whether the extension may sign in with the company SSO
+//   GET  /xiaoan/login-methods              → {sso, login, trial?}: whether the extension may sign in with the company SSO,
+//                                             whether its first page offers an account login (XIAOAN_LOGIN_EXTENSIONS)
 //   POST /xiaoan/sso/exchange               → a AmphionLive login for a fresh company SSO token (see below)
 //   POST /xiaoan/aw/exchange                → a AmphionLive login for a code Amphion Work handed over (see below)
 //   GET  /xiaoan/sso/auth/authorize?…       → the company SSO's own sign-in page, for a build that names only this host
@@ -77,7 +78,7 @@ const LLM_MODEL = process.env.LLM_MODEL ?? '';
 const ALLOWED_ORIGINS = []; // no website embed in this edition
 const MAX_BODY = 64 * 1024;
 const LIVECODE_GATEWAY = (process.env.LIVECODE_GATEWAY ?? '').replace(/\/+$/, '');
-const LIMITS = {trial: 3, sso: 10, aw: 60, 'asr-token': 30, 'voice-ticket': 30, tts: 120, llm: 60, dsh: 20, ticket: 30, denied: 10, stranger: 60}; // per client per 10 minutes
+const LIMITS = {trial: 3, sso: 10, admin: 300, aw: 60, 'asr-token': 30, 'voice-ticket': 30, tts: 120, llm: 60, dsh: 20, ticket: 30, denied: 10, stranger: 60}; // per client per 10 minutes
 const DSH_URL = process.env.DSH_LINK_URL ?? 'ws://127.0.0.1:47613/link';
 const DSH_TOKEN_FILE = process.env.DSH_LINK_TOKEN_FILE ?? join(homedir(), '.config', 'littlea', 'xiaoan-proxy-dsh.json');
 const DSH_IDLE_MS = Number(process.env.DSH_IDLE_MS ?? 10 * 60_000);
@@ -355,6 +356,22 @@ const ssoFor = origin => Boolean(sso) && (!SSO_EXTENSIONS.length || !origin || !
  */
 const TRIAL_INVITE = (process.env.XIAOAN_TRIAL_INVITE ?? '').trim();
 const TRIAL_MINUTES = Math.max(0, Number(process.env.XIAOAN_TRIAL_MINUTES ?? 10) || 0);
+/** The calls at a time the trial invite gives; what an admin's 「恢复默认」 goes back to. */
+const TRIAL_SESSIONS = Math.max(1, Number(process.env.XIAOAN_TRIAL_SESSIONS ?? 1) || 1);
+/**
+ * The extensions offered an account login on their first page (ids, comma separated); empty: every one.
+ * The open-source build is left out unless the company wants its members to test it with their accounts.
+ */
+const LOGIN_EXTENSIONS = (process.env.XIAOAN_LOGIN_EXTENSIONS ?? '').split(',').map(s => s.trim()).filter(Boolean);
+const loginFor = origin => !LOGIN_EXTENSIONS.length || !origin || !EXTENSION_ORIGIN.test(origin) || LOGIN_EXTENSIONS.includes(origin.slice('chrome-extension://'.length));
+/** The hosted service's admins: the trial accounts made here and their time (accounts-admin.mjs, the company's only). */
+const ADMIN = process.env.XIAOAN_ADMIN === '1'
+  ? await import('./accounts-admin.mjs').then(({createAdmin}) => createAdmin({
+    prefix: PREFIX, gateway: LIVECODE_GATEWAY, trial: {minutes: TRIAL_MINUTES, sessions: TRIAL_SESSIONS},
+    dataDir: process.env.XIAOAN_DATA_DIR ?? join(homedir(), '.config', 'littlea', 'xiaoan-data'),
+    sso, ssoBase: SSO.base, exchange: token => exchangeAtGateway(LIVECODE_GATEWAY, token), send, readBody, log, limited,
+  })).catch(error => (log('admin: off', error.message), undefined))
+  : undefined;
 
 /** A trial account for the extension. Only the extension, or a program; a few per client. */
 async function trialAccount(req, res, client) {
@@ -371,6 +388,7 @@ async function trialAccount(req, res, client) {
   const body = response ? await response.json().catch(() => ({})) : {};
   if (response?.ok && typeof body.access_token === 'string' && typeof body.refresh_token === 'string') {
     log('trial: account', body.user?.id ?? '');
+    ADMIN?.registered(body.user?.id, client);
     const {access_token, refresh_token, expires_in, user} = body;
     return send(res, 200, {access_token, refresh_token, expires_in, user: {id: user?.id, display_name: user?.display_name ?? '试用'}}, {'cache-control': 'no-store'});
   }
@@ -664,12 +682,13 @@ const server = http.createServer(async (req, res) => {
   const client = clientOf(req);
   try {
     if (req.method === 'GET' && url.pathname === '/favicon.ico') return send(res, 204, '');
-    if (req.method === 'GET' && url.pathname === `${PREFIX}/login-methods`) return send(res, 200, {sso: ssoFor(req.headers.origin), aw: AW_ON, ...(TRIAL_INVITE ? {trial: {minutes: TRIAL_MINUTES}} : {})}, {'cache-control': 'no-store'});
+    if (req.method === 'GET' && url.pathname === `${PREFIX}/login-methods`) return send(res, 200, {sso: ssoFor(req.headers.origin), login: loginFor(req.headers.origin), aw: AW_ON, ...(TRIAL_INVITE ? {trial: {minutes: TRIAL_MINUTES}} : {})}, {'cache-control': 'no-store'});
     // The SSO's page itself, with what the extension asked (its own chromiumapp.org address is checked there).
     if (sso && req.method === 'GET' && url.pathname === `${PREFIX}/sso/auth/authorize`) {
       res.writeHead(302, {location: `${SSO.base}/auth/authorize${url.search}`, 'cache-control': 'no-store'});
       return res.end();
     }
+    if (ADMIN && (await ADMIN.handle(req, res, url, client))) return;
     if (req.method !== 'POST' || !url.pathname.startsWith(`${PREFIX}/`)) return send(res, 404, {error: 'not found'});
     if (url.pathname === `${PREFIX}/sso/exchange`) return await ssoExchange(req, res, client);
     if (url.pathname === `${PREFIX}/aw/exchange`) return await awExchange(req, res, client);

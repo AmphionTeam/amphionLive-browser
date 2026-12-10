@@ -5,7 +5,9 @@
 import {AVATAR_CSS, DISTRIBUTION, t, BUILTIN_AVATARS, MAX_PACK_BYTES, SLOT_LABEL, type AvatarKind, type AvatarPack, choiceProblems, createAvatar, parseService, type ImplMeta, type Slot, type SlotChoices} from '@littlea/kit';
 import {TOKEN_KEY, TRUSTED_KEY, isLinked, pairLocalDsh, probeLocalDsh, type LinkProbe} from '@littlea/kit/impl/exec-local-dsh';
 import {AccountBox} from './shared/account-box.js';
-import {HAS_ACCOUNT} from './shared/account.js';
+import {HAS_ACCOUNT, loginOffered, startTrial, trialOffered} from './shared/account.js';
+import {saveAccount} from './shared/account-store.js';
+import {brandHeader} from './shared/brand.js';
 import {LINK_NAME, LINK_NAMES, inviteCode, trialService} from './shared/trial.js';
 import {newerNote} from './shared/version.js';
 import {catalog, extensionEnv, implStorage} from './shared/catalog.js';
@@ -19,6 +21,7 @@ import {DIAGNOSTICS_KEY} from './shared/diagnostics.js';
 import {htmlLang} from '@littlea/kit';
 
 const app = document.getElementById('app')!;
+document.body.prepend(brandHeader(t('设置')));
 document.documentElement.lang = htmlLang();
 document.title = t('AmphionLive Browser · 设置');
 // The words of the 「高级」 fold, which the style sheet shows.
@@ -56,7 +59,7 @@ const SECTIONS: [string, string][] = [['general', t('常用')], ['account', t('�
 
 function render(): void {
   const style = h('style', {}, AVATAR_CSS);
-  const nav = h('nav', {'aria-label': t('设置分区')}, h('div', {class: 'brand'}, t('小安设置')),
+  const nav = h('nav', {'aria-label': t('设置分区')},
     ...SECTIONS.map(([id, label]) => h('a', {href: `#${id}`, 'aria-current': String(sectionNow() === id)}, label)));
   app.replaceChildren(style, nav, h('main', {}, statusStrip(), newerBanner(), generalSection(), accountSectionAll(), avatarSection(), advancedSection()));
   const target = sectionNow();
@@ -77,7 +80,9 @@ function statusStrip(): HTMLElement {
   const item = (label: string, value: string, tone: 'ok' | 'wait' | 'bad', go: string) =>
     h('a', {class: 'stat', href: `#${go}`}, h('span', {class: 'k'}, label), h('span', {class: 'v'}, h('span', {class: `dot ${tone}`}), value));
   return h('div', {class: 'status', role: 'group', 'aria-label': t('现在的状态')},
-    item(t('账号'), settings.account ? settings.account : service ? t('连接码') : t('未登录'), settings.account || service ? 'ok' : 'wait', 'account'),
+    DISTRIBUTION.duplexOnly
+      ? item(t('账号'), settings.account ? (settings.account === '试用' ? t('试用账号') : settings.account) : ownModel() ? t('自己部署的 AmphionLive') : t('未登录'), settings.account || ownModel() ? 'ok' : 'wait', 'account')
+      : item(t('账号'), settings.account ? settings.account : service ? t('连接码') : t('未登录'), settings.account || service ? 'ok' : 'wait', 'account'),
     item(t('对话'), DISTRIBUTION.duplexOnly ? (plan.missing ? t('还不能对话') : t('全双工')) : plan.duplex ? t('全双工') : plan.missing ? t('三段式（登录后可全双工）') : t('三段式'), plan.duplex && !plan.missing ? 'ok' : 'wait', 'general'),
     item(t('办事'), executor === 'site-dsh' ? (settings.preferLocalDsh && dshNow === 'linked' ? t('这台电脑的 {app}', {app: DISTRIBUTION.dshApp}) : t('云端')) : executor === 'local-dsh' ? (dshNow === 'linked' ? t('这台电脑的 {app}', {app: DISTRIBUTION.dshApp}) : t('这台电脑的 {app} · 没开', {app: DISTRIBUTION.dshApp})) : t('只聊天，不办事'),
       executor === 'local-dsh' && dshNow !== 'linked' && dshNow !== 'checking' ? 'bad' : executor ? 'ok' : 'wait', 'account'));
@@ -105,6 +110,7 @@ function accountSectionAll(): HTMLElement {
 
 /** The way in now on top; the other way folded, with what it would give. */
 function signInPart(): HTMLElement {
+  if (DISTRIBUTION.duplexOnly && HAS_ACCOUNT) return openSignIn();
   const service = parseService(settings.service);
   if (settings.account) {
     return h('div', {class: 'stack'}, account.element(settings.account, '', settings.accountExpired === true),
@@ -121,6 +127,42 @@ function signInPart(): HTMLElement {
   return h('div', {class: 'stack'},
     serviceBox(),
     account.element('', t('有 AmphionLive 账号（企业登录或邀请码注册）不用连接码：用{login}，就有自己的账号。', {login: DISTRIBUTION.login})));
+}
+
+/** The model service of one's own this extension talks to (高级 → 自建模型服务地址); '' none. */
+const ownModel = () => settings.presetConfig['livecode-realtime']?.modelUrl?.trim() ?? '';
+/** What the service offers here: a trial (its minutes a day), an account login. */
+let offered: {trial?: number; login: boolean} | undefined;
+let trialBusy = false;
+let trialError = '';
+
+/** The open edition: the hosted service (a trial, or an account), or AmphionLive deployed on one's own machine. */
+function openSignIn(): HTMLElement {
+  if (settings.account) return h('div', {class: 'stack'}, account.element(settings.account, '', settings.accountExpired === true, false, settings.accountId));
+  if (!offered) void Promise.all([trialOffered(), loginOffered()]).then(([trial, login]) => { offered = {...(trial !== undefined ? {trial} : {}), login}; render(); });
+  const model = ownModel();
+  const tryIt = async () => {
+    trialBusy = true;
+    trialError = '';
+    render();
+    try {
+      await saveAccount(await startTrial());
+      settings = await loadSettings();
+    } catch (e) {
+      trialError = (e as Error).message;
+    }
+    trialBusy = false;
+    render();
+  };
+  return h('div', {class: 'stack'},
+    model ? h('div', {class: 'box'}, h('div', {class: 'row'}, h('span', {class: 'dot ok'}), h('b', {}, t('正在用自己部署的 AmphionLive'))),
+      h('p', {class: 'small'}, t('对话直接连 {url}，不用账号。在下面「高级」里改地址或清空。', {url: model}))) : null,
+    offered?.trial !== undefined ? h('div', {class: 'box'}, h('b', {}, t('免注册试用')),
+      h('p', {class: 'small'}, offered.trial ? t('不用注册，每天可以用 {n} 分钟。', {n: offered.trial}) : t('不用注册，点一下就能说话。')),
+      h('div', {class: 'row'}, h('button', {class: model ? 'btn btn-quiet' : 'btn btn-primary', disabled: trialBusy, onclick: () => void tryIt()}, trialBusy ? t('正在准备…') : t('开始试用'))),
+      trialError ? h('div', {class: 'error-text', role: 'alert'}, trialError) : null) : null,
+    offered?.login ? account.element('', t('登录后用你自己的账号和时长。'), false, true) : null,
+    model ? null : h('p', {class: 'small'}, t('也可以用自己部署的 AmphionLive：在下面「高级」里填模型服务地址。')));
 }
 
 let serviceDraft: string | undefined;
@@ -183,7 +225,7 @@ function advancedSection(): HTMLElement {
   const open = custom || dirty() || sectionNow() === 'advanced' || location.hash === '#sites';
   return h('section', {id: 'advanced'},
     h('details', {class: 'advanced', ...(open ? {open: true} : {})},
-      h('summary', {}, h('span', {class: 'sec-title'}, t('高级')), h('span', {class: 'lead'}, DISTRIBUTION.duplexOnly ? t('记住的网站、4Hz API Key、自建模型服务地址、执行端。一般不用动。') : t('记住的网站、自己选识别和朗读方式、自己的密钥。一般不用动。'))),
+      h('summary', {}, h('span', {class: 'sec-title'}, t('高级')), h('span', {class: 'lead'}, DISTRIBUTION.duplexOnly ? (DISTRIBUTION.fourhzDsh ? t('记住的网站、4Hz API Key、自建模型服务地址、执行端。一般不用动。') : t('记住的网站、自建模型服务地址、执行端。一般不用动。')) : t('记住的网站、自己选识别和朗读方式、自己的密钥。一般不用动。'))),
       h('div', {class: 'adv-body'}, sitesBox(), seg, ...rows, ...(custom ? [] : [keysBox()]), saveBar, diagnosticsBox())));
 }
 
@@ -292,6 +334,12 @@ function keysBox(): HTMLElement {
           refreshBar();
         }}, h('option', {value: 'ai', selected: region === 'ai'}, t('fourhz.ai（海外）')), h('option', {value: 'cn', selected: region === 'cn'}, t('fourhz.cn（国内）')))),
       key('livecode-realtime', t('自建模型服务地址（全双工直接连它，不用账号和 Key）'), 'ws://127.0.0.1:8765', 'modelUrl'));
+  }
+  // The open edition: AmphionLive deployed on one's own machine, reached as it is.
+  if (DISTRIBUTION.duplexOnly) {
+    return h('div', {class: 'keys'}, h('h2', {}, t('自己部署的 AmphionLive（选填）')),
+      h('p', {class: 'small'}, t('在自己的 GPU 机器上启动 AmphionLive 模型服务（一定要加 --user-asr），把地址填在这里：对话直接连它，不用账号。')),
+      key('livecode-realtime', t('自建模型服务地址'), 'ws://127.0.0.1:8765', 'modelUrl'));
   }
   return h('div', {class: 'keys'}, h('h2', {}, t('自己的密钥（选填）')),
     // A build without the company's voice: a model service of one's own, reached as it is (a hosted
