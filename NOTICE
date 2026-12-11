@@ -11,6 +11,11 @@ The built-in avatars (小安, 夜空小安, 方方 and the floating orb) are dra
 source code and are covered by the same license. Avatar packs that users import keep the terms
 of their own pictures.
 
+The extension icon (packages/extension/static/icons) is the AmphionLive web app icon from
+https://github.com/AmphionTeam/AmphionLive (harness/hosts/web/icons/icon.svg), Apache License 2.0.
+The 鲸鱼娘 (whale maid) avatar is not in this repository: the AmphionLive hosted service provides
+it to those who use that service, under its own terms.
+
 Runtime dependencies are installed from npm, not included here: ws (MIT License) for the DSH
 plugin, the website proxy and the device package; and, in the server's container image, the DSH
 packages (@deepseek-ai/*) and undici, each under its own license. Most of what the image installs

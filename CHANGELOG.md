@@ -2,6 +2,11 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.8
+
+- 插件图标换成 AmphionLive 图标（工具栏、扩展管理页）。
+  The extension icon is now the AmphionLive icon (toolbar, extensions page).
+
 ## 0.1.7
 
 - 开始试用时已经开着的网页，不用刷新也会换成鲸鱼娘（之前这些页面会仍是小安）。

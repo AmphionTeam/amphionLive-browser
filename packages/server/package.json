@@ -1,6 +1,6 @@
 {
   "name": "@littlea/server",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "private": true,
   "type": "module",
   "description": "小安 on a server: a locked-down DSH and the proxy, started together",
