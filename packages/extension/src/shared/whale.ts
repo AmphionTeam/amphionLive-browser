@@ -16,6 +16,13 @@ let loading: Promise<void> | undefined;
 
 const valid = (pack: unknown): pack is AvatarPack => !!pack && typeof pack === 'object' && !!(pack as AvatarPack).states;
 
+// Pages already open when the hosted service's pictures arrive get them too: the stored pack is
+// written before the setting that names her, so a page redrawing her has them by then.
+globalThis.chrome?.storage?.onChanged?.addListener((changes, area) => {
+  const pack = changes[SERVICE_KEY]?.newValue as unknown;
+  if (area === 'local' && valid(pack)) useWhalePack(pack);
+});
+
 export function loadWhale(): Promise<void> {
   loading ??= fetch(chrome.runtime.getURL('avatars/whale.json'))
     .then(response => response.json() as Promise<AvatarPack | null>)

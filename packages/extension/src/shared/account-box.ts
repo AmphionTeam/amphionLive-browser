@@ -35,8 +35,8 @@ export class AccountBox {
         h('div', {class: 'row'}, h('span', {class: 'dot ok'}), h('b', {}, tried ? t('正在用试用账号') : t('已登录：{name}', {name}))),
         h('p', {class: 'small'}, ...(tried
           ? (DISTRIBUTION.moreTimeUrl
-            ? [t('每天的时长有限。想用得更久，复制下面的账号编号，发到 '), h('a', {href: DISTRIBUTION.moreTimeUrl, target: '_blank', rel: 'noopener'}, 'Amphion Discord'), t('；开通后不用做任何操作。')]
-            : [t('每天的时长有限。想用得更久，把下面的账号编号发给 AmphionLive 团队，开通后不用做任何操作。')])
+            ? [t('试用每天有时长限制。想用更久：把下面的账号编号发到 '), h('a', {href: DISTRIBUTION.moreTimeUrl, target: '_blank', rel: 'noopener'}, 'Amphion Discord'), t('，加好时长后自动生效。')]
+            : [t('试用每天有时长限制。想用更久：把下面的账号编号发给 AmphionLive 团队，加好时长后自动生效。')])
           : [DISTRIBUTION.duplexOnly ? t('对话用你自己的账号。') : t('全双工和办事都用你自己的账号，不用连接码。')])),
         DISTRIBUTION.duplexOnly && accountId ? this.number(accountId) : null,
         h('div', {class: 'row'}, h('button', {class: 'btn btn-quiet', disabled: this.busy, onclick: () => void this.logout()}, this.busy ? t('正在退出…') : t('退出登录'))));

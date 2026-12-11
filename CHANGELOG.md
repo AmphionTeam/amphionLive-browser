@@ -2,6 +2,13 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.7
+
+- 开始试用时已经开着的网页，不用刷新也会换成鲸鱼娘（之前这些页面会仍是小安）。
+  Pages already open when the trial starts switch to the whale maid without a refresh (they used to keep Xiao An).
+- 设置里加时长的说明更直白。
+  Plainer wording in Settings about getting more trial time.
+
 ## 0.1.6
 
 - 用 AmphionLive 托管服务时，默认形象是鲸鱼娘（形象由托管服务提供，不在本仓库里）；自己部署的 AmphionLive 仍是小安。设置里随时可换。
