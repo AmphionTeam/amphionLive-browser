@@ -155,6 +155,8 @@ export class DesktopPet {
     });
     doc.addEventListener('contextmenu', event => event.preventDefault());
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => this.fit()).observe(this.root);
+    // The window takes its new size after the boxes were told: what hangs from its corner has moved by then.
+    doc.defaultView?.addEventListener('resize', () => this.fit());
     this.draw();
   }
 

@@ -64,7 +64,7 @@ pnpm build:all
 
 | Way | What you get | How |
 | --- | --- | --- |
-| **A. The AmphionLive hosted service** (default) | Full duplex, with the hosted DSH doing the work on the page. Try it without signing up, with limited minutes a day | Press "Start the trial" on the welcome page and allow the microphone. For more time: find the "Account number" under Settings → Account and connection and send it to the AmphionLive team; once it is granted there is nothing more to do |
+| **A. The AmphionLive hosted service** (default) | Full duplex, with the hosted DSH doing the work on the page. Try it without signing up, with limited minutes a day | Press "Start the trial" on the welcome page and allow the microphone. For more time: find the "Account number" under Settings → Account and connection and post it on the [Amphion Discord](https://discord.com/invite/drhW7ajqAG); once it is granted there is nothing more to do |
 | **B. AmphionLive on your own machine** | No time limits: your own GPU, and your voice goes only to your machine | Deploy the AmphionLive model service (with `--user-asr`, always), then on the welcome page "Other ways" → "Use AmphionLive on your own machine" enter `ws://…:8765`. Steps and troubleshooting: [Using AmphionLive on your own machine](docs/SELF-HOSTING.en.md) |
 
 For Xiao An to do work on the computer as well (files, commands, apps), add DSH on this computer: install the DSH desktop app and open it once, run `pnpm install-local` (installs the DSH plugin, trusts this extension, registers the desktop pet), restart DSH. Or run `/browser-link pair` in a DSH session and enter the 6-digit code in the extension's settings. While you are not talking to it on the page, whichever DSH session you give a task in can operate the page in front.
@@ -101,7 +101,7 @@ Full duplex (talking and listening at once, interrupting at any time) uses [Amph
 | Way | How | Notes |
 | --- | --- | --- |
 | **Hosted service** (live.amphiondev.com) | Press "Start the trial" on the welcome page (no sign-up, limited minutes a day), or sign in with an existing AmphionLive account | The hosted service lets in AmphionLive Browser's fixed extension id only: keep the `key` in `packages/extension/static/manifest.json` as it is. Time limits and how long calls are kept: see the hosted service's own terms |
-| **AmphionLive on your own machine** | Start it on a GPU machine as AmphionLive's [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) says: `CKPT=… bash scripts/start_server.sh --user-asr --asr-language en-US` (`zh-CN` for Chinese); enter `ws://…:8765` on the welcome page under "Other ways" or in Settings → Advanced. Step by step: [docs/SELF-HOSTING.en.md](docs/SELF-HOSTING.en.md) | No account, no key. **`--user-asr` is required**: without it AmphionLive Browser never gets your words as text, so a spoken "confirm" or "don't submit" does nothing and the transcript stays empty. The model service listens on 127.0.0.1 only (reach it from other machines through an SSH tunnel or a reverse proxy of your own) and by default keeps every call in `--record-dir` (empty: nothing kept) |
+| **AmphionLive on your own machine** | Start it on a GPU machine as AmphionLive's [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) says: `CKPT=… bash scripts/start_server.sh --user-asr` (`zh-CN` for Chinese); enter `ws://…:8765` on the welcome page under "Other ways" or in Settings → Advanced. Step by step: [docs/SELF-HOSTING.en.md](docs/SELF-HOSTING.en.md) | No account, no key. **`--user-asr` is required**: without it AmphionLive Browser never gets your words as text, so a spoken "confirm" or "don't submit" does nothing and the transcript stays empty. The model service listens on 127.0.0.1 only (reach it from other machines through an SSH tunnel or a reverse proxy of your own) and by default keeps every call in `--record-dir` (empty: nothing kept) |
 
 What needs which service:
 
@@ -185,7 +185,7 @@ Conditions: macOS 27.2 (Apple Silicon), headless Chrome 159, macOS `say` speech 
 
 **Do I need DSH?** No. With the hosted service (the trial or an account) it answers, reads pages and fills in forms (the hosted DSH does the work); with AmphionLive on your own machine the model answers and takes single small steps itself. Tasks of several steps and work on the computer need DSH on this computer.
 
-**Does it cost anything?** The project is free. The hosted service's trial has a daily time limit; for more time, contact the AmphionLive team. AmphionLive on your own machine costs only your GPU.
+**Does it cost anything?** The project is free. The hosted service's trial has a daily time limit; for more time, post your account number on the [Amphion Discord](https://discord.com/invite/drhW7ajqAG). AmphionLive on your own machine costs only your GPU.
 
 **Where is my data kept?** Settings, avatars and diagnostic logs stay in the extension's storage on this computer. The log is copied to the clipboard only when you click "copy diagnostics"; nothing is sent by itself.
 

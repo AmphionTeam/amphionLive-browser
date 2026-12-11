@@ -219,12 +219,22 @@ try {
     const menu = ax();
     check('读屏能打开菜单', /隐藏桌面宠物/.test(menu), menu);
     await shot('menu');
+    // The window grew around her: what can be clicked has moved with it.
+    const over = async what => {
+      await mouse((await look()).frame[0] - 30, state.frame[1] - 30, 'move');
+      await mouse(...mid(state), 'move');
+      check(what, (await look()).through === false, JSON.stringify(state));
+    };
+    await over('菜单开着时指到小安：接住鼠标');
     if (/隐藏桌面宠物/.test(menu)) { ax('设置'); await wait(600); check('读屏能按菜单项', actions.at(-1) === 'settings' && actions.length === n + 1, JSON.stringify(actions)); }
     let answer;
     session.confirm({id: 'v', title: '要提交「差旅报销」吗？', detail: '已填好 5 项。', approveLabel: '确认提交', denyLabel: '不提交'}).then(r => (answer = r));
     await wait(900);
     const card = ax();
     check('读得出问题和两个按钮', /要提交「差旅报销」吗/.test(card) && /AXButton .*确认提交/.test(card) && /AXButton .*不提交/.test(card), card);
+    await mouse((await look()).frame[0] - 30, state.frame[1] - 30, 'move');
+    await mouse(...mid(state), 'move');
+    check('问题卡开着时指到小安：接住鼠标', (await look()).through === false, JSON.stringify(state));
     ax('确认提交');
     await wait(700);
     check('读屏能确认', answer === true, JSON.stringify(answer));

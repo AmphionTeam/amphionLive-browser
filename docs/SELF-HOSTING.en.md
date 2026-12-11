@@ -12,12 +12,14 @@ This guide covers the second.
 Prepare the GPU machine and the model weights as AmphionLive's [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) describes, then start it:
 
 ```bash
-CKPT=… bash scripts/start_server.sh --user-asr --asr-language en-US   # zh-CN for Chinese
+CKPT=… bash scripts/start_server.sh --user-asr   # language is detected; add --asr-language en-US or zh-CN to fix it
 ```
 
 **`--user-asr` is required.** Without it the extension never gets your words as text: saying "confirm" or "don't submit" does nothing, and the side panel does not show what you said.
 
-By default the model service listens on `127.0.0.1:8765` on its own machine only. How many calls it takes at once, and whether it keeps call recordings in `--record-dir` (empty: nothing kept), follow its own options.
+By default the model service listens on `127.0.0.1:8765` on its own machine only. The first load takes 5–15 minutes; it is ready when the log prints `listening on ws://127.0.0.1:8765`. A service started with `start_server.sh` takes one call at a time: for more people, start more as AmphionLive's guide says, or use its batched server. With little free GPU memory, pick a model size from its "Choose settings for your GPU".
+
+Calls are recorded to `runs/recordings` by default (for troubleshooting); add `--record-dir ''` to keep nothing.
 
 ## 2. Make it reachable from the browser
 

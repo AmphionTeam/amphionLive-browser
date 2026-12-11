@@ -12,12 +12,14 @@ AmphionLive Browser 有两种用法：
 按 AmphionLive 的 [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) 准备好 GPU 机器和模型权重，然后启动：
 
 ```bash
-CKPT=… bash scripts/start_server.sh --user-asr --asr-language zh-CN   # 说英文就用 en-US
+CKPT=… bash scripts/start_server.sh --user-asr   # 识别语言默认自动；要固定就加 --asr-language zh-CN 或 en-US
 ```
 
 **一定要加 `--user-asr`。** 不加的话，扩展收不到你说的话的文字：说「确认」「不提交」不会生效，侧边栏里也看不到你说了什么。
 
-模型服务默认只在本机 `127.0.0.1:8765` 监听。同时能接几个通话、要不要把通话录音存进 `--record-dir`（设为空就不存），都按它自己的参数来。
+模型服务默认只在本机 `127.0.0.1:8765` 监听，第一次加载要 5–15 分钟，日志出现 `listening on ws://127.0.0.1:8765` 才算好。一个 `start_server.sh` 启动的服务同时只接一个通话，要多人用就按 AmphionLive 的说明多开或用 batched server。显存不够时按它的「Choose settings for your GPU」选模型大小。
+
+通话默认会录到 `runs/recordings`（用来排查问题）；不想留就加 `--record-dir ''`。
 
 ## 2. 让浏览器连得到它
 
