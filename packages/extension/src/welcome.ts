@@ -381,7 +381,8 @@ async function askMic(): Promise<void> {
  */
 let petAsked = false;
 function petOffer(): HTMLElement | null {
-  if (!/Mac/i.test(navigator.platform || navigator.userAgent)) return null;
+  // Where the desktop pet is not part of the install (the open edition: from the source), not offered here.
+  if (!DISTRIBUTION.petSwitch || !/Mac/i.test(navigator.platform || navigator.userAgent)) return null;
   const on = settings.desktopPet;
   return h('div', {class: 'box'},
     h('b', {}, t('放到桌面上')),

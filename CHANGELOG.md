@@ -2,6 +2,15 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.5
+
+- 欢迎页只有「开始试用」和「其他方式：自己部署的 AmphionLive」；不再出现用不上的「账号登录」和「放到桌面上」（桌面宠物仍可从源码安装）。
+  The first page offers only "Start the trial" and "Other ways: your own AmphionLive"; the account sign-in and "Put on the desktop", which a new user could not use, are gone (the desktop pet still installs from the source).
+- 试用时长不够：设置里点链接到 Amphion Discord，把账号编号发过去。
+  More time for the trial: from Settings, follow the link to the Amphion Discord and post your account number.
+- 安装命令最后一步的提示改为「开始试用」。
+  The installer's last step now says "Start the trial".
+
 ## 0.1.4
 
 - 两种用法：AmphionLive 托管服务（欢迎页点「开始试用」，不用注册），或自己部署的 AmphionLive（欢迎页「其他方式」里填 `ws://…` 地址，扩展直接连它）。连接链接和 4Hz API Key 不再出现在扩展和文档里。

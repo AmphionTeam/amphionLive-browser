@@ -682,7 +682,13 @@ const server = http.createServer(async (req, res) => {
   const client = clientOf(req);
   try {
     if (req.method === 'GET' && url.pathname === '/favicon.ico') return send(res, 204, '');
-    if (req.method === 'GET' && url.pathname === `${PREFIX}/login-methods`) return send(res, 200, {sso: ssoFor(req.headers.origin), login: loginFor(req.headers.origin), aw: AW_ON, ...(TRIAL_INVITE ? {trial: {minutes: TRIAL_MINUTES}} : {})}, {'cache-control': 'no-store'});
+    if (req.method === 'GET' && url.pathname === `${PREFIX}/login-methods`) {
+      // An extension's own requests to a host it may reach carry no Origin: it names itself (?ext=), which
+      // only decides what its first page offers.
+      const ext = /^[a-p]{32}$/.exec(url.searchParams.get('ext') ?? '')?.[0];
+      const asker = req.headers.origin ?? (ext ? `chrome-extension://${ext}` : undefined);
+      return send(res, 200, {sso: ssoFor(asker), login: loginFor(asker), aw: AW_ON, ...(TRIAL_INVITE ? {trial: {minutes: TRIAL_MINUTES}} : {})}, {'cache-control': 'no-store'});
+    }
     // The SSO's page itself, with what the extension asked (its own chromiumapp.org address is checked there).
     if (sso && req.method === 'GET' && url.pathname === `${PREFIX}/sso/auth/authorize`) {
       res.writeHead(302, {location: `${SSO.base}/auth/authorize${url.search}`, 'cache-control': 'no-store'});

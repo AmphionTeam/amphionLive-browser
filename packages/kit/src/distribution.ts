@@ -14,6 +14,8 @@ export interface Distribution {
   /** The DSH app people have on their computer, as named to them. */
   /** The product after the AmphionLive wordmark at the top of its pages: 「AmphionLive 小安」, 「AmphionLive Browser」. */
   productName: string;
+  /** Where a trial user asks for more time ('' : the hosted service's admins are reached otherwise). */
+  moreTimeUrl: string;
   dshApp: string;
   /** How that app is told to let the assistant in, as told to people. */
   dshAdd: string;
@@ -43,6 +45,7 @@ export const DISTRIBUTION: Distribution = {
   ssoHost: 'https://live.amphiondev.com/xiaoan/sso', // 企业登录 in Chrome's sign-in window: the service sends on to the sign-in page
   site: '',
   productName: 'Browser',
+  moreTimeUrl: 'https://discord.com/invite/drhW7ajqAG',
   dshApp: 'DSH',
   dshAdd: '在 DSH 会话里执行 /browser-link pair，把配对码填到设置里（用 pnpm install-local 装的不用配对）',
   login: '账号登录',

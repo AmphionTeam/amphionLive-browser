@@ -106,7 +106,8 @@ type Methods = {sso?: unknown; login?: unknown; aw?: unknown; trial?: {minutes?:
 let asking: Promise<Methods> | undefined;
 /** What the service offers this extension; asked once for those who ask at the same time (a page asks in several places). */
 const loginMethods = (): Promise<Methods> =>
-  (asking ??= fetch(`${ACCOUNT_SERVICE}/login-methods`, {credentials: 'omit', signal: AbortSignal.timeout(8000)})
+  // Which extension asks: Chrome sends no Origin to a host the extension may reach, so it says so itself.
+  (asking ??= fetch(`${ACCOUNT_SERVICE}/login-methods?ext=${encodeURIComponent(globalThis.chrome?.runtime?.id ?? '')}`, {credentials: 'omit', signal: AbortSignal.timeout(8000)})
     .then(async response => (response.ok ? ((await response.json().catch(() => ({}))) as Methods) : {}))
     .catch(() => ({}) as Methods)
     .finally(() => { asking = undefined; }));

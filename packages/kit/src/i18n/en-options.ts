@@ -213,6 +213,8 @@ export const EN_OPTIONS: Record<string, string> = {
   '也可以用自己部署的 AmphionLive：在下面「高级」里填模型服务地址。': 'You can also use AmphionLive on your own machine: enter its model service address under Advanced below.',
   '登录后用你自己的账号和时长。': 'Sign in to use your own account and time.',
   '已有 AmphionLive 账号': 'Have an AmphionLive account',
+  '每天的时长有限。想用得更久，复制下面的账号编号，发到 ': 'Daily time is limited. For more, copy the account number below and post it on the ',
+  '；开通后不用做任何操作。': '; once it is granted there is nothing for you to do.',
   '每天的时长有限。想用得更久，把下面的账号编号发给 AmphionLive 团队，开通后不用做任何操作。': 'Daily time is limited. For more, send the account number below to the AmphionLive team; once it is granted there is nothing for you to do.',
   '全双工对话：可以边听边说、随时打断。声音发送到 AmphionLive 托管服务处理并录音；用自己部署的模型服务时只发给它。': 'Full duplex: talk and listen at once, interrupt any time. Your voice goes to the AmphionLive hosted service, which processes and records it; with your own model service it goes only there.',
   '其他方式：自己部署的 AmphionLive{dsh}': 'Other ways: your own AmphionLive{dsh}',

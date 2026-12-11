@@ -41,7 +41,7 @@ const PAIR_CODE_TTL_MS = 5 * 60_000;
 const MAX_FRAME_BYTES = 256 * 1024;
 const VERSION = '0.2.0';
 /** This plugin's release (package.json's version; a test keeps them equal). */
-export const PLUGIN_VERSION = '0.1.4';
+export const PLUGIN_VERSION = '0.1.5';
 /** An extension from before the management link does not answer: given up after this long. */
 const MANAGE_TIMEOUT_MS = 3000;
 /** showPet waits for the pet to be on the desktop: the extension answers within 30 s. */
