@@ -2,7 +2,7 @@
  * Settings: the full-duplex switch (or the four slots one by one), pairing with DSH on this computer, sites, and the
  * avatar. Only implementations this build bundles are listed; nothing here is a placeholder.
  */
-import {AVATAR_CSS, DISTRIBUTION, t, BUILTIN_AVATARS, MAX_PACK_BYTES, SLOT_LABEL, type AvatarKind, type AvatarPack, choiceProblems, createAvatar, parseService, type ImplMeta, type Slot, type SlotChoices} from '@littlea/kit';
+import {AVATAR_CSS, DISTRIBUTION, t, offeredAvatars, MAX_PACK_BYTES, SLOT_LABEL, type AvatarKind, type AvatarPack, choiceProblems, createAvatar, parseService, type ImplMeta, type Slot, type SlotChoices} from '@littlea/kit';
 import {TOKEN_KEY, TRUSTED_KEY, isLinked, pairLocalDsh, probeLocalDsh, type LinkProbe} from '@littlea/kit/impl/exec-local-dsh';
 import {AccountBox} from './shared/account-box.js';
 import {HAS_ACCOUNT, loginOffered, startTrial, trialOffered} from './shared/account.js';
@@ -55,7 +55,7 @@ const slotsInUse = (): SlotChoices => planNow().slots;
 /** Older links (the popup, the side panel, the welcome page) name the sections they had. */
 const SECTION_OF: Record<string, string> = {voice: 'general', pair: 'account', sites: 'advanced', recognizer: 'advanced', understander: 'advanced', speaker: 'advanced', executor: 'advanced'};
 const sectionNow = () => SECTION_OF[location.hash.slice(1)] ?? location.hash.slice(1);
-const SECTIONS: [string, string][] = [['general', t('常用')], ['account', t('账号与连接')], ['avatar', t('形象')], ['advanced', t('高级')]];
+const SECTIONS: [string, string][] = [['general', t('常用')], ['account', t('账号')], ['avatar', t('形象')], ['advanced', t('高级')]];
 
 function render(): void {
   const style = h('style', {}, AVATAR_CSS);
@@ -91,11 +91,12 @@ function statusStrip(): HTMLElement {
 /** Switches that take effect at once. */
 function generalSection(): HTMLElement {
   return h('section', {id: 'general'},
-    head(t('常用'), t('改了马上生效。')),
+    head(t('常用')),
     h('div', {class: 'group'},
       // A build of full duplex only has nothing to switch.
       DISTRIBUTION.duplexOnly ? null : duplexRow(),
-      switchRow(t('桌面宠物'), settings.desktopPet ? PET_STATE_TEXT[pet] : t('小安放到桌面上，网页上不再显示。'), settings.desktopPet, on => saveSettings({desktopPet: on})),
+      // Where the desktop pet is not part of the install (the open edition), only once it is on.
+      DISTRIBUTION.petSwitch || settings.desktopPet ? switchRow(t('桌面宠物'), settings.desktopPet ? PET_STATE_TEXT[pet] : t('小安放到桌面上，网页上不再显示。'), settings.desktopPet, on => saveSettings({desktopPet: on})) : null,
       switchRow(t('跟随当前标签页'), settings.followTab ? t('你切到哪个标签页，小安就看哪个。') : t('一直看开始对话的那个标签页。'), settings.followTab, on => saveSettings({followTab: on}))),
     saveNote ? h('p', {class: 'note', role: 'status'}, saveNote) : null);
 }
@@ -103,9 +104,9 @@ function generalSection(): HTMLElement {
 /** Two questions, each showing only what concerns this person: how 小安 gets in, and who does the work. */
 function accountSectionAll(): HTMLElement {
   return h('section', {id: 'account'},
-    head(t('账号与连接'), t('小安先要连上服务，才能听懂你、帮你办事。下面有一种就够。')),
-    h('h2', {class: 'sub'}, t('用什么连上')), signInPart(),
-    h('h2', {class: 'sub'}, t('谁来帮你办事')), pairSection());
+    head(t('账号')), signInPart(),
+    DISTRIBUTION.duplexOnly ? null : h('h2', {class: 'sub'}, t('谁来帮你办事')),
+    DISTRIBUTION.duplexOnly ? null : pairSection());
 }
 
 /** The way in now on top; the other way folded, with what it would give. */
@@ -125,8 +126,8 @@ function signInPart(): HTMLElement {
         account.element('', t('用你自己的账号：小安记住的内容、对话记录和用量都只算你的，不占这个连接码的名额。'))));
   }
   return h('div', {class: 'stack'},
-    serviceBox(),
-    account.element('', t('有 AmphionLive 账号（企业登录或邀请码注册）不用连接码：用{login}，就有自己的账号。', {login: DISTRIBUTION.login})));
+    account.element('', t('用公司{login}，就有自己的账号。', {login: DISTRIBUTION.login})),
+    h('details', {class: 'more'}, h('summary', {}, t('收到了{links}？', {links: LINK_NAMES})), serviceBox()));
 }
 
 /** The model service of one's own this extension talks to (高级 → 自建模型服务地址); '' none. */
@@ -225,8 +226,8 @@ function advancedSection(): HTMLElement {
   const open = custom || dirty() || sectionNow() === 'advanced' || location.hash === '#sites';
   return h('section', {id: 'advanced'},
     h('details', {class: 'advanced', ...(open ? {open: true} : {})},
-      h('summary', {}, h('span', {class: 'sec-title'}, t('高级')), h('span', {class: 'lead'}, DISTRIBUTION.duplexOnly ? (DISTRIBUTION.fourhzDsh ? t('记住的网站、4Hz API Key、自建模型服务地址、执行端。一般不用动。') : t('记住的网站、自建模型服务地址、执行端。一般不用动。')) : t('记住的网站、自己选识别和朗读方式、自己的密钥。一般不用动。'))),
-      h('div', {class: 'adv-body'}, sitesBox(), seg, ...rows, ...(custom ? [] : [keysBox()]), saveBar, diagnosticsBox())));
+      h('summary', {}, h('span', {class: 'sec-title'}, t('高级')), h('span', {class: 'lead'}, DISTRIBUTION.duplexOnly ? (DISTRIBUTION.fourhzDsh ? t('记住的网站、4Hz API Key、自建模型服务地址、执行端。一般不用动。') : t('自己部署的 AmphionLive、这台电脑的 {app}、记住的网站。一般不用动。', {app: DISTRIBUTION.dshApp})) : t('记住的网站、自己选识别和朗读方式、自己的密钥。一般不用动。'))),
+      h('div', {class: 'adv-body'}, DISTRIBUTION.duplexOnly ? h('div', {class: 'stack'}, h('b', {class: 'sub'}, t('谁来帮你办事')), pairSection()) : null, sitesBox(), seg, ...rows, ...(custom ? [] : [keysBox()]), saveBar, diagnosticsBox())));
 }
 
 /** 复制诊断信息: the last conversations and the session host's log, with the settings that shape them. */
@@ -529,12 +530,13 @@ function avatarSection(): HTMLElement {
       render();
     }}, t('删除「{name}」', {name: pack.name}))));
   return h('section', {id: 'avatar'},
-    head(t('形象'), t('点一下就换，网页上和桌面宠物用同一个。')),
-    h('div', {class: 'avatars'}, ...BUILTIN_AVATARS.map(a => card(a.kind, a.kind, a.name, a.about)), none),
-    h('p', {class: 'lead'}, t('也可以添加自己做的形象文件（.json，最多 3 MB），只存在这台电脑上。')),
+    head(t('形象'), DISTRIBUTION.petSwitch ? t('点一下就换，网页上和桌面宠物用同一个。') : undefined),
+    h('div', {class: 'avatars'}, ...offeredAvatars().map(a => card(a.kind, a.kind, a.name, a.about)), none),
     ...(own.length ? [h('div', {class: 'avatars'}, ...own)] : []),
-    ...(packProblems.length ? [h('div', {class: 'problems', role: 'alert'}, h('b', {}, t('这个文件用不了')), h('ul', {}, ...packProblems.map(p => h('li', {}, p))))] : []),
-    h('div', {class: 'row'}, h('button', {class: 'btn btn-quiet', onclick: () => file.click()}, t('添加形象文件')), file));
+    h('details', {class: 'more', ...(packProblems.length ? {open: true} : {})}, h('summary', {}, t('添加自己做的形象')),
+      h('p', {class: 'small'}, t('形象文件（.json，最多 3 MB），只存在这台电脑上。')),
+      ...(packProblems.length ? [h('div', {class: 'problems', role: 'alert'}, h('b', {}, t('这个文件用不了')), h('ul', {}, ...packProblems.map(p => h('li', {}, p))))] : []),
+      h('div', {class: 'row'}, h('button', {class: 'btn btn-quiet', onclick: () => file.click()}, t('添加形象文件')), file)));
 }
 
 window.addEventListener('hashchange', render);

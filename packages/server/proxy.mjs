@@ -363,6 +363,8 @@ const TRIAL_SESSIONS = Math.max(1, Number(process.env.XIAOAN_TRIAL_SESSIONS ?? 1
  * The open-source build is left out unless the company wants its members to test it with their accounts.
  */
 const LOGIN_EXTENSIONS = (process.env.XIAOAN_LOGIN_EXTENSIONS ?? '').split(',').map(s => s.trim()).filter(Boolean);
+/** Avatars this service hands out (a pack file each), for extensions built without them. */
+const AVATAR_DIR = (process.env.XIAOAN_AVATAR_DIR ?? '').trim();
 const loginFor = origin => !LOGIN_EXTENSIONS.length || !origin || !EXTENSION_ORIGIN.test(origin) || LOGIN_EXTENSIONS.includes(origin.slice('chrome-extension://'.length));
 /** The hosted service's admins: the trial accounts made here and their time (accounts-admin.mjs, the company's only). */
 const ADMIN = process.env.XIAOAN_ADMIN === '1'
@@ -688,6 +690,16 @@ const server = http.createServer(async (req, res) => {
       const ext = /^[a-p]{32}$/.exec(url.searchParams.get('ext') ?? '')?.[0];
       const asker = req.headers.origin ?? (ext ? `chrome-extension://${ext}` : undefined);
       return send(res, 200, {sso: ssoFor(asker), login: loginFor(asker), aw: AW_ON, ...(TRIAL_INVITE ? {trial: {minutes: TRIAL_MINUTES}} : {})}, {'cache-control': 'no-store'});
+    }
+    // The avatar this service gives the extensions that come without it (XIAOAN_AVATAR_DIR/whale.json).
+    if (AVATAR_DIR && req.method === 'GET' && url.pathname === `${PREFIX}/avatars/whale.json`) {
+      try {
+        const body = readFileSync(join(AVATAR_DIR, 'whale.json'));
+        res.writeHead(200, {'content-type': 'application/json', 'cache-control': 'public, max-age=86400'});
+        return res.end(body);
+      } catch {
+        return send(res, 404, {error: 'not found'});
+      }
     }
     // The SSO's page itself, with what the extension asked (its own chromiumapp.org address is checked there).
     if (sso && req.method === 'GET' && url.pathname === `${PREFIX}/sso/auth/authorize`) {

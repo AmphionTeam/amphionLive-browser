@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {SessionView} from '@littlea/kit';
-import {BUILTIN_AVATARS, DISTRIBUTION} from '@littlea/kit';
+import {offeredAvatars, DISTRIBUTION} from '@littlea/kit';
 import {PetBrain, captionOf, statusOf} from '../packages/extension/src/pet-brain.js';
 import {DesktopPet, MANIFEST, RETRY_NOTE} from '../packages/pet/src/pet.js';
 // @ts-ignore plain modules
@@ -263,7 +263,7 @@ describe('desktop pet', () => {
   });
 
   // A build without her (whale.open.ts) has none of this.
-  it.skipIf(!BUILTIN_AVATARS.some(a => a.kind === 'whale'))('lets 鲸渔娘 sleep, eat or fish from her menu while nobody talks, and a conversation takes her away from it', async () => {
+  it.skipIf(!offeredAvatars().some(a => a.kind === 'whale'))('lets 鲸渔娘 sleep, eat or fish from her menu while nobody talks, and a conversation takes her away from it', async () => {
     const {brain, peer} = await opened(b => setTimeout(() => b.show(view({phase: 'listening'})), 5));
     peer.notify('x-xiaoan.pet/look', {avatar: 'whale'});
     await tick();

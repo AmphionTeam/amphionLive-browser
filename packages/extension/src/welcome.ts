@@ -220,6 +220,8 @@ function nameField(): HTMLElement {
 }
 
 function linkBox(): HTMLElement | null {
+  // The open edition has no connection links: its way in is the account box (or AmphionLive of one's own).
+  if (DISTRIBUTION.duplexOnly && !trial?.invite) return null;
   if (trial?.invite) {
     return h('div', {class: 'box'}, h('b', {}, t('你收到了邀请')),
       h('p', {class: 'small'}, t('填上名字，就会为你建一个自己的账号，不用装别的软件。')), nameField(),

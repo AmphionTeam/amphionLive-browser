@@ -2,6 +2,15 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.6
+
+- 用 AmphionLive 托管服务时，默认形象是鲸鱼娘（形象由托管服务提供，不在本仓库里）；自己部署的 AmphionLive 仍是小安。设置里随时可换。
+  With the AmphionLive hosted service the default avatar is the whale maid (provided by the hosted service, not in this repository); with AmphionLive on your own machine it stays Xiao An. Change it in Settings any time.
+- 设置页更简洁：「账号」一栏只有账号；这台电脑的 DSH 移到「高级」；添加自己的形象收进折叠项；没装桌面宠物时不再显示它的开关（弹窗里也一样）。
+  A simpler Settings page: "Account" has only the account; DSH on this computer moved to "Advanced"; adding your own avatar is folded away; the desktop-pet switch shows only once it is installed (in the popup too).
+- 试用后重开欢迎页，不再出现「连接链接」输入框。
+  Reopening the first page after the trial no longer shows a connection-link box.
+
 ## 0.1.5
 
 - 欢迎页只有「开始试用」和「其他方式：自己部署的 AmphionLive」；不再出现用不上的「账号登录」和「放到桌面上」（桌面宠物仍可从源码安装）。

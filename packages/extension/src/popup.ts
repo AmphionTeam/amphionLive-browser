@@ -70,7 +70,8 @@ function render(): void {
       settings.duplex, on => void update({duplex: on}).then(tellModeChanged)) : null,
     settings.preset === 'auto' && plan.missing ? h('button', {class: 'btn btn-quiet', onclick: () => { void toWorker({type: 'open.options', section: 'account'}); window.close(); }}, DISTRIBUTION.login || t('去设置')) : null,
     origin ? toggleRow(t('允许操作本站'), site, siteAllowed(settings, origin), on => void update(allowSite(settings, origin, on))) : null,
-    toggleRow(t('桌面宠物'), settings.desktopPet ? PET_STATE_TEXT[pet] : t('小安放到桌面上，不占网页'), settings.desktopPet, on => void update({desktopPet: on})),
+    // Where the desktop pet is not part of the install (the open edition), only once it is on.
+    DISTRIBUTION.petSwitch || settings.desktopPet ? toggleRow(t('桌面宠物'), settings.desktopPet ? PET_STATE_TEXT[pet] : t('小安放到桌面上，不占网页'), settings.desktopPet, on => void update({desktopPet: on})) : null,
     settings.desktopPet && pet === 'on' ? null : toggleRow(t('在网页上显示宠物'), t('关掉后，对话时只显示状态条和确认卡'), !settings.avatarHidden, on => void update({avatarHidden: !on})),
     origin ? toggleRow(t('在本站显示小安'), '', !settings.hiddenSites.includes(origin), on => void update({hiddenSites: on ? settings.hiddenSites.filter(o => o !== origin) : [...new Set([...settings.hiddenSites, origin])]})) : null);
   const links = h('div', {class: 'links'},

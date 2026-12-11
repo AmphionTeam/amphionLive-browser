@@ -5,6 +5,7 @@
 import {t} from '@littlea/kit';
 import {ACCOUNT_HOST, handoffExchange, handoffOffered, ssoLogin, ssoOffered, type Grant} from './account.js';
 import {loadSettings, saveSettings} from './settings.js';
+import {fetchServiceWhale} from './whale.js';
 
 const STORE = 'account';
 /** Renewed this long before it ends. */
@@ -47,6 +48,8 @@ export async function saveAccount(grant: Grant): Promise<string> {
   await keep(grant);
   const name = grant.user?.display_name?.trim() || '已登录';
   await saveSettings({account: name, preset: 'auto', accountExpired: false, accountId: typeof grant.user?.id === 'string' ? grant.user.id : '', accountLoggedOut: false});
+  // The hosted service's avatar, for a build without her pictures (in the background: not needed to talk).
+  void fetchServiceWhale().catch(() => undefined);
   return name;
 }
 

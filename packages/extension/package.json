@@ -1,6 +1,6 @@
 {
   "name": "@littlea/extension",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "type": "module",
   "description": "AmphionLive for Chrome: talk to 小安, which answers and operates the current page through your chosen recognizer, understander, speaker and executor",

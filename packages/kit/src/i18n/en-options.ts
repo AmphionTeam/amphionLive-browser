@@ -222,4 +222,8 @@ export const EN_OPTIONS: Record<string, string> = {
   '在你自己的 GPU 机器上启动 AmphionLive 模型服务（加 --user-asr），把地址填在这里。不用账号，声音只发给你的模型服务。': 'Start the AmphionLive model service on a GPU machine of your own (with --user-asr) and enter its address here. No account; your voice goes only to your model service.',
   '请填 ws:// 或 wss:// 开头的地址，例如 ws://127.0.0.1:8765': 'Enter an address starting with ws:// or wss://, e.g. ws://127.0.0.1:8765',
   '账号编号': 'Account number',
+  '添加自己做的形象': 'Add an avatar of your own',
+  '形象文件（.json，最多 3 MB），只存在这台电脑上。': 'An avatar file (.json, up to 3 MB), kept on this computer only.',
+  '自己部署的 AmphionLive、这台电脑的 {app}、记住的网站。一般不用动。': 'AmphionLive on your own machine, {app} on this computer, remembered sites. Usually left alone.',
+  '用公司{login}，就有自己的账号。': 'Sign in with the company {login} for an account of your own.',
 };

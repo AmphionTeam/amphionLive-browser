@@ -27,7 +27,9 @@ export const BUILTIN_AVATARS: readonly {kind: AvatarKind; name: string; about: s
   {kind: 'robot', get name() { return t('方方'); }, get about() { return t('屏幕脸小机器人，表情写在屏幕上'); }},
   {kind: 'whale', get name() { return t('鲸鱼娘'); }, get about() { return t('女仆鲸鱼娘；右键可以让她睡觉、吃饭、钓鱼'); }},
   {kind: 'orb', get name() { return t('悬浮球'); }, get about() { return t('更小、更安静的圆形按钮'); }},
-] as {kind: AvatarKind; name: string; about: string}[]).filter(a => a.kind !== 'whale' || WHALE_SVG !== '');
+] as {kind: AvatarKind; name: string; about: string}[]);
+/** Those offered now: 鲸鱼娘 where she is drawn here, or her pictures were handed over (a build without her gets them from the hosted service). */
+export const offeredAvatars = () => BUILTIN_AVATARS.filter(a => a.kind !== 'whale' || WHALE_SVG !== '' || whalePack !== undefined);
 export const isBuiltinAvatar = (value: string): value is AvatarKind => BUILTIN_AVATARS.some(a => a.kind === value);
 
 export interface AvatarView {
