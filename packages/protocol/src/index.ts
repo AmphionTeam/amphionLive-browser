@@ -70,7 +70,8 @@ export type BrowserArgs = {
   snapshot: Record<string, never>;
   read: {ref?: string};
   click: {ref: string};
-  fill: {ref: string; text: string};
+  /** `more`: further fields of the same call (ref_b/text_b … ref_d/text_d), filled with the first. */
+  fill: {ref: string; text: string; more?: {ref: string; text: string}[]};
   navigate: {url: string};
   scroll: {direction?: 'up' | 'down'; ref?: string};
 };
@@ -166,13 +167,20 @@ export const BROWSER_TOOLS: readonly BrowserTool[] = [
     name: 'browser_fill',
     action: 'fill',
     description:
-      'Type text into an input, text area or select (option label) by ref, replacing its value. ' +
-      'Password and payment-card fields are refused.',
+      'Type text into inputs, text areas or selects (option label) by ref, replacing their values: ref and text, ' +
+      'and up to three more in the same call (ref_b/text_b, ref_c/text_c, ref_d/text_d). Fill every field you already know ' +
+      'in one call, not one call per field. Password and payment-card fields are refused.',
     parameters: {
       type: 'object',
       properties: {
         ref: {type: 'string', description: 'Element ref from the latest browser_snapshot.'},
         text: {type: 'string', description: 'The value to enter.'},
+        ref_b: {type: 'string', description: 'Optional: a second field ref.'},
+        text_b: {type: 'string', description: 'The value for ref_b.'},
+        ref_c: {type: 'string', description: 'Optional: a third field ref.'},
+        text_c: {type: 'string', description: 'The value for ref_c.'},
+        ref_d: {type: 'string', description: 'Optional: a fourth field ref.'},
+        text_d: {type: 'string', description: 'The value for ref_d.'},
       },
       required: ['ref', 'text'],
       additionalProperties: false,
@@ -259,7 +267,15 @@ export function parseBrowserRequest(frame: unknown): Parsed<BrowserRequest> {
       const text = str('text');
       if (!str('ref') || text === undefined) return invalid('fill needs a ref and text');
       if (text.length > MAX_FILL_CHARS) return invalid(`text is longer than ${MAX_FILL_CHARS} characters`);
-      clean = {ref: str('ref')!, text};
+      const more: {ref: string; text: string}[] = [];
+      for (const n of ['b', 'c', 'd']) {
+        const [ref, value] = [str(`ref_${n}`), str(`text_${n}`)];
+        if (ref === undefined && value === undefined) continue;
+        if (!ref || value === undefined) return invalid(`ref_${n} and text_${n} go together`);
+        if (value.length > MAX_FILL_CHARS) return invalid(`text_${n} is longer than ${MAX_FILL_CHARS} characters`);
+        more.push({ref, text: value});
+      }
+      clean = {ref: str('ref')!, text, ...(more.length ? {more} : {})};
       break;
     }
     case 'navigate': {

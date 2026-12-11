@@ -60,11 +60,22 @@ describe('the model\'s page tools', () => {
     expect(JSON.parse(await runModelTool('click', {text: '提交'}, act))).toEqual({clicked: false, error: 'The user declined.'});
     expect(requests.filter(r => r.action === 'click').map(r => r.args)).toEqual([{ref: 's1e4'}, {ref: 's1e5'}]);
     expect(JSON.parse(await runModelTool('click', {text: '付款'}, act)).error).toContain('Nothing to click');
+    // What the model looks for when the user said 「不提交」: nothing clicked, and nothing offered.
+    expect(JSON.parse(await runModelTool('click', {text: '取消提交'}, act))).toMatchObject({clicked: false, note: expect.stringContaining('declined')});
+    expect(JSON.parse(await runModelTool('click', {text: '不再提示'}, act)).error).toContain('Nothing to click');
+    expect(JSON.parse(await runModelTool('click', {text: 'Notifications'}, act)).error).toContain('Nothing to click');
+    expect(requests.filter(r => r.action === 'click')).toHaveLength(2);
   });
 
   it('matches closest first', () => {
     expect(findField(PAGE.elements, '住宿费（元）')?.ref).toBe('s1e2');
     expect(findField(PAGE.elements, '城市')?.ref).toBe('s1e3');
+    const form = [
+      {ref: 'a', role: 'textbox', name: '出差地点'}, {ref: 'b', role: 'textbox', name: '出差天数'}, {ref: 'c', role: 'textbox', name: '住宿费（元）'},
+    ] as typeof PAGE.elements;
+    expect(findField(form, '出差城市')?.ref).toBe('a');
+    expect(findField(form, '住宿金额')?.ref).toBe('c');
+    expect(findField(form, '出差人数')).toBeUndefined();
     expect(numberOf('1,200.5 元')).toBe('1200.5');
   });
 });

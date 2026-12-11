@@ -1,7 +1,7 @@
 export * from './types.js';
 export {DISTRIBUTION, type Distribution} from './distribution.js';
 export {t, uiLang, setUiLang, htmlLang, type UiLang} from './i18n.js';
-export {SessionCore, CONFIRM_TIMEOUT_MS, echoes, isDismissal, speakable, type SessionParts} from './session.js';
+export {SessionCore, CONFIRM_TIMEOUT_MS, echoes, isCancel, isDismissal, speakable, type SessionParts} from './session.js';
 export {createCatalog, type Catalog, type SlotChoice} from './registry.js';
 export {ACCOUNT_CODE, PRESETS, SLOT_LABEL, choiceProblems, parseService, planVoice, serviceSlots, type Preset, type Service, type VoicePlan, type SlotChoices} from './presets.js';
 export {PageExecutor, accessibleName, type Highlighter, type PageExecutorOptions} from './page/executor.js';

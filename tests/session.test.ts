@@ -1,6 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import {DISTRIBUTION} from '@littlea/kit';
-import {SessionCore, echoes, isDismissal, type Executor, type ExecutorEvent, type PageBridge, type Recognizer, type RecognizerEvent, type Speaker, type Understander} from '@littlea/kit';
+import {SessionCore, echoes, isCancel, isDismissal, type Executor, type ExecutorEvent, type PageBridge, type Recognizer, type RecognizerEvent, type Speaker, type Understander} from '@littlea/kit';
 import type {BrowserRequest, BrowserResult, DelegateKind} from '@littlea/protocol';
 
 class FakeRecognizer implements Recognizer {
@@ -142,6 +142,9 @@ describe('SessionCore', () => {
     recognizer.hear({type: 'final', text: '日期是十七号到十九号'});
     await flush();
     expect(executor.delegated.at(-1)).toEqual(['task', '日期是十七号到十九号']);
+    recognizer.hear({type: 'final', text: '好了，停一下'});
+    await flush();
+    expect(executor.delegated.at(-1)).toEqual(['cancel', '好了，停一下']);
     recognizer.hear({type: 'final', text: '停。'});
     await flush();
     expect(executor.delegated.at(-1)).toEqual(['cancel', '停。']);
@@ -336,6 +339,60 @@ describe('SessionCore', () => {
     expect(executor.results[0]).toMatchObject({ok: false, error: {code: 'denied'}});
   });
 
+  it('does not ask again what the user just said no to, asks once they say more, and drops a task\'s question when the task ends', async () => {
+    const recognizer = new FakeRecognizer();
+    const executor = new FakeExecutor();
+    const execute = vi.fn(async (r: BrowserRequest) => ({type: 'browser.result', call_id: r.call_id, ok: true, data: {}}) as BrowserResult);
+    // Full duplex: the model's own voice, so what the user says is never taken for an echo of it.
+    const core = new SessionCore({recognizer, speaker: Object.assign(new FakeSpeaker(), {silent: true}), executor, chain,
+      understander: replying('好'),
+      page: page({
+        inspect: async () => ({title: '要提交「差旅报销单」吗？', detail: '', target: '将点击：「提交」', approveLabel: '确认提交', denyLabel: '不提交'}),
+        execute,
+      })});
+    await core.start();
+    await flush();
+    const click = (id: string) => executor.emit({type: 'browser', request: {type: 'browser.request', call_id: id, action: 'click', args: {ref: 'submit'}}});
+    executor.emit({type: 'task', update: {taskId: 't-1', status: 'running', title: '填表', detail: '', steps: []}});
+    click('b-1');
+    await flush();
+    expect(core.view().phase).toBe('confirm');
+    recognizer.hear({type: 'final', text: '不提交'});
+    await flush(); await flush();
+    // Asked again right away (the executor, or the model that heard 「提交」): no, without a second card.
+    click('b-2');
+    await flush(); await flush();
+    expect(core.view().confirm).toBeUndefined();
+    expect(executor.results.map(r => r.call_id + (r.ok ? ':ok' : ':' + r.error.code))).toEqual(['b-1:denied', 'b-2:denied']);
+    // Said again: asked again.
+    recognizer.hear({type: 'final', text: '提交吧'});
+    await flush(); await flush();
+    click('b-3');
+    await flush();
+    expect(core.view().phase).toBe('confirm');
+    // The task ends while its question waits: the question goes with it.
+    executor.emit({type: 'tool', event: {kind: 'done', text: '填好了，没有提交。'}});
+    await flush(); await flush();
+    expect(core.view().confirm).toBeUndefined();
+    expect(execute).not.toHaveBeenCalledWith(expect.objectContaining({action: 'click'}));
+  });
+
+  it('takes a no to something else as no reason to refuse a submit asked for later', async () => {
+    const recognizer = new FakeRecognizer();
+    const executor = new FakeExecutor();
+    const core = new SessionCore({recognizer, speaker: Object.assign(new FakeSpeaker(), {silent: true}), executor, chain,
+      understander: replying('好'),
+      page: page({inspect: async () => ({title: '要提交「差旅报销单」吗？', detail: '', target: '将点击：「提交」', approveLabel: '确认提交', denyLabel: '不提交'})})});
+    await core.start();
+    await flush();
+    // 「要不要顺便填交通费？」 「不用」, and then the submit the user did ask for: asked, not refused.
+    recognizer.hear({type: 'final', text: '不用'});
+    await flush(); await flush();
+    executor.emit({type: 'browser', request: {type: 'browser.request', call_id: 'b-1', action: 'click', args: {ref: 'submit'}}});
+    await flush();
+    expect(core.view().phase).toBe('confirm');
+  });
+
   it('takes other words while a confirmation waits as something new: what waited is not done, the words go on', async () => {
     const recognizer = new FakeRecognizer();
     const executor = new FakeExecutor();
@@ -508,6 +565,14 @@ describe('SessionCore', () => {
     await flush(); await flush();
     expect(core.onStandby).toBe(false);
     expect(core.view().transcript.at(-1)).toMatchObject({role: 'assistant', text: '好。'});
+  });
+
+  it('takes 「停一下」 and the like, as the whole utterance, as stopping the task', () => {
+    const strip = (t: string) => t.replace(/[\s。．.,，、！!？?；;：:~～…"'“”‘’「」]/g, '').toLowerCase();
+    for (const said of ['停', '停一下', '好了，停一下', '好了, 听一下', '先停下吧', '小安，停下来', '算了', '算了吧', '不用了', '别做了', '先别填了', '不做了', '取消', '暂停一下', 'Stop', 'cancel'])
+      expect(isCancel(strip(said)), said).toBe(true);
+    for (const said of ['等一下，住宿费改成两千四百元', '停车场在哪里', '帮我把停止按钮点了', '听一下这首歌', '好', '小安', '别忘了提交'])
+      expect(isCancel(strip(said)), said).toBe(false);
   });
 
   it('takes only whole dismissals, not sentences that mention them', () => {

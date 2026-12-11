@@ -18,6 +18,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright-core';
+import {chromeWithoutDsh} from './lib/chrome-without-dsh.mjs';
 
 const amphionLive = process.env.AMPHIONLIVE_DIR;
 if (!amphionLive) throw new Error('AMPHIONLIVE_DIR is needed (a checkout of AmphionLive, for harness/hosts/web/mock_server.mjs)');
@@ -63,7 +64,7 @@ try {
   check('模拟模型服务已启动', await waitFor(() => model.text.includes('serving'), 10_000), model.text.split('\n')[0]);
   check('服务端已启动', await waitFor(() => fetch(`http://127.0.0.1:${proxyPort}/xiaoan/login-methods`).then(r => r.status < 500, () => false), 10_000));
   ctx = await chromium.launchPersistentContext(profile, {
-    channel: 'chrome', headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
+    ...chromeWithoutDsh(), headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
     args: ['--enable-unsafe-extension-debugging', '--accept-lang=zh-CN,zh', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--use-file-for-fake-audio-capture=${micFile}%noloop`],
   });
   // The DSH running on this computer (47613) is never reached from a test.

@@ -15,6 +15,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright-core';
+import {chromeWithoutDsh} from './lib/chrome-without-dsh.mjs';
 
 const serviceLink = process.env.XIAOAN_SERVICE_LINK?.trim();
 if (!serviceLink) throw new Error('XIAOAN_SERVICE_LINK is needed');
@@ -79,7 +80,7 @@ const OTHER = body('白鹭湾菜谱', '今天教大家做番茄炖牛腩。');
 const server = http.createServer((q, r) => { r.writeHead(200, {'content-type': 'text/html; charset=utf-8'}); r.end(q.url.startsWith('/other') ? OTHER : FRONT); }).listen(0);
 const site = `http://127.0.0.1:${server.address().port}/`;
 const ctx = await chromium.launchPersistentContext(profile, {
-  channel: 'chrome', headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
+  ...chromeWithoutDsh(), headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
   args: ['--enable-unsafe-extension-debugging', '--accept-lang=zh-CN,zh', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--use-file-for-fake-audio-capture=${micFile}%noloop`],
 });
 let failed = 0;

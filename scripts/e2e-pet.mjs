@@ -36,6 +36,7 @@ execFileSync('xcrun', ['swiftc', '-O', '-D', 'PET_TEST', '-o', join(petDir, 'xia
 const sock = join(work, 's');
 writeFileSync(join(work, 'relay.mjs'), `
 import {spawn} from 'node:child_process'; import net from 'node:net';
+import {chromeWithoutDsh} from './lib/chrome-without-dsh.mjs';
 const pet = spawn(${JSON.stringify(join(petDir, 'xiaoan-pet'))}, process.argv.slice(2), {stdio: ['pipe', 'pipe', 'ignore']});
 const c = net.connect(${JSON.stringify(sock)});
 const frames = fn => { let b = Buffer.alloc(0); return d => { b = Buffer.concat([b, d]); while (b.length >= 4 && b.length >= 4 + b.readUInt32LE(0)) { const n = b.readUInt32LE(0); const f = b.subarray(0, 4 + n); b = b.subarray(4 + n); fn(f, f.subarray(4).toString()); } }; };
@@ -103,7 +104,7 @@ const body = (title, text) => `<!doctype html><html lang="zh-CN"><head><meta cha
 const server = http.createServer((q, r) => { r.writeHead(200, {'content-type': 'text/html; charset=utf-8'}); r.end(q.url.startsWith('/other') ? body('白鹭湾菜谱', '今天教大家做番茄炖牛腩，要两斤牛腩。') : body('青禾镇图书馆公告', '青禾镇图书馆将于三月八日举办「纸飞机」读书夜，馆长陆知秋会到场。')); }).listen(0);
 const port = server.address().port;
 const launch = () => chromium.launchPersistentContext(profile, {
-  channel: 'chrome', headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
+  ...chromeWithoutDsh(), headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
   // The test pet stays on the desktop when Chrome quits, as the real one does.
   env: {...process.env, PET_TEST_ALONE: '1'},
   args: ['--enable-unsafe-extension-debugging', '--accept-lang=zh-CN,zh', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--use-file-for-fake-audio-capture=${join(work, 'mic.wav')}%noloop`],

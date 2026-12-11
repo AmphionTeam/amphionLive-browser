@@ -20,6 +20,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright-core';
 import {serveExamples} from './serve-examples.mjs';
+import {chromeWithoutDsh} from './lib/chrome-without-dsh.mjs';
 
 const serviceLink = process.env.XIAOAN_SERVICE_LINK?.trim();
 if (!serviceLink) throw new Error('XIAOAN_SERVICE_LINK is needed');
@@ -71,7 +72,7 @@ const FORM = `http://127.0.0.1:${port}/expense/`;
 const OTHER = `http://localhost:${port}/expense/?other`;
 
 const ctx = await chromium.launchPersistentContext(join(work, 'profile'), {
-  channel: 'chrome', headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
+  ...chromeWithoutDsh(), headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
   // The fake device only: never this computer's microphone.
   args: ['--enable-unsafe-extension-debugging', '--accept-lang=zh-CN,zh', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--use-file-for-fake-audio-capture=${micFile}%noloop`],
 });

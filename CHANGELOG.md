@@ -2,6 +2,17 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.9
+
+- 说「好了，停一下」「先别填了」「算了吧」等都能停掉正在执行的任务（以前只认「停」「取消」几个词）。
+  "OK, stop for a moment", "don't fill it in yet" and the like now stop a running task (only a few exact words did before).
+- 填表更快：交办的任务一次可填多个字段（`browser_fill` 的 `ref_b/text_b … ref_d/text_d`），整张报销单到确认由约 25 秒降到约 13 秒。
+  Faster forms: a delegated task fills several fields in one call (`ref_b/text_b … ref_d/text_d` on `browser_fill`); the expense form now reaches its confirmation in about 13 s instead of 25 s.
+- 说了「不提交」后，同一个提交不会马上再问一次；任务结束时，它留下的确认卡一起关掉。
+  After "don't submit", the same submit is not asked again right away; a task's open confirmation closes when the task ends.
+- 「出差城市」这类说法也能对上「出差地点」栏目（只在唯一匹配时）。
+  A field named differently ("travel city" for "destination") is found when only one field fits.
+
 ## 0.1.8
 
 - 插件图标换成 AmphionLive 图标（工具栏、扩展管理页）。

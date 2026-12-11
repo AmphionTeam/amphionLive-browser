@@ -12,7 +12,7 @@ export interface Distribution {
   /** Where releases are published (…/dsh-plugin.json); '' none: no update check. */
   site: string;
   /** The DSH app people have on their computer, as named to them. */
-  /** The product after the AmphionLive wordmark at the top of its pages: 「AmphionLive 小安」, 「AmphionLive Browser」. */
+  /** The product after the AmphionLive wordmark at the top of its pages: 「AmphionLive Browser」, 「AmphionLive Browser」. */
   productName: string;
   /** Where a trial user asks for more time ('' : the hosted service's admins are reached otherwise). */
   moreTimeUrl: string;

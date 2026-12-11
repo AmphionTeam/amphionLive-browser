@@ -145,6 +145,9 @@ export async function runModelTool(name: string, rawArgs: unknown, act: PageAct)
         const page = await snapshot();
         if (typeof page === 'string') return out({error: page});
         const element = findPress(page.elements, wanted);
+        // 「取消提交」, 「不提交」: the user said no, and there is no such button. Not doing it is all there is to do.
+        if (!element && /^(?:(?:取消|不要?|别|先不)(?:提交|付款|支付|发送|删除)?|(?:cancel|don'?t|donot)(?:submit|submission|send|pay|delete)?)$/.test(bare(wanted)))
+          return out({clicked: false, note: 'The user declined; nothing needs clicking. Just say it was not done, and do not offer to click anything.'});
         if (!element) return out({error: `Nothing to click named "${wanted}". Buttons: ${page.elements.filter(e => PRESS_ROLES.has(e.role) && e.name).map(e => e.name).slice(0, 20).join(', ')}`});
         const result = await act(request({action: 'click', args: {ref: element.ref}}));
         return out(result.ok ? result.data : {clicked: false, error: result.error.message});
@@ -199,8 +202,19 @@ export function findField(elements: readonly SnapshotElement[], label: string): 
     fields.find(e => bare(e.name) === want) ??
     fields.find(e => bare(stripUnit(e.name)) === want) ??
     fields.filter(e => bare(e.name).includes(want)).sort((a, b) => a.name.length - b.name.length)[0] ??
-    fields.find(e => e.name && want.includes(bare(stripUnit(e.name))))
+    fields.find(e => e.name && want.includes(bare(stripUnit(e.name)))) ??
+    // Said in other words (「出差城市」 for 「出差地点」, 「住宿金额」 for 「住宿费」): only when one field fits.
+    only(fields.filter(e => e.name && sameMeaning(bare(stripUnit(e.name))) === sameMeaning(want)))
   );
+}
+
+/** Words a user and a form use for the same thing, made one. */
+function sameMeaning(label: string): string {
+  return label.replace(/城市|目的地|地区|地方/g, '地点').replace(/金额|费用|花费|钱/g, '费');
+}
+
+function only<T>(items: T[]): T | undefined {
+  return items.length === 1 ? items[0] : undefined;
 }
 
 export function findPress(elements: readonly SnapshotElement[], text: string): SnapshotElement | undefined {

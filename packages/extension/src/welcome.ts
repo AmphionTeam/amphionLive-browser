@@ -219,6 +219,13 @@ function nameField(): HTMLElement {
       oninput: (e: Event) => { inviteName = (e.target as HTMLInputElement).value; refreshButton(); }}));
 }
 
+/** Someone else's link, for those signed out: a line that opens the box. */
+function foldedLink(): HTMLElement | null {
+  const box = linkBox();
+  if (!box || box.tagName === 'P') return box;
+  return h('details', {class: 'more'}, h('summary', {}, t('收到了{name}？', {name: LINK_NAME})), box);
+}
+
 function linkBox(): HTMLElement | null {
   // The open edition has no connection links: its way in is the account box (or AmphionLive of one's own).
   if (DISTRIBUTION.duplexOnly && !trial?.invite) return null;
@@ -280,8 +287,8 @@ function renderSetup(): void {
   app.replaceChildren(...[
     h('div', {class: 'hero'}, pet.element), h('h1', {}, t('你好，我是小安')),
     h('p', {class: 'lead'}, t('你说话，我回答；也能帮你读当前网页、填表、找入口。')),
-    linkBox(),
-    accountBox(),
+    // The company build: the login first; a link (from someone else) folded under it, and gone once signed in.
+    ...(DISTRIBUTION.duplexOnly || trial || pastedService(service) || linking ? [linkBox(), accountBox()] : [accountBox(), settings.account ? null : foldedLink()]),
     dshBox(),
     howNote(),
     h('div', {class: 'foot-btns'}, h('span', {class: 'note', id: 'why', role: 'status'}, missing() ?? ''),

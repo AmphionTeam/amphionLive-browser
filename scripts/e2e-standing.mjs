@@ -12,6 +12,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright-core';
+import {chromeWithoutDsh} from './lib/chrome-without-dsh.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const extDir = process.env.EXTENSION_DIR ?? join(root, 'packages/extension/dist');
@@ -60,7 +61,7 @@ const server = http.createServer((_q, r) => { r.writeHead(200, {'content-type': 
 const site = `http://127.0.0.1:${server.address().port}/`;
 
 const ctx = await chromium.launchPersistentContext(join(profile, 'chrome'), {
-  channel: 'chrome', headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
+  ...chromeWithoutDsh(), headless: true, viewport: {width: 1280, height: 800}, ignoreDefaultArgs: ['--disable-extensions'],
   args: ['--enable-unsafe-extension-debugging', '--accept-lang=zh-CN,zh'],
 });
 try {

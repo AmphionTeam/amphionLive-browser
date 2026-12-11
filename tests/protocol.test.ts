@@ -7,12 +7,17 @@ import {
   parseBrowserRequest,
   readToolEvent,
   toolCallRequest,
+  validBrowserTool,
 } from '@littlea/protocol';
 
 describe('livecode.browser.v1', () => {
   it('accepts a well-formed request and drops unknown arguments', () => {
     const parsed = parseBrowserRequest({type: 'browser.request', call_id: 'b-1', action: 'fill', args: {ref: 's1e2', text: '上海', extra: 1}});
     expect(parsed).toEqual({ok: true, value: {type: 'browser.request', call_id: 'b-1', action: 'fill', args: {ref: 's1e2', text: '上海'}}});
+    const several = parseBrowserRequest({type: 'browser.request', call_id: 'b-2', action: 'fill', args: {ref: 's1e1', text: '李小红', ref_b: 's1e2', text_b: '北京', ref_d: 's1e4', text_d: '1200'}});
+    expect(several).toMatchObject({ok: true, value: {args: {ref: 's1e1', text: '李小红', more: [{ref: 's1e2', text: '北京'}, {ref: 's1e4', text: '1200'}]}}});
+    expect(parseBrowserRequest({type: 'browser.request', call_id: 'b-3', action: 'fill', args: {ref: 's1e1', text: 'a', ref_b: 's1e2'}}).ok).toBe(false);
+    expect(BROWSER_TOOLS.every(tool => validBrowserTool(tool))).toBe(true);
   });
 
   it('rejects malformed ids, actions and arguments with a reason', () => {

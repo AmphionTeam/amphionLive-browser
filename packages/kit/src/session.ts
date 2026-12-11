@@ -72,6 +72,8 @@ const DISMISS_WORDS = new Set([
 ]);
 /** 「小安小安」, allowing the homophones recognition writes (晓安, 小按 …), and what follows it. */
 const WAKE = /^[\s，,。.！!、~～…]*(?:(?:[小晓筱肖][安按鞍岸庵俺]|[Xx]iao\s*[Aa]n)[\s，,。.！!、~～…]*){2}([\s\S]*)$/;
+/** 「不提交」, 「先别提交了」, 「不要提交」: a no to submitting, said before it is even asked. */
+const REFUSE_SUBMIT = /^(?:先|还是|那就|那)?(?:不|别|不要|不用)(?:要)?(?:先)?提交/;
 const DENY_WORDS = new Set(['不要', '不', '不用', '不行', '取消', '拒绝', '算了', '别', '不同意', '不提交', '不允许', '不可以', 'no', 'deny',
   // English; 「stop」 is not here: it stops the task (CANCEL_WORDS), as before.
   'nope', 'nothanks', 'cancel', 'dont', 'donot', 'dontsubmit', 'donotsubmit', 'dontallow', 'reject', 'decline']);
@@ -107,6 +109,14 @@ export class SessionCore {
   private partial = '';
   private task: TaskUpdate | undefined;
   private pending: PendingConfirm | undefined;
+  /** The confirmation open now was asked for the executor's request (not the model's own step). */
+  private pendingForTask = false;
+  /** The user's words so far (counted), and the last of them, stripped. */
+  private said = {turn: 0, word: ''};
+  /** The last confirmation ended because the user said something new instead of answering. */
+  private newWords = false;
+  /** What the user said no to, and in which turn: asked for again before they say anything else, it is no again. */
+  private declined: {target: string; turn: number} | undefined;
   /** The executor's question now on show, and those answered elsewhere (DSH's window, a phone). */
   private executorConfirm: {confirmId: string; pendingId: string | undefined} | undefined;
   private readonly answeredElsewhere = new Set<string>();
@@ -364,6 +374,7 @@ export class SessionCore {
     this.push({role: 'user', text});
     this.remember({role: 'user', text});
     const word = strip(text);
+    this.said = {turn: this.said.turn + 1, word};
     if (isDismissal(word)) return this.dismiss();
 
     if (this.pending) {
@@ -378,7 +389,7 @@ export class SessionCore {
       // never go ahead with what was there before, and the words are taken as they are.
       this.settle(false, t('你有新的要求'));
     }
-    if (CANCEL_WORDS.has(word)) {
+    if (isCancel(word)) {
       if (this.task && isOpen(this.task)) {
         this.parts.executor?.delegate('cancel', text);
         this.note(t('已请求停止任务'));
@@ -564,6 +575,8 @@ export class SessionCore {
         this.answeredElsewhere.add(event.confirmId);
         const pending = this.pending;
         this.pending = undefined;
+        this.pendingForTask = false;
+        this.newWords = false;
         clearTimeout(pending.timer);
         pending.resolve(event.approved === true);
         this.note(event.approved === true ? t('已在别处同意') : event.approved === false ? t('已在别处拒绝') : t('已在别处处理'));
@@ -684,7 +697,7 @@ export class SessionCore {
       this.task = {...this.task, status};
       this.workedOn = this.pageNow?.key;
     }
-    if (this.pending?.view.source === 'executor') this.settle(false);
+    if (this.pending?.view.source === 'executor' || (this.pending && this.pendingForTask)) this.settle(false);
   }
 
   private async onBrowser(request: BrowserRequest): Promise<void> {
@@ -715,10 +728,17 @@ export class SessionCore {
     }
     const sensitive = await this.parts.page.inspect(request).catch(() => undefined);
     if (sensitive) {
-      const approved = await this.ask({source: 'page', ...sensitive});
+      // Said no to this very thing, and nothing since: no again, without asking. So is a submit asked for
+      // right after the user's own 「不提交」 (the model takes it for 「提交」 now and then).
+      const saidNo =
+        (this.declined?.turn === this.said.turn && this.declined.target === sensitive.target) ||
+        (sensitive.approveLabel === t('确认提交') && REFUSE_SUBMIT.test(this.said.word));
+      const approved = saidNo ? false : await this.askFor(byModel, {source: 'page', ...sensitive});
+      // Declined then (a plain no, the button, or no answer in time; not new words, which are a request of their own).
+      if (!approved && !saidNo && !this.newWords) this.declined = {target: sensitive.target, turn: this.said.turn};
       if (!approved) {
         this.acted(request, t('{step}（你没有同意）', {step: stepWord(request.action)}), byModel);
-        return browserError(request.call_id, 'denied', `The user declined: ${sensitive.title} Do not try another way; tell the user it was not done.`);
+        return browserError(request.call_id, 'denied', `The user declined: ${sensitive.title} It was NOT done. Do not ask again or try another way; tell the user it was not done.`);
       }
     }
     const result = await this.parts.page
@@ -726,6 +746,13 @@ export class SessionCore {
       .catch(error => browserError(request.call_id, 'failed', errorText(error)));
     this.acted(request, result.ok ? pageStep(request, result.data) : t('{step}（没成功）', {step: stepWord(request.action)}), byModel);
     return result;
+  }
+
+  /** A confirmation for the executor's task ends with the task; one for the model's own step does not. */
+  private async askFor(byModel: boolean, view: Omit<ConfirmView, 'id' | 'deadline'>): Promise<boolean> {
+    const answer = this.ask(view);
+    this.pendingForTask = !byModel;
+    return answer;
   }
 
   /** Asks before the first look at a site the user has not allowed; the site when they did not. Requests that come together share the question. */
@@ -789,7 +816,9 @@ export class SessionCore {
   private settle(approved: boolean, why?: string): void {
     const pending = this.pending;
     if (!pending) return;
+    this.newWords = why !== undefined;
     this.pending = undefined;
+    this.pendingForTask = false;
     clearTimeout(pending.timer);
     pending.resolve(approved);
     if (this.running) this.note(approved ? t('已确认：{label}', {label: pending.view.approveLabel}) : why ? t('未执行（{why}）', {why}) : t('未执行：{label}', {label: pending.view.denyLabel}));
@@ -887,6 +916,19 @@ export class SessionCore {
 function asksForMore(text: string): boolean {
   const last = text.trim().split(/[。！!\n]/).filter(s => s.trim()).at(-1) ?? '';
   return /[？?]\s*$/.test(last) || /(?:请|麻烦)(?:你|您)?.{0,6}(?:告诉|说|提供|补充)|还(?:差|缺|需要)/.test(text);
+}
+
+/**
+ * 「停」, 「好了，停一下」, 「先别做了吧」, 「小安，算了」 … as the whole utterance: the running task stops.
+ * 听一下 / 挺一下: how recognition sometimes writes 停一下. 「等一下，金额改成 2400」 is not one (more words).
+ */
+export function isCancel(word: string): boolean {
+  const said = word
+    .replace(/^(?:[小晓筱][安按鞍岸]|xiaoan)+/, '')
+    .replace(/^(?:好了|好啦|好|行了|行|那|那就|就|你|你先|先|快|赶紧)+/, '');
+  const core = said.replace(/[吧了啦呀啊哈嘛]+$/, '');
+  return CANCEL_WORDS.has(said) || CANCEL_WORDS.has(core) || CANCEL_WORDS.has(`${core}了`) ||
+    /^(?:[停听挺](?:一下|一停|下来?)|暂停(?:一下)?|(?:别|不要|不用|不)(?:再)?(?:做|弄|填|干|操作|继续))$/.test(core);
 }
 
 export function isDismissal(word: string): boolean {

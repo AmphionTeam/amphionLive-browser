@@ -134,15 +134,27 @@ export class PageExecutor {
         return ok({clicked: true, target: accessibleName(element, this.doc), navigated: this.doc.location?.href !== before});
       }
       case 'fill': {
-        const element = this.lookup(request.args.ref);
-        if (typeof element === 'string') return fail(element === 'stale' ? 'stale_ref' : 'not_found', refMessage(element));
-        if (isSecret(element)) return fail('refused', 'Password and payment fields are filled by the user, never by the assistant.');
-        if (isDisabled(element)) return fail('failed', 'The field is disabled or read-only.');
-        reveal(element);
-        this.options.highlighter?.show(element, t('正在填写'));
-        const filled = fillElement(element, request.args.text);
-        this.options.highlighter?.done(element);
-        return filled === true ? ok({filled: true, target: accessibleName(element, this.doc)}) : fail('failed', filled);
+        // Every field of the call is checked before any is touched: all of them, or none.
+        const asked = [{ref: request.args.ref, text: request.args.text}, ...(request.args.more ?? [])];
+        const fields: {element: Element; text: string}[] = [];
+        for (const [i, field] of asked.entries()) {
+          const which = asked.length > 1 ? `Field ${i + 1} (${field.ref}): ` : '';
+          const element = this.lookup(field.ref);
+          if (typeof element === 'string') return fail(element === 'stale' ? 'stale_ref' : 'not_found', which + refMessage(element));
+          if (isSecret(element)) return fail('refused', `${which}Password and payment fields are filled by the user, never by the assistant.`);
+          if (isDisabled(element)) return fail('failed', `${which}The field is disabled or read-only.`);
+          fields.push({element, text: field.text});
+        }
+        const targets: string[] = [];
+        for (const [i, {element, text}] of fields.entries()) {
+          reveal(element);
+          this.options.highlighter?.show(element, t('正在填写'));
+          const filled = fillElement(element, text);
+          this.options.highlighter?.done(element);
+          if (filled !== true) return fail('failed', `${fields.length > 1 ? `Field ${i + 1}: ` : ''}${filled}${i ? ` (fields before it were filled: ${targets.join(', ')})` : ''}`);
+          targets.push(accessibleName(element, this.doc));
+        }
+        return ok({filled: true, target: targets.join('、')});
       }
       case 'navigate': {
         let target: URL;

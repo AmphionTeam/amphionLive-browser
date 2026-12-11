@@ -54,6 +54,20 @@ describe('PageExecutor', () => {
     expect(await page.execute(req('fill', {ref: ref('登录密码'), text: 'x'}))).toMatchObject({ok: false, error: {code: 'refused'}});
   });
 
+  it('fills several fields in one call, and none when one of them may not be filled', async () => {
+    const page = new PageExecutor();
+    const snap = ((await page.execute(req('snapshot'))) as {data: PageSnapshot}).data;
+    const ref = (name: string) => snap.elements.find(e => e.name.startsWith(name))!.ref;
+    const both = await page.execute(req('fill', {ref: ref('申请人'), text: '李小红', more: [{ref: ref('费用类型'), text: '住宿'}]}));
+    expect(both).toMatchObject({ok: true, data: {filled: true}});
+    expect((both as {data: {target: string}}).data.target).toContain('、');
+    expect((document.querySelector('#who') as HTMLInputElement).value).toBe('李小红');
+    expect((document.querySelector('#kind') as HTMLSelectElement).value).toBe('h');
+    const refused = await page.execute(req('fill', {ref: ref('申请人'), text: '张三', more: [{ref: ref('登录密码'), text: 'x'}]}));
+    expect(refused).toMatchObject({ok: false, error: {code: 'refused'}});
+    expect((document.querySelector('#who') as HTMLInputElement).value).toBe('李小红');
+  });
+
   it('rejects refs from an older snapshot', async () => {
     const page = new PageExecutor();
     const first = ((await page.execute(req('snapshot'))) as {data: PageSnapshot}).data;
