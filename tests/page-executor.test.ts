@@ -107,4 +107,17 @@ describe('PageExecutor', () => {
     expect(navigate).toHaveBeenCalledWith('https://example.com/a');
     expect(page.inspect(req('navigate', {url: 'https://other.example/'}))?.title).toBe('要打开 other.example 吗？');
   });
+
+  it('opens the same site and search engines without asking, other sites only after asking', () => {
+    const page = new PageExecutor();
+    const host = document.location.hostname;
+    const ask = (url: string) => page.inspect(req('navigate', {url}));
+    expect(ask('https://www.google.com/search?q=GPT')).toBeUndefined();
+    expect(ask('https://www.baidu.com/s?wd=天气')).toBeUndefined();
+    expect(ask('https://cn.bing.com/search?q=x')).toBeUndefined();
+    expect(ask('https://zh.wikipedia.org/wiki/GPT')).toBeUndefined();
+    expect(ask(`https://${host}/other`)).toBeUndefined();
+    expect(ask('https://google.com.evil.example/?q=x')?.title).toBe('要打开 google.com.evil.example 吗？');
+    expect(ask('https://example.com.cn/')?.title).toBe('要打开 example.com.cn 吗？');
+  });
 });

@@ -2,6 +2,13 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.11
+
+- 在同一个网站里跳转，或打开搜索引擎（Google、必应、百度、搜狗、360 搜索、DuckDuckGo 等）和维基百科时不再弹确认；打开其他网站仍会先问。
+  Opening a page on the same site, a search engine (Google, Bing, Baidu, Sogou, 360 Search, DuckDuckGo…) or Wikipedia no longer asks first; other sites still do.
+- 卸载命令只在插件仍在浏览器里时，才提示去扩展程序页点「移除」。
+  The uninstall command only says to click "Remove" on the extensions page when the extension is still in a browser.
+
 ## 0.1.10
 
 - 安装改为下载一个安装包、拖到 Chrome 扩展程序页，Windows、macOS、Linux 都能用，不用找文件夹；有新版本时，设置页和工具栏弹窗会提示，并说明怎么更新。

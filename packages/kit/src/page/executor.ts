@@ -57,6 +57,26 @@ const SECRET_FIELD = /pass(word)?|pwd|密码|cvv|cvc|card.?number|cc-?(number|cs
 const NAME_CHARS = 80;
 const VALUE_CHARS = 200;
 
+/** Search engines and reference sites a page is opened on without asking (what is looked up goes to them, nobody else). */
+const OPEN_FREELY = new Set(['google.com', 'google.com.hk', 'bing.com', 'baidu.com', 'sogou.com', 'so.com', 'duckduckgo.com', 'yahoo.com', 'yandex.com', 'wikipedia.org']);
+const SECOND_LEVEL = new Set(['com', 'net', 'org', 'gov', 'edu', 'co', 'ac']);
+
+/** The site a host belongs to: example.com for www.example.com, example.com.cn for a.example.com.cn. */
+function siteOf(host: string): string {
+  const parts = host.toLowerCase().replace(/\.$/, '').split('.');
+  if (parts.length <= 2 || /^\d+$/.test(parts.at(-1) ?? '')) return parts.join('.');
+  const take = SECOND_LEVEL.has(parts.at(-2) ?? '') && (parts.at(-1) ?? '').length === 2 ? 3 : 2;
+  return parts.slice(-take).join('.');
+}
+
+/** Going back undoes an opened page, so only where it goes matters: asked first unless it is the same site
+ * or a search engine. A page's hidden words could otherwise send what is on it to a site of theirs, in the link. */
+function opensFreely(target: URL, here: string): boolean {
+  if (target.protocol !== 'https:' && target.protocol !== 'http:') return false;
+  const site = siteOf(target.hostname);
+  return site === siteOf(here) || OPEN_FREELY.has(site);
+}
+
 export class PageExecutor {
   private readonly doc: Document;
   private refs = new Map<string, WeakRef<Element>>();
@@ -93,7 +113,7 @@ export class PageExecutor {
       } catch {
         return undefined;
       }
-      if (!this.doc.location || target.hostname === this.doc.location.hostname) return undefined;
+      if (!this.doc.location || opensFreely(target, this.doc.location.hostname)) return undefined;
       return {
         title: t('要打开 {host} 吗？', {host: target.hostname}),
         detail: t('这会离开当前网站。'),
