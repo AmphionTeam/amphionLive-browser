@@ -1,4 +1,5 @@
-/** The open-source build's version.ts: no download site to check, so never a newer version to tell of. */
+import {DISTRIBUTION, t} from '@littlea/kit';
+/** a > b, as dotted versions (0.6.10 > 0.6.9). */
 export function newerThan(a: string, b: string): boolean {
   const x = a.split('.').map(Number);
   const y = b.split('.').map(Number);
@@ -6,6 +7,9 @@ export function newerThan(a: string, b: string): boolean {
   return false;
 }
 
+/** What to tell about a newer version on the download site; undefined when there is none. */
 export async function newerNote(): Promise<string | undefined> {
-  return undefined;
+  const {newer} = await chrome.storage.local.get('newer');
+  if (typeof newer !== 'string' || !newerThan(newer, chrome.runtime.getManifest().version)) return undefined;
+  return `${t('有新版本 {version}。', {version: newer})}${t(DISTRIBUTION.updates.how)}`;
 }

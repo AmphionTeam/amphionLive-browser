@@ -333,7 +333,7 @@ export class SessionCore {
         return;
       case 'final':
         this.partial = '';
-        if (this.muted || this.isEcho(event.text)) {
+        if (this.muted || (this.isEcho(event.text) && !this.refusesPending(event.text))) {
           this.emit();
           return;
         }
@@ -364,6 +364,14 @@ export class SessionCore {
     this.recentSpeech = this.recentSpeech.filter(item => item.until > now);
     const candidates = [...(this.speaking ? [this.speakingText] : []), ...this.recentSpeech.map(item => item.text)];
     return candidates.some(said => echoes(heard, strip(said)));
+  }
+
+  /**
+   * 「不提交」 just after the question finished: the question holds the very words, but a no is
+   * taken anyway. Taking an echo for a no only means nothing is done; a yes is never let through.
+   */
+  private refusesPending(text: string): boolean {
+    return !!this.pending && !this.speaking && DENY_WORDS.has(strip(text));
   }
 
   // ---- turns --------------------------------------------------------------------------------

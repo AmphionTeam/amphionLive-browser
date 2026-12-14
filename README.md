@@ -47,7 +47,7 @@ AmphionLive Browser 是一个开源的语音浏览器助手。装上 Chrome 扩�
 
 需要 Chrome 120 及以上。
 
-**直接安装**：到 [Releases](https://github.com/amphionspace/amphionLive-browser/releases) 下载最新的 `amphionlive-browser-<版本>-chrome.zip`，解压。
+**直接安装**（Windows、macOS、Linux）：在 [browser.amphiondev.com](https://browser.amphiondev.com/) 下载安装包，拖到 `chrome://extensions` 上（先打开右上角「开发者模式」），不用解压；页面上有图文步骤。也可以到 [Releases](https://github.com/amphionspace/amphionLive-browser/releases) 下载 `amphionlive-browser-<版本>-chrome.zip`，解压后按下面第 1 步加载。
 
 **从源码构建**（还需要 Node 20 及以上、pnpm 9 及以上；桌面宠物需要 macOS 和 Xcode 命令行工具；要用这台电脑的 DSH 或桌面宠物，就从源码装）：
 

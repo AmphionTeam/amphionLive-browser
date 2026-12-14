@@ -15,6 +15,9 @@ export const EN_OPTIONS: Record<string, string> = {
   '设置分区': 'Settings sections',
   '小安设置': 'Xiao An settings',
   '打开下载页': 'Open download page',
+  '有新版本 {version}。': 'Version {version} is out. ',
+  '用安装命令装的：再运行一次安装命令，会自己换上。拖入安装包装的：在下载页下载新的安装包，拖到 Chrome 扩展程序页上。':
+    'Installed with the install command: run it again and the new version is taken up by itself. Installed by dropping the package: download the new package from the download page and drop it on Chrome\'s extensions page.',
   '现在的状态': 'Current status',
   '账号': 'Account',
     '连接码': 'Access code',

@@ -67,7 +67,7 @@ function render(): void {
 }
 
 const newerBanner = () => newer
-  ? h('div', {class: 'box newer', role: 'status'}, h('p', {class: 'small'}, newer, ' ', DISTRIBUTION.site ? h('a', {href: DISTRIBUTION.site, target: '_blank', rel: 'noopener'}, t('打开下载页')) : null))
+  ? h('div', {class: 'box newer', role: 'status'}, h('p', {class: 'small'}, newer, ' ', DISTRIBUTION.updates.page ? h('a', {href: DISTRIBUTION.updates.page, target: '_blank', rel: 'noopener'}, t('打开下载页')) : null))
   : null;
 
 const head = (title: string, lead?: string) => h('div', {class: 'sec-head'}, h('h1', {}, title), lead ? h('p', {class: 'lead'}, lead) : null);

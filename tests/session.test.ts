@@ -465,6 +465,31 @@ describe('SessionCore', () => {
     for (const said of ["Don't submit.", 'Do not submit', 'No.', "Don't", 'Cancel', 'Nope']) expect(await answer(said), said).toBe(false);
   });
 
+  it('takes 「不提交」 said right after the question, though the question holds it, but never its echoed yes', async () => {
+    const setup = async () => {
+      const recognizer = new FakeRecognizer(), executor = new FakeExecutor(), speaker = new FakeSpeaker();
+      const core = new SessionCore({recognizer, speaker, executor, chain,
+        understander: {decide: async turn => ({kind: 'delegate', text: turn.text})},
+        page: page({inspect: async () => ({title: '提交报销单。', detail: '', target: '提交', approveLabel: '确认提交', denyLabel: '不提交'})})});
+      await core.start();
+      await flush();
+      executor.emit({type: 'browser', request: {type: 'browser.request', call_id: 'b-1', action: 'click', args: {ref: 'submit'}}});
+      await flush(); await flush();
+      expect(core.view().phase).toBe('confirm');
+      expect(speaker.spoken.at(-1)).toContain('不提交');
+      return {recognizer, executor, core};
+    };
+    const no = await setup();
+    no.recognizer.hear({type: 'final', text: '不提交。'});
+    await flush(); await flush();
+    expect(no.executor.results[0]).toMatchObject({call_id: 'b-1', ok: false});
+    const yes = await setup();
+    yes.recognizer.hear({type: 'final', text: '确认提交'});
+    await flush(); await flush();
+    expect(yes.executor.results).toEqual([]);
+    expect(yes.core.view().phase).toBe('confirm');
+  });
+
   it('says there is no executor instead of pretending', async () => {
     const recognizer = new FakeRecognizer();
     const speaker = new FakeSpeaker();

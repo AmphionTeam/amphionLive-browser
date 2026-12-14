@@ -1,6 +1,6 @@
 {
   "name": "@littlea/kit",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "type": "module",
   "description": "The browser side of AmphionLive, shared by the extension and the site SDK: session core, pluggable slots, page executor, avatars",
   "main": "./dist/index.js",

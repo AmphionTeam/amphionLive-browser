@@ -1,6 +1,6 @@
 {
   "name": "@littlea/pet",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "private": true,
   "type": "module",
   "description": "小安 on the desktop: a small macOS window that joins the extension as a device (xiaoan-device/1) over Chrome native messaging",

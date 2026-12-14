@@ -2,6 +2,15 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.10
+
+- 安装改为下载一个安装包、拖到 Chrome 扩展程序页，Windows、macOS、Linux 都能用，不用找文件夹；有新版本时，设置页和工具栏弹窗会提示，并说明怎么更新。
+  Installing is now: download one package and drop it on Chrome's extensions page, on Windows, macOS or Linux, with no folder to find. When there is a newer version, the settings page and toolbar popup say so and how to update.
+- 确认卡、状态提示和高亮换成 AmphionLive 的蓝色，与 AmphionLive 其他界面一致。
+  The confirmation card, status and highlight now use AmphionLive's blue, as AmphionLive's other screens do.
+- 不用全双工时，确认提示刚念完马上说「不提交」也能听到（以前会被当成小安自己的回声）。
+  Without full duplex, "don't submit" said right after the confirmation is read out is now heard (it was taken for the assistant's own echo).
+
 ## 0.1.9
 
 - 说「好了，停一下」「先别填了」「算了吧」等都能停掉正在执行的任务（以前只认「停」「取消」几个词）。

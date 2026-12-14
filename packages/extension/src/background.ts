@@ -154,8 +154,7 @@ setInterval(() => void takeUpdate(), 60_000);
 
 /** The download site's version, kept as `newer` when it is ahead of this one: settings and the popup say so.
  * Installed with the install command, a background check fetches it by itself; from the zip, only the user can. */
-// A build without a download site (open source) looks for nothing.
-const SITE_VERSION = DISTRIBUTION.site ? `${DISTRIBUTION.site}dsh-plugin.json` : '';
+const SITE_VERSION = DISTRIBUTION.updates.check;
 let lookedAt = 0;
 async function lookForNewer(): Promise<void> {
   if (!SITE_VERSION || Date.now() - lookedAt < 3_600_000) return;
