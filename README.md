@@ -147,6 +147,15 @@ scripts/        安装、形象包、端到端测试
 tests/          单元测试（vitest）
 ```
 
+### 默认关闭的托管服务接口
+
+仓库里有两部分代码是给 AmphionLive 托管服务和 Amphion Work（Amphion 的桌面 Agent 应用）用的，开源版默认不启用，也不连接任何内部服务：
+
+- `packages/dsh-plugin/src/aw-executor.ts`、`handoff.ts`：本机装有 Amphion Work 并提供对应的本机服务时，把交办的任务放进它的任务列表、由它转交登录；没有时自动退回普通的 DSH 执行（`LocalExecutor`），不需要任何配置。
+- `packages/server/proxy.mjs` 的 `/xiaoan/sso/*`、`/xiaoan/aw/exchange`：托管服务的企业登录与 Amphion Work 登录交换。自己部署时不设置 `XIAOAN_SSO_TENANT_KEY`（Amphion Work 交换还要 `XIAOAN_AW_RELAY` 等）就是关闭的。
+
+协议名和接口路径里的 `xiaoan`（如 `xiaoan-device/1`、`/xiaoan/…`）是小安的代号，属于协议约定，保持不变。
+
 ## 🛠️ 开发
 
 ```bash

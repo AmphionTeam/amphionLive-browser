@@ -226,7 +226,7 @@ function advancedSection(): HTMLElement {
   const open = custom || dirty() || sectionNow() === 'advanced' || location.hash === '#sites';
   return h('section', {id: 'advanced'},
     h('details', {class: 'advanced', ...(open ? {open: true} : {})},
-      h('summary', {}, h('span', {class: 'sec-title'}, t('高级')), h('span', {class: 'lead'}, DISTRIBUTION.duplexOnly ? (DISTRIBUTION.fourhzDsh ? t('记住的网站、4Hz API Key、自建模型服务地址、执行端。一般不用动。') : t('自己部署的 AmphionLive、这台电脑的 {app}、记住的网站。一般不用动。', {app: DISTRIBUTION.dshApp})) : t('记住的网站、自己选识别和朗读方式、自己的密钥。一般不用动。'))),
+      h('summary', {}, h('span', {class: 'sec-title'}, t('高级')), h('span', {class: 'lead'}, DISTRIBUTION.duplexOnly ? t('自己部署的 AmphionLive、这台电脑的 {app}、记住的网站。一般不用动。', {app: DISTRIBUTION.dshApp}) : t('记住的网站、自己选识别和朗读方式、自己的密钥。一般不用动。'))),
       h('div', {class: 'adv-body'}, DISTRIBUTION.duplexOnly ? h('div', {class: 'stack'}, h('b', {class: 'sub'}, t('谁来帮你办事')), pairSection()) : null, sitesBox(), seg, ...rows, ...(custom ? [] : [keysBox()]), saveBar, diagnosticsBox())));
 }
 
@@ -317,25 +317,11 @@ function duplexRow(): HTMLElement {
 /** What an administrator or an account of one's own gives; none of it is needed to talk. */
 function keysBox(): HTMLElement {
   const key = (id: string, label: string, placeholder: string, field = 'apiKey') => h('label', {}, h('span', {class: 'label'}, label),
-    h('input', {class: 'input', type: field === 'apiKey' || field === 'fourhzKey' ? 'password' : 'text', autocomplete: 'off', placeholder, value: draft.presetConfig[id]?.[field] ?? '',
+    h('input', {class: 'input', type: field === 'apiKey' ? 'password' : 'text', autocomplete: 'off', placeholder, value: draft.presetConfig[id]?.[field] ?? '',
       oninput: (e: Event) => {
         draft.presetConfig = {...draft.presetConfig, [id]: {...draft.presetConfig[id], [field]: (e.target as HTMLInputElement).value.trim()}};
         refreshBar();
       }}));
-  // The open-source build: AmphionLive's hosted accounts above; here a 4Hz account's limited trial, or a
-  // model service of one's own.
-  if (DISTRIBUTION.fourhzDsh) {
-    const region = draft.presetConfig['livecode-realtime']?.fourhzRegion === 'cn' ? 'cn' : 'ai';
-    return h('div', {class: 'keys'}, h('h2', {}, t('没有账号时（选填）')),
-      h('p', {class: 'small'}, t('在 fourhz.cn（国内）或 fourhz.ai（海外）注册 4Hz 账号，到控制台「API Keys」新建一个 Key，就能限时体验：单次和每天的时长、同时通话数都有限。登录了账号或用连接链接时，不用它。')),
-      key('livecode-realtime', '4Hz API Key', 'sk-…', 'fourhzKey'),
-      h('label', {}, h('span', {class: 'label'}, t('4Hz 账号在哪注册的')),
-        h('select', {class: 'select', onchange: (e: Event) => {
-          draft.presetConfig = {...draft.presetConfig, 'livecode-realtime': {...draft.presetConfig['livecode-realtime'], fourhzRegion: (e.target as HTMLSelectElement).value}};
-          refreshBar();
-        }}, h('option', {value: 'ai', selected: region === 'ai'}, t('fourhz.ai（海外）')), h('option', {value: 'cn', selected: region === 'cn'}, t('fourhz.cn（国内）')))),
-      key('livecode-realtime', t('自建模型服务地址（全双工直接连它，不用账号和 Key）'), 'ws://127.0.0.1:8765', 'modelUrl'));
-  }
   // The open edition: AmphionLive deployed on one's own machine, reached as it is.
   if (DISTRIBUTION.duplexOnly) {
     return h('div', {class: 'keys'}, h('h2', {}, t('自己部署的 AmphionLive（选填）')),

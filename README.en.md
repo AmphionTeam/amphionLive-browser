@@ -151,6 +151,15 @@ scripts/        Installing, avatar packs, end-to-end tests
 tests/          Unit tests (vitest)
 ```
 
+### Hosted-service hooks, off by default
+
+Two parts of the code serve the AmphionLive hosted service and Amphion Work (Amphion's desktop agent app). They are off in this edition and connect to no internal service:
+
+- `packages/dsh-plugin/src/aw-executor.ts` and `handoff.ts`: when Amphion Work is installed on the same computer and offers its local service, delegated tasks go into its task list and it can hand over a sign-in; otherwise the plugin falls back to plain DSH execution (`LocalExecutor`) with nothing to configure.
+- `/xiaoan/sso/*` and `/xiaoan/aw/exchange` in `packages/server/proxy.mjs`: the hosted service's enterprise sign-in and Amphion Work sign-in exchange. A self-hosted server leaves them off unless `XIAOAN_SSO_TENANT_KEY` is set (the Amphion Work exchange also needs `XIAOAN_AW_RELAY` and its secrets).
+
+`xiaoan` in protocol names and paths (`xiaoan-device/1`, `/xiaoan/…`) is the assistant's code name and part of the protocols; it stays.
+
 ## 🛠️ Development
 
 ```bash
