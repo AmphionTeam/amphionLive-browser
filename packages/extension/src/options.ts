@@ -19,6 +19,9 @@ import {loadWhale} from './shared/whale.js';
 import type {OffscreenMessage, WorkerMessage} from './shared/messages.js';
 import {DIAGNOSTICS_KEY} from './shared/diagnostics.js';
 import {htmlLang} from '@littlea/kit';
+import {followUiLang} from './shared/ui-lang.js';
+
+followUiLang('reload');
 
 const app = document.getElementById('app')!;
 document.body.prepend(brandHeader(t('设置')));

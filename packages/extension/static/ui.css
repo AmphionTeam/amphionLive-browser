@@ -31,6 +31,11 @@ a { color: var(--accent); }
 .brand-product { color: var(--muted); font-size: 15px; }
 .brand-divider { color: var(--line-strong); }
 .brand-section { color: var(--text-2); font-size: 15px; font-weight: 600; }
+/* 中文 / English, as on AmphionLive's admin page. */
+.language-switch { display: inline-flex; flex: none; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.language-switch button { min-width: 64px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+.language-switch button[aria-pressed="true"] { background: var(--raised); color: var(--text); font-weight: 600; cursor: default; }
+.language-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .btn { height: 40px; padding: 0 16px; border-radius: 10px; border: 0; display: inline-flex; align-items: center; justify-content: center;
   gap: 6px; font-weight: 600; white-space: nowrap; }
@@ -76,3 +81,6 @@ a { color: var(--accent); }
 .sw:checked::before { left: 19px; }
 .sw:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (max-width: 640px) { .app-header { padding: 0 16px; } }
+/* Narrow: the language switch keeps its room; the product name goes, the section title shortens. */
+.app-brand { overflow: hidden; } .brand-section { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 480px) { .brand-product, .brand-divider { display: none; } }

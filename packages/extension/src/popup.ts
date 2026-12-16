@@ -8,6 +8,9 @@ import {PORT_NAME, type Command, type OffscreenMessage, type ViewMessage, type W
 import {PET_STATE_TEXT, onPetState, petState, type PetState} from './shared/pet-state.js';
 import {allowSite, effectiveSlots, settingsProblems, loadSettings, originOf, saveSettings, siteAllowed, type Settings} from './shared/settings.js';
 import {DISTRIBUTION, htmlLang, t} from '@littlea/kit';
+import {followUiLang} from './shared/ui-lang.js';
+
+followUiLang('reload');
 
 const app = document.getElementById('app')!;
 document.documentElement.lang = htmlLang();

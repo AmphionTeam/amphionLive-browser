@@ -19,6 +19,9 @@ import {saveAccount} from './shared/account-store.js';
 import {loadWhale} from './shared/whale.js';
 import {adoptInstalledService, effectiveSlots, loadSettings, saveSettings, type Settings} from './shared/settings.js';
 import {DISTRIBUTION, htmlLang, t} from '@littlea/kit';
+import {followUiLang} from './shared/ui-lang.js';
+
+followUiLang('reload');
 
 const app = document.getElementById('app')!;
 document.body.prepend(brandHeader());

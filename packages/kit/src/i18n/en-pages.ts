@@ -149,6 +149,7 @@ export const EN_PAGES: Record<string, string> = {
   "没有及时开始": "Did not start in time",
   "小安：{login}过期了，点开重新登录": "Xiao An: {login} has expired. Click to sign in again.",
   "桌面宠物没能打开": "The desktop pet could not open",
+  "宠物已隐藏，点工具栏的小安图标可以恢复": "The pet is hidden. Click Xiao An in the toolbar to bring it back.",
   "五分钟没有说话，对话已结束。点小安可以再开始": "Nothing was said for five minutes, so the conversation ended. Click Xiao An to start again.",
   "正在切换到全双工对话": "Switching to full duplex",
   "正在切换到三段式对话": "Switching to three-stage conversation",

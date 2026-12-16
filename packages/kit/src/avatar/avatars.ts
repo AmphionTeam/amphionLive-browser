@@ -404,6 +404,9 @@ class Avatar implements AvatarRenderer {
       const template = doc.createElement('template');
       // Ids are per document: two avatars on one page must not share a gradient.
       template.innerHTML = kind === 'robot' ? FANGFANG_SVG.trim() : kind === 'whale' ? WHALE_SVG.trim() : XIAOAN_SVG.trim().replaceAll('xa-fur"', `xa-fur-${++drawn}"`).replaceAll('url(#xa-fur)', `url(#xa-fur-${drawn})`);
+      // Its name in the language shown (the markup has the Chinese).
+      const svg = template.content.querySelector('svg[aria-label]');
+      svg?.setAttribute('aria-label', t(svg.getAttribute('aria-label')!));
       this.element.append(template.content);
     }
     const badge = doc.createElement('span');

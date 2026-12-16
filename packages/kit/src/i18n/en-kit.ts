@@ -133,6 +133,8 @@ export const EN_KIT: Record<string, string> = {
   // impl/asr-webspeech
   '麦克风没有授权': 'Microphone access was not allowed',
   '没有找到可用的麦克风': 'No microphone found',
+  '这个环境不能使用麦克风': 'The microphone cannot be used here',
+  '麦克风暂时不可用': 'The microphone is not available right now',
   '语音识别服务连不上': 'Cannot reach the speech recognition service',
   '浏览器不支持这个识别语言': 'The browser does not support this recognition language',
   '语音识别暂时不可用': 'Speech recognition is unavailable for now',

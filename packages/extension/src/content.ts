@@ -3,13 +3,16 @@
  * a session bound to this tab. It runs in the top frame only and decides nothing on its own:
  * whether the assistant may act here is checked by the session host before a request arrives.
  */
-import {DISTRIBUTION, FloatingWidget, PageExecutor, type AvatarKind, type SessionView} from '@littlea/kit';
+import {DISTRIBUTION, FloatingWidget, t, PageExecutor, type AvatarKind, type SessionView} from '@littlea/kit';
 import {PORT_NAME, type Command, type PageCall, type PageReply, type TabMessage, type ViewMessage, type WorkerMessage} from './shared/messages.js';
 import {loadSettings, onSettingsChanged, originOf, saveSettings, type Settings, type AvatarChoice} from './shared/settings.js';
 import {resolveAvatar} from './shared/avatar-packs.js';
 import {loadWhale} from './shared/whale.js';
 import {isTrialPage} from './shared/trial.js';
 import {onPetState, petState} from './shared/pet-state.js';
+import {followUiLang} from './shared/ui-lang.js';
+
+followUiLang('live');
 
 const origin = originOf(location.href);
 let settings: Settings | undefined;
@@ -56,7 +59,7 @@ function mountWidget(): void {
         void saveSettings({hiddenSites: [...new Set([...settings.hiddenSites, origin])]});
       },
       onHideAvatar: () => {
-        widget?.notice('宠物已隐藏，点工具栏的小安图标可以恢复');
+        widget?.notice(t('宠物已隐藏，点工具栏的小安图标可以恢复'));
         void saveSettings({avatarHidden: true});
       },
       onStop: () => send({cmd: 'cancel-task'}),

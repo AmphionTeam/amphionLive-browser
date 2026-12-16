@@ -3,6 +3,7 @@
  * cloud voice): the microphone as 16-bit little-endian frames at a chosen rate, and a player that
  * queues PCM chunks without gaps. Browser APIs only; nothing here knows a vendor.
  */
+import {t} from '../i18n.js';
 
 export interface MicrophoneOptions {
   /** Output rate, e.g. 16000. The device rate is converted down to it. */
@@ -33,15 +34,15 @@ export class MicrophoneError extends Error {
 /** Opens the microphone with the browser's echo cancellation, so what the assistant plays is not heard back. */
 export async function openMicrophone(options: MicrophoneOptions): Promise<Microphone> {
   const media = globalThis.navigator?.mediaDevices;
-  if (!media?.getUserMedia) throw new MicrophoneError('unavailable', '这个环境不能使用麦克风');
+  if (!media?.getUserMedia) throw new MicrophoneError('unavailable', t('这个环境不能使用麦克风'));
   let stream: MediaStream;
   try {
     stream = await media.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}});
   } catch (error) {
     const name = (error as {name?: string}).name;
-    if (name === 'NotAllowedError' || name === 'SecurityError') throw new MicrophoneError('mic-denied', '麦克风没有授权');
-    if (name === 'NotFoundError' || name === 'OverconstrainedError') throw new MicrophoneError('mic-missing', '没有找到可用的麦克风');
-    throw new MicrophoneError('unavailable', '麦克风暂时不可用');
+    if (name === 'NotAllowedError' || name === 'SecurityError') throw new MicrophoneError('mic-denied', t('麦克风没有授权'));
+    if (name === 'NotFoundError' || name === 'OverconstrainedError') throw new MicrophoneError('mic-missing', t('没有找到可用的麦克风'));
+    throw new MicrophoneError('unavailable', t('麦克风暂时不可用'));
   }
   const context = new AudioContext();
   const source = context.createMediaStreamSource(stream);

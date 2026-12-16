@@ -14,6 +14,9 @@ import {TOKEN_KEY} from '@littlea/kit/impl/exec-local-dsh';
 import {TRIAL_PAGE, inviteCode, trialService} from './shared/trial.js';
 import {DISTRIBUTION, t} from '@littlea/kit';
 import {newerThan} from './shared/version.js';
+import {followUiLang} from './shared/ui-lang.js';
+
+followUiLang('live');
 
 const OFFSCREEN_URL = 'offscreen.html';
 let creating: Promise<void> | undefined;

@@ -7,6 +7,9 @@ import {h, icon, time} from './shared/dom.js';
 import {PORT_NAME, type Command, type ViewMessage, type WorkerMessage} from './shared/messages.js';
 import {allowSite, loadSettings, originOf, saveSettings, siteAllowed, type Settings} from './shared/settings.js';
 import {DISTRIBUTION, htmlLang, t} from '@littlea/kit';
+import {followUiLang} from './shared/ui-lang.js';
+
+followUiLang('reload');
 
 const app = document.getElementById('app')!;
 document.documentElement.lang = htmlLang();

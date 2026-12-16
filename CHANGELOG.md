@@ -2,6 +2,13 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.12
+
+- 插件页面（欢迎页、设置）页头加了「中文 / English」切换，选好后所有插件页面和网页上的提示都跟着换；没选时仍跟随浏览器语言。
+  The extension's pages (welcome, settings) have a 中文 / English switch in the header; the choice applies to every extension page and to the prompts on web pages. Until one is chosen, the browser's language is used.
+- 补齐英文：麦克风报错、宠物隐藏提示、头像名称、快捷键说明。
+  Added the missing English: microphone errors, the pet-hidden notice, avatar names and the shortcut description.
+
 ## 0.1.11
 
 - 在同一个网站里跳转，或打开搜索引擎（Google、必应、百度、搜狗、360 搜索、DuckDuckGo 等）和维基百科时不再弹确认；打开其他网站仍会先问。

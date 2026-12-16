@@ -13,6 +13,24 @@ export type UiLang = 'zh' | 'en';
 
 let chosen: UiLang | undefined;
 
+/** Where a person's own choice is kept (chrome.storage.local, and the extension pages' localStorage). */
+export const UI_LANG_KEY = 'uiLang';
+
+/**
+ * The choice made in the extension's header, read at once: its own pages share one localStorage, so
+ * the words set up when a page loads are already in it. A web page's localStorage is not ours: the
+ * content script and the service worker are told with setUiLang (the extension's shared/ui-lang.ts).
+ */
+function storedLang(): UiLang | undefined {
+  try {
+    if (globalThis.location?.protocol !== 'chrome-extension:') return undefined;
+    const value = globalThis.localStorage?.getItem(UI_LANG_KEY);
+    return value === 'zh' || value === 'en' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The distribution's words (distribution.ts), the only values filled in that are translated. */
 const OWN_WORDS = new Set(Object.values(DISTRIBUTION).filter((value): value is string => typeof value === 'string'));
 
@@ -20,13 +38,15 @@ const OWN_WORDS = new Set(Object.values(DISTRIBUTION).filter((value): value is s
 export function uiLang(): UiLang {
   if (!DISTRIBUTION.english) return 'zh';
   if (chosen) return chosen;
+  const stored = storedLang();
+  if (stored) return stored;
   // The first of the languages the browser asks sites for (Chrome: Settings → Languages), the same in
   // every part of the extension.
   const language = String(globalThis.navigator?.language || 'zh').toLowerCase();
   return language.startsWith('zh') ? 'zh' : 'en';
 }
 
-/** Fixes the language (tests, screenshots); undefined goes back to the browser's. */
+/** Fixes the language (a person's choice, tests, screenshots); undefined goes back to the stored choice or the browser's. */
 export function setUiLang(lang: UiLang | undefined): void {
   chosen = lang;
 }
