@@ -2,10 +2,19 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.14
+
+- 统一叫 AmphionLive：界面、提示、文档都改了，助手自我介绍也是 AmphionLive；内置的仓鼠形象改叫 AmphionLive / 夜空 AmphionLive。
+  One name, AmphionLive: in the interface, prompts and docs, and the assistant introduces itself as AmphionLive; the built-in hamster avatars are now AmphionLive / AmphionLive at night.
+- 默认形象是鲸鱼娘：装好插件时就从 AmphionLive 托管服务取（图片仍不在本仓库里）；取不到或只用自己部署的模型服务时，显示内置的 AmphionLive。已经选过形象的不变。
+  The default avatar is the whale maid, fetched from the AmphionLive hosted service when the extension is installed (her pictures are still not in this repository); without it, or with only a model service of your own, the built-in AmphionLive is shown. An avatar you picked stays.
+- 说「退下」后结束对话，点一下形象再开始（去掉了语音唤醒，待机时不再占用时长）。
+  Saying 「退下」 ends the conversation; click the avatar to start again (no more voice wake-up, so standby no longer uses up your minutes).
+
 ## 0.1.13
 
-- 修复 0.1.12 点小安连不上、不能对话的问题（语言切换的改动让后台对话页启动失败）。
-  Fixes 0.1.12, where clicking Xiao An did not connect and you could not talk (the language switch stopped the background conversation page from starting).
+- 修复 0.1.12 点一下形象连不上、不能对话的问题（语言切换的改动让后台对话页启动失败）。
+  Fixes 0.1.12, where clicking AmphionLive did not connect and you could not talk (the language switch stopped the background conversation page from starting).
 
 ## 0.1.12
 
@@ -27,7 +36,7 @@
   Installing is now: download one package and drop it on Chrome's extensions page, on Windows, macOS or Linux, with no folder to find. When there is a newer version, the settings page and toolbar popup say so and how to update.
 - 确认卡、状态提示和高亮换成 AmphionLive 的蓝色，与 AmphionLive 其他界面一致。
   The confirmation card, status and highlight now use AmphionLive's blue, as AmphionLive's other screens do.
-- 不用全双工时，确认提示刚念完马上说「不提交」也能听到（以前会被当成小安自己的回声）。
+- 不用全双工时，确认提示刚念完马上说「不提交」也能听到（以前会被当成 AmphionLive 自己的回声）。
   Without full duplex, "don't submit" said right after the confirmation is read out is now heard (it was taken for the assistant's own echo).
 
 ## 0.1.9
@@ -48,15 +57,15 @@
 
 ## 0.1.7
 
-- 开始试用时已经开着的网页，不用刷新也会换成鲸鱼娘（之前这些页面会仍是小安）。
-  Pages already open when the trial starts switch to the whale maid without a refresh (they used to keep Xiao An).
+- 开始试用时已经开着的网页，不用刷新也会换成鲸鱼娘（之前这些页面仍是原来的形象）。
+  Pages already open when the trial starts switch to the whale maid without a refresh (they used to keep the previous avatar).
 - 设置里加时长的说明更直白。
   Plainer wording in Settings about getting more trial time.
 
 ## 0.1.6
 
-- 用 AmphionLive 托管服务时，默认形象是鲸鱼娘（形象由托管服务提供，不在本仓库里）；自己部署的 AmphionLive 仍是小安。设置里随时可换。
-  With the AmphionLive hosted service the default avatar is the whale maid (provided by the hosted service, not in this repository); with AmphionLive on your own machine it stays Xiao An. Change it in Settings any time.
+- 用 AmphionLive 托管服务时，默认形象是鲸鱼娘（形象由托管服务提供，不在本仓库里）；自己部署的 AmphionLive 仍是内置形象。设置里随时可换。
+  With the AmphionLive hosted service the default avatar is the whale maid (provided by the hosted service, not in this repository); with AmphionLive on your own machine it stays AmphionLive. Change it in Settings any time.
 - 设置页更简洁：「账号」一栏只有账号；这台电脑的 DSH 移到「高级」；添加自己的形象收进折叠项；没装桌面宠物时不再显示它的开关（弹窗里也一样）。
   A simpler Settings page: "Account" has only the account; DSH on this computer moved to "Advanced"; adding your own avatar is folded away; the desktop-pet switch shows only once it is installed (in the popup too).
 - 试用后重开欢迎页，不再出现「连接链接」输入框。
@@ -119,12 +128,12 @@ First open-source release under Apache-2.0, as AmphionLive's browser application
 
 ### 有什么 / What is in it
 
-- Chrome 扩展（MV3）：网页上的小安、工具栏弹窗、侧边栏、设置、欢迎页。对话只用 AmphionLive 全双工，没有三段式，也不用浏览器自带识别或系统朗读。
+- Chrome 扩展（MV3）：网页上的 AmphionLive、工具栏弹窗、侧边栏、设置、欢迎页。对话只用 AmphionLive 全双工，没有三段式，也不用浏览器自带识别或系统朗读。
 - 中英文界面：跟随浏览器语言（网页语言偏好的第一项）；确认、拒绝、待命也能说英文。
   Chinese and English interface, following the browser's language; confirming, declining and standby work in English too.
 - 6 个页面工具：看清单、读内容、点击、填写、打开网址、滚动。网页上的文字只作为数据交给模型。
 - 确认卡：提交、付款、发送、删除前先在页面上高亮按钮并问你，可以点也可以说「确认」「不提交」；120 秒没回答就取消。等确认时说了别的要求，这次不执行，新的要求照常处理。
-- 逐站授权：每个网站第一次用时先问；在网页上点小安开始对话就是允许了这个网页。
+- 逐站授权：每个网站第一次用时先问；在网页上点一下形象开始对话就是允许了这个网页。
 - 执行端：这台电脑的 DSH（`littlea-dsh` 插件），或自己部署的服务端 DSH（只有页面工具）加代理，用户只要一行连接链接。
 - 全双工：AmphionLive 托管服务（扩展里用 AmphionLive 账号登录，企业登录或邀请码注册；或用 4Hz 账号的 API Key 限时体验；也可以把 SK 放在自己的服务端转发），或自建的 AmphionLive-1.0 模型服务（扩展直接连 `ws://`/`wss://`，或服务端 `AMPHIONLIVE_MODEL_URL`）。
 - 模型自己判断：直接回答、用扩展的页面工具做简单的一步（读页面、填一两个字段、点按钮、滚动），或把多步的事委派给 DSH。

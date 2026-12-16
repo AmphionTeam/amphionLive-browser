@@ -1,5 +1,5 @@
 /**
- * 小安's tasks as Amphion Work conversations (packages/dsh-plugin/src/aw-executor.ts), against a fake
+ * AmphionLive's tasks as Amphion Work conversations (packages/dsh-plugin/src/aw-executor.ts), against a fake
  * of Amphion Work's task service (amphion-work docs/xiaoan-tasks.md).
  */
 import {describe, expect, it} from 'vitest';
@@ -36,7 +36,7 @@ function fakeTasks() {
     },
   };
   const emit = (event: Partial<TaskEvent>) => {
-    const full = {taskId: 'sess-1', title: '小安：…', status: 'running', steps: [], ...event} as TaskEvent;
+    const full = {taskId: 'sess-1', title: 'AmphionLive：…', status: 'running', steps: [], ...event} as TaskEvent;
     if (push) push(full);
     else queue.push(full);
   };
@@ -69,7 +69,7 @@ describe('Amphion Work tasks', () => {
     const {calls, emit, lent, say, of, spoken} = setUp();
     say('下载文件夹最新的三个文件叫什么');
     await tick();
-    expect(calls).toEqual(['start 小安: 下载文件夹最新的三个文件叫什么', 'watch sess-1']);
+    expect(calls).toEqual(['start AmphionLive: 下载文件夹最新的三个文件叫什么', 'watch sess-1']);
     expect(lent).toEqual(['sess-1']);
     emit({steps: [{kind: 'run', text: '运行 ls -t ~/Downloads', at: 1}]});
     await tick();
@@ -123,7 +123,7 @@ describe('Amphion Work tasks', () => {
     say('停', 'cancel');
     executor.receive({type: 'task.open', session_id: 's1', task_id: 'sess-1'});
     await tick();
-    expect(calls).toEqual(['start 小安: 查一下天气', 'watch sess-1', 'send sess-1: 金额改成两千四', 'cancel sess-1', 'open sess-1']);
+    expect(calls).toEqual(['start AmphionLive: 查一下天气', 'watch sess-1', 'send sess-1: 金额改成两千四', 'cancel sess-1', 'open sess-1']);
     emit({status: 'stopped'});
     await tick();
     expect(spoken().at(-1)).toBe('result stopped');
@@ -167,7 +167,7 @@ describe('Amphion Work tasks', () => {
       // Says where the task was once, then nothing more.
       watch: (_id, signal) => ({
         async *[Symbol.asyncIterator]() {
-          yield {taskId: 'sess-1', title: '小安：…', status: 'running', steps: [{kind: 'run', text: '运行 ls', at: 1}]} as TaskEvent;
+          yield {taskId: 'sess-1', title: 'AmphionLive：…', status: 'running', steps: [{kind: 'run', text: '运行 ls', at: 1}]} as TaskEvent;
           await new Promise(resolve => signal.addEventListener('abort', resolve));
         },
       }),
@@ -178,7 +178,7 @@ describe('Amphion Work tasks', () => {
     executor.receive({type: 'session.attach', session_id: 's1'});
     executor.receive({type: 'tool_call', name: 'delegate', arguments: {kind: 'task', text: '列一下目录'}});
     await tick();
-    there = {taskId: 'sess-1', title: '小安：…', status: 'running', steps: [{kind: 'run', text: '运行 ls', at: 1}]};
+    there = {taskId: 'sess-1', title: 'AmphionLive：…', status: 'running', steps: [{kind: 'run', text: '运行 ls', at: 1}]};
     t = 1000;
     await new Promise(resolve => setTimeout(resolve, 20));
     expect(sent.filter(f => f.text?.startsWith('result'))).toEqual([]);
@@ -195,7 +195,7 @@ describe('Amphion Work tasks', () => {
     const ending: AmphionWorkTasks = {
       ...tasks,
       watch: () => ({async *[Symbol.asyncIterator]() {}}),
-      status: () => ({taskId: 'sess-1', title: '小安：…', status: 'done', steps: [], result: '好了'}),
+      status: () => ({taskId: 'sess-1', title: 'AmphionLive：…', status: 'done', steps: [], result: '好了'}),
     };
     const executor = new AmphionWorkExecutor(ending, f => sent.push(f), {agentId: 'a', name: 'b', version: '1'});
     executor.receive({type: 'session.attach', session_id: 's1'});

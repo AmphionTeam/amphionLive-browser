@@ -1,5 +1,5 @@
 /**
- * How 小安 stands, as Amphion Work is told over the management link (protocol's BrowserState): the
+ * How AmphionLive stands, as Amphion Work is told over the management link (protocol's BrowserState): the
  * desktop pet, the account login and the versions of the parts. All of it read from what the extension
  * keeps anyway (settings, the pet's state, the pet's version once it has said it).
  */

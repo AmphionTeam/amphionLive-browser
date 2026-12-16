@@ -1,4 +1,4 @@
-// Avatars: the ones that come with 小安, and the xiaoan-avatar/1 packs anyone can make.
+// Avatars: the ones that come with AmphionLive, and the xiaoan-avatar/1 packs anyone can make.
 // @vitest-environment jsdom
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {BUILTIN_AVATARS, createAvatar, dressFor, packImage, readAvatarPack, useWhalePack, type AvatarPack} from '@littlea/kit';

@@ -276,11 +276,11 @@ export class LocalExecutor {
 }
 
 /**
- * Put before a new task's words. The user talks to 小安 in the browser: DSH's own question dialogs
+ * Put before a new task's words. The user talks to AmphionLive in the browser: DSH's own question dialogs
  * (ask_user_question) never reach them, and their words went through speech recognition.
  */
 export const BROWSER_CONTEXT =
-  '［来自浏览器里的小安：用户在浏览器中用语音或文字下达指令，看不到 DSH 窗口。需要问用户时，不要用 ask_user_question 等弹窗工具，' +
+  '［来自浏览器里的 AmphionLive：用户在浏览器中用语音或文字下达指令，看不到 DSH 窗口。需要问用户时，不要用 ask_user_question 等弹窗工具，' +
   '直接用一两句中文提问并结束本轮，用户的回答会作为下一条消息发来。指令可能经过语音识别，数字和同音字可能有误，按上下文判断，拿不准就问。' +
   '提交、付款、发送、删除这类操作，点击时浏览器会自己弹出确认卡问用户，所以用户说了要提交就直接点，不要再口头问一遍；用户没说要提交，就填好后停下。' +
   '回复会被朗读出来，请简短口语化。］';

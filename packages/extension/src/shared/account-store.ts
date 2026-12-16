@@ -55,7 +55,7 @@ export async function saveAccount(grant: Grant): Promise<string> {
 
 /**
  * The login ran out: the tokens go, the name stays with `accountExpired`, so that every place that
- * shows 小安 can say so at once and offer to log in again (not only when the user next talks).
+ * shows AmphionLive can say so at once and offer to log in again (not only when the user next talks).
  */
 export async function expireAccount(): Promise<void> {
   await withStore('readwrite', store => store.delete('login'));
@@ -71,7 +71,7 @@ export async function loginAgain(): Promise<string> {
   // Signed in to Amphion Work on this computer with the company login: that is the login, no window.
   const handed = await handoffLogin({manual: true});
   if (handed) return handed;
-  if (!(await ssoOffered())) throw new Error(t('请在小安设置里用账号登录'));
+  if (!(await ssoOffered())) throw new Error(t('请在 AmphionLive 设置里用账号登录'));
   loggingIn = true;
   try {
     return await saveAccount(await ssoLogin());

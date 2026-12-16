@@ -106,7 +106,7 @@ class PetLink {
         return brain;
       },
       modules: [stateModule, sensorsModule, confirmModule, pet],
-      info: {name: '小安', version: chrome.runtime.getManifest().version},
+      info: {name: 'AmphionLive', version: chrome.runtime.getManifest().version},
       // Its own question runs out first.
       confirmMs: 130_000,
       // A Mac that starts it slowly (WebKit the first time) is not given up on.

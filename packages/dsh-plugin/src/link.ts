@@ -17,7 +17,7 @@
  *
  * While a browser is attached, the page tools it announces in `browser.capabilities` are
  * registered for this agent, and each call is relayed to the page as `browser.request`. On a standing
- * link (nobody talking to 小安 in the browser) every session that starts a turn gets them too, so the
+ * link (nobody talking to AmphionLive in the browser) every session that starts a turn gets them too, so the
  * session in use can act on the page without a command; subagents do not.
  */
 import {createHash, randomBytes, randomInt, timingSafeEqual} from 'node:crypto';
@@ -41,7 +41,7 @@ const PAIR_CODE_TTL_MS = 5 * 60_000;
 const MAX_FRAME_BYTES = 256 * 1024;
 const VERSION = '0.2.0';
 /** This plugin's release (package.json's version; a test keeps them equal). */
-export const PLUGIN_VERSION = '0.1.13';
+export const PLUGIN_VERSION = '0.1.14';
 /** An extension from before the management link does not answer: given up after this long. */
 const MANAGE_TIMEOUT_MS = 3000;
 /** showPet waits for the pet to be on the desktop: the extension answers within 30 s. */
@@ -49,8 +49,8 @@ const SHOW_PET_TIMEOUT_MS = 35_000;
 const PET_LIVE = ['off', 'starting', 'on', 'missing', 'elsewhere', 'gone'] as const;
 export type PetLive = (typeof PET_LIVE)[number];
 const petLiveOf = (value: unknown): PetLive | undefined => (PET_LIVE as readonly unknown[]).includes(value) ? (value as PetLive) : undefined;
-const NOT_CONNECTED = '小安现在没有连着：请先打开 Chrome';
-const UPDATE_FIRST = '请先更新小安';
+const NOT_CONNECTED = 'AmphionLive 现在没有连着：请先打开 Chrome';
+const UPDATE_FIRST = '请先更新 AmphionLive';
 const AGENT_ID = `dsh-browser-${createHash('sha256').update(hostname()).digest('hex').slice(0, 12)}`;
 
 export interface LinkOptions {
@@ -90,7 +90,7 @@ const EXTENSION_ORIGIN = /^chrome-extension:\/\/[a-p]{32}$/;
 export interface LinkView {
   /** off: the link is not open · waiting: open, no browser · attached: a browser is there. */
   link: 'off' | 'waiting' | 'attached';
-  /** conversation: talking to 小安 · standing: there for DSH and a phone to use. */
+  /** conversation: talking to AmphionLive · standing: there for DSH and a phone to use. */
   mode: 'conversation' | 'standing' | null;
   page: {origin: string; title: string} | null;
   /**
@@ -242,14 +242,14 @@ export class BrowserLink {
         await this.start(agent);
         const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
         this.pairCode = {code, expires: this.now() + PAIR_CODE_TTL_MS};
-        return `浏览器配对码：${code}（5 分钟内有效，只能尝试一次）。在 AmphionLive Browser插件的引导页或设置里输入。`;
+        return `浏览器配对码：${code}（5 分钟内有效，只能尝试一次）。在 AmphionLive Browser 插件的引导页或设置里输入。`;
       }
       case 'off':
         await this.stop();
         return '浏览器连接已关闭。';
       case 'settings': {
         const opened = this.openSettings();
-        return opened.ok ? '已在 Chrome 里打开小安设置。' : opened.message;
+        return opened.ok ? '已在 Chrome 里打开 AmphionLive 设置。' : opened.message;
       }
       case 'forget':
         this.writeStore({...this.readStore(), tokens: [], trusted: []});
@@ -264,7 +264,7 @@ export class BrowserLink {
 
   private readonly watchers = new Set<() => void>();
 
-  /** Where 小安 stands, as JSON. */
+  /** Where AmphionLive stands, as JSON. */
   view(): LinkView {
     const peer = this.peer;
     const managed = this.manager ? this.managed : undefined;
@@ -304,7 +304,7 @@ export class BrowserLink {
   }
 
   /**
-   * Opens 小安's settings in the browser (Amphion Work's sidebar, `/browser-link settings`): through
+   * Opens AmphionLive's settings in the browser (Amphion Work's sidebar, `/browser-link settings`): through
    * the management link when it is there, else the browser attached for tasks.
    */
   openSettings(): {ok: true} | {ok: false; message: string} {
@@ -361,7 +361,7 @@ export class BrowserLink {
         const message = typeof frame.message === 'string' ? frame.message.slice(0, 300) : '';
         const live = petLiveOf(frame.petLive);
         const petLive = live ? {petLive: live} : {};
-        this.asked.get(frame.id)?.(frame.ok === true ? {ok: true, ...petLive} : {ok: false, message: message || '小安没能完成', ...petLive});
+        this.asked.get(frame.id)?.(frame.ok === true ? {ok: true, ...petLive} : {ok: false, message: message || 'AmphionLive 没能完成', ...petLive});
       }
     });
     ws.on('close', () => {
@@ -379,7 +379,7 @@ export class BrowserLink {
 
   /**
    * `browser.handoff` on the management link (and only there): a one-time code from Amphion Work for
-   * 小安's server, or {ok:false}. The code goes to the extension and nowhere else, not into the log.
+   * AmphionLive's server, or {ok:false}. The code goes to the extension and nowhere else, not into the log.
    */
   private async handOver(ws: WebSocket, id: unknown): Promise<void> {
     if (typeof id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(id)) return;

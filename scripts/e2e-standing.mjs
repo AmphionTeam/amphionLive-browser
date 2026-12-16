@@ -1,5 +1,5 @@
 // The standing link in the Chrome installed on this machine: with no conversation going on, DSH (and a
-// phone following its session, as Amphion Work does) uses the page in front through 小安's page
+// phone following its session, as Amphion Work does) uses the page in front through AmphionLive's page
 // tools. A submit is asked through DSH's approval (and a site's first use, when not every site is allowed); an ordinary fill is not.
 //
 //   pnpm build:all && node scripts/e2e-standing.mjs
@@ -106,10 +106,10 @@ try {
   const submitted = await use('browser_click', {ref: snap.elements.find(e => e.role === 'button' && e.name === '提交').ref});
   check('同意后提交了', submitted.result.ok && (await page.locator('#done').textContent()) === '已提交');
   check('填的是面前这张表', (await page.locator('[name=who]').inputValue()) === '王一鸣');
-  // Amphion Work's sidebar: 小安's settings, opened through DSH.
+  // Amphion Work's sidebar: AmphionLive's settings, opened through DSH.
   const before = ctx.pages().length;
   log(await link.command(agent, 'settings'));
-  check('经 DSH 打开小安设置', (await (async () => { for (let i = 0; i < 40; i++) { if (ctx.pages().some(p => p.url().includes('options.html'))) return true; await wait(250); } return false; })()) === true, `${before} → ${ctx.pages().length}`);
+  check('经 DSH 打开 AmphionLive 设置', (await (async () => { for (let i = 0; i < 40; i++) { if (ctx.pages().some(p => p.url().includes('options.html'))) return true; await wait(250); } return false; })()) === true, `${before} → ${ctx.pages().length}`);
 } finally {
   await ctx.close();
   await link.stop();

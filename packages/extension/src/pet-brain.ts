@@ -7,7 +7,7 @@ const START_MS = 30_000;
 /** Still this long, the activity's time is a hint to look for a dialog on the computer (activityTime's ASK_MS). */
 const DIALOG_MS = 30_000;
 
-/** What the pet shows next to 小安 beyond the state: what is being done, and what is wrong. */
+/** What the pet shows next to AmphionLive beyond the state: what is being done, and what is wrong. */
 export interface PetStatus {
   label: string;
   issue: string;

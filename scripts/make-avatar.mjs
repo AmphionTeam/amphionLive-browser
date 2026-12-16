@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Makes a 小安 avatar file (xiaoan-avatar/1) from a folder of pictures:
+// Makes an AmphionLive avatar file (xiaoan-avatar/1) from a folder of pictures:
 //   node scripts/make-avatar.mjs <folder> [out.json]
 // The folder: off.png (required), listening.webp, speaking.gif … named after the states, and for quiet
 // times sleep@60.gif (an action called sleep after 60 seconds). avatar.json there may give id, name,

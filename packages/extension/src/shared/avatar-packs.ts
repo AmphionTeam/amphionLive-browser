@@ -28,7 +28,7 @@ export async function removePack(id: string): Promise<void> {
   await chrome.storage.local.set({[KEY]: (await loadPacks()).filter(p => p.id !== id)});
 }
 
-/** What to draw for the choice; 小安 when a pack has gone. */
+/** What to draw for the choice; AmphionLive when a pack has gone. */
 export async function resolveAvatar(choice: AvatarChoice): Promise<AvatarKind | AvatarPack> {
   if (isBuiltinAvatar(choice)) return choice;
   return (await loadPacks()).find(p => `pack:${p.id}` === choice) ?? DISTRIBUTION.avatar;

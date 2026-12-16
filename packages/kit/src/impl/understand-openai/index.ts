@@ -24,7 +24,7 @@ const DELEGATE_TOOL = {
 
 function systemPrompt(turn: Turn, instructions?: string): string {
   const lines = [
-    '你是浏览器里的语音助手「小安」。你的回答会被朗读出来：用口语化的中文，一般一两句话，不用列表、代码、链接或表情。',
+    '你是浏览器里的语音助手「AmphionLive」。你的回答会被朗读出来：用口语化的中文，一般一两句话，不用列表、代码、链接或表情。',
     '你不能直接看到或操作网页。',
   ];
   if (turn.executorAvailable) {

@@ -79,11 +79,11 @@ function render(): void {
   const feed = h('div', {class: 'feed', 'aria-live': 'polite'});
   const entries = view?.transcript ?? [];
   if (!entries.length && !view?.partial && !view?.issue) {
-    feed.append(h('div', {class: 'empty'}, h('b', {}, active() ? t('在听，请说话') : t('和小安说说话')),
-      h('span', {}, active() ? t('可以问问题，也可以让它在当前页面上做事。') : t('点下方「开始对话」，或点页面右下角的小安。'))));
+    feed.append(h('div', {class: 'empty'}, h('b', {}, active() ? t('在听，请说话') : t('和 AmphionLive 说说话')),
+      h('span', {}, active() ? t('可以问问题，也可以让它在当前页面上做事。') : t('点下方「开始对话」，或点页面右下角的形象。'))));
   }
   for (const entry of entries) {
-    const who = entry.role === 'user' ? t('你') : entry.role === 'assistant' ? t('小安') : '';
+    const who = entry.role === 'user' ? t('你') : entry.role === 'assistant' ? t('AmphionLive') : '';
     feed.append(h('div', {class: `cap ${entry.role} ${entry.live ? 'live' : ''}`},
       who ? h('div', {class: 'cap-head'}, `${who} · ${time(entry.at)}`) : null,
       h('div', {class: 'cap-text'}, entry.text)));
@@ -202,7 +202,7 @@ function issueCard(issue: Issue, v: SessionView): HTMLElement {
 function siteCard(origin: string): HTMLElement {
   return h('div', {class: 'card warn'},
     h('div', {class: 't'}, icon('shield'), t('这个网站还没允许')),
-    h('p', {}, t('第一次要在 {site} 上查看或操作时，小安会先问你。始终允许后不再问，提交和发送仍会先问。', {site: new URL(origin).host})),
+    h('p', {}, t('第一次要在 {site} 上查看或操作时，AmphionLive 会先问你。始终允许后不再问，提交和发送仍会先问。', {site: new URL(origin).host})),
     h('div', {class: 'row'}, h('button', {class: 'btn btn-primary grow', onclick: async () => {
       sites = await saveSettings(allowSite(sites, origin, true));
       render();

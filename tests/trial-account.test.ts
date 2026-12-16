@@ -1,4 +1,4 @@
-// 小安's server: a trial account without signing up (XIAOAN_TRIAL_INVITE). Scripted gateway.
+// AmphionLive's server: a trial account without signing up (XIAOAN_TRIAL_INVITE). Scripted gateway.
 import {spawn} from 'node:child_process';
 import {createServer, type Server} from 'node:http';
 import {join} from 'node:path';
@@ -53,7 +53,7 @@ function gateway(uses = 10) {
 
 const trial = (base: string, origin = EXTENSION) => fetch(`${base}/trial`, {method: 'POST', headers: {origin, 'content-type': 'application/json'}, body: '{}'});
 
-describe('a trial account at 小安\'s server', () => {
+describe('a trial account at AmphionLive\'s server', () => {
   it('makes an account of its own for each try, with the invite only the service knows; a few per client', async () => {
     const gw = gateway();
     const {base, log} = await start({XIAOAN_TRIAL_INVITE: INVITE, XIAOAN_TRIAL_MINUTES: '10', LIVECODE_GATEWAY: await listen(gw.server)});

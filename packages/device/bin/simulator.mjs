@@ -30,7 +30,7 @@ const rl = readline.createInterface({input: process.stdin, output: process.stdou
 let sound = 0, answer;
 const d = await connectDevice({
   manifest, transport: webSocketTransport(ws),
-  onState: s => console.log(`（${s}）`), onCaption: c => console.log(`${c.role === 'user' ? '你' : '小安'}：${c.text}`),
+  onState: s => console.log(`（${s}）`), onCaption: c => console.log(`${c.role === 'user' ? '你' : 'AmphionLive'}：${c.text}`),
   onAudio: b => { sound += b.length; }, onClear: () => console.log('［停播］'), onExpress: e => console.log(`［${e.kind} ${e.name} ${e.intensity}］`),
   onConfirm: q => new Promise(r => { console.log(`要确认：${q.title} ${q.detail ?? ''}（y/n）`); answer = v => { answer = undefined; r(v === 'y'); }; }),
   tools: {lamp_set: ({on}) => { console.log(`［台灯${on ? '亮' : '灭'}］`); return `台灯已${on ? '打开' : '关闭'}`; }},

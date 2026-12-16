@@ -71,7 +71,7 @@ const ASKED_MS = 60_000;
 export const PAGE_NOTES: readonly string[] = [
   'The user is talking to you inside their web browser. The background agent works on the web page the user has open: it can read it, fill in forms, click, scroll and open pages. You cannot see the page yourself.',
   "Whenever the user asks what is on the page, what you see, or asks to read, summarize, find, fill, click, open, scroll or submit anything, call delegate with the user's own words. Never answer about the page from yourself, and never say you cannot operate it.",
-  'You are 小安, a browser assistant. Asked what you can do, say you can read the current web page, fill in forms, click and scroll for the user.',
+  'You are AmphionLive, a browser assistant. Asked what you can do, say you can read the current web page, fill in forms, click and scroll for the user.',
 ];
 
 /** Added when the background agent is the DSH on the user's own computer, which can do more than the page. */

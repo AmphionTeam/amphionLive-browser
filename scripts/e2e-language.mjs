@@ -14,8 +14,8 @@ let failed = 0;
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? '✓' : '✗'} ${name}${!ok && detail ? `\n    ${detail}` : ''}`); };
 
 const PAGES = ['welcome.html', 'options.html', 'popup.html', 'sidepanel.html'];
-// What stays Chinese in English: 小安's name, the words one says to it (quoted), the 「中文」 button.
-const leftover = text => text.replace(/「[^」]*」/g, '').replace(/小安|中文|Language \/ 语言/g, '').split('\n').filter(line => /[一-鿿]/.test(line)).map(l => l.trim()).slice(0, 8);
+// What stays Chinese in English: the words one says to it (quoted) and the 「中文」 button. 小安 is nowhere, in either language.
+const leftover = text => [...text.split('\n').filter(line => /小安|Xiao An/.test(line)), ...text.replace(/「[^」]*」/g, '').replace(/中文|Language \/ 语言/g, '').split('\n').filter(line => /[\u4e00-\u9fff]/.test(line))].map(l => l.trim()).slice(0, 8);
 
 /** Everything a person reads on the page: its text, labels, placeholders, the folded parts opened. */
 const words = page => page.evaluate(() => {
@@ -59,7 +59,8 @@ async function open(ctx, id, name) {
   const {ctx, id, done} = await chrome('zh-CN');
   try {
     const welcome = await open(ctx, id, 'welcome.html');
-    check('中文 Chrome：欢迎页是中文', /开始试用/.test(await words(welcome)));
+    const zhWords = await words(welcome);
+    check('中文 Chrome：欢迎页是中文，没有「小安」', /[\u4e00-\u9fff]/.test(zhWords.replace(/中文|Language \/ 语言/g, '')) && !/小安/.test(zhWords));
     const options = await open(ctx, id, 'options.html');
     check('页头有 中文 / English', await options.getByRole('button', {name: 'English'}).isVisible());
     check('现在按下的是「中文」', (await options.getByRole('button', {name: '中文'}).getAttribute('aria-pressed')) === 'true');

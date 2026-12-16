@@ -221,7 +221,7 @@ describe('DSH plugin: tasks', () => {
     const client = await paired(context);
     delegate(client, 'task', '帮我填一下报销单');
     await vi.waitFor(() => expect(context.agent.followups).toHaveLength(1));
-    expect(context.agent.followups[0]).toMatch(/^［来自浏览器里的小安.*不要用 ask_user_question.*］\n\n帮我填一下报销单$/s);
+    expect(context.agent.followups[0]).toMatch(/^［来自浏览器里的 AmphionLive.*不要用 ask_user_question.*］\n\n帮我填一下报销单$/s);
     expect(await client.next('task.update')).toMatchObject({task_id: 't-1', status: 'running', title: '帮我填一下报销单'});
     context.event('turn/start', {turn: 1});
     context.event('tool/call', {turn: 1, step: 1, callId: 'x', name: 'browser_fill', arguments: '{"ref":"s1e2","text":"王一鸣"}'});
@@ -303,7 +303,7 @@ describe('DSH plugin: tasks', () => {
   });
 });
 
-describe('DSH plugin: the standing link (DSH and a phone use the browser while nobody talks to 小安)', () => {
+describe('DSH plugin: the standing link (DSH and a phone use the browser while nobody talks to AmphionLive)', () => {
   let token = '';
   async function standing(context: ReturnType<typeof setup>): Promise<Client> {
     const first = await paired(context);
@@ -354,7 +354,7 @@ describe('DSH plugin: the standing link (DSH and a phone use the browser while n
     expect(await decide({name: 'bash', arguments: {}}, async () => ({kind: 'allow'}))).toEqual({kind: 'allow'});
   });
 
-  it('tells other plugins where 小安 stands (livecodeBrowser/status), and opens its settings when asked', async () => {
+  it('tells other plugins where AmphionLive stands (livecodeBrowser/status), and opens its settings when asked', async () => {
     const context = setup();
     const {LinkStatusRemote} = await import('../packages/dsh-plugin/src/link.js');
     const remote = new LinkStatusRemote(context.link);
@@ -365,7 +365,7 @@ describe('DSH plugin: the standing link (DSH and a phone use the browser while n
     expect(remote.openSettings()).toMatchObject({ok: false});
     const client = await standing(context);
     await vi.waitFor(() => expect(views.at(-1)).toEqual({link: 'attached', mode: 'standing', page: {origin: 'https://oa.example.com', title: '报销'}, pet: null, petLive: null, account: null, versions: null}));
-    expect(await context.link.command(context.agent, 'settings')).toBe('已在 Chrome 里打开小安设置。');
+    expect(await context.link.command(context.agent, 'settings')).toBe('已在 Chrome 里打开 AmphionLive 设置。');
     expect(await client.next('browser.open')).toMatchObject({what: 'settings'});
     expect(remote.openSettings()).toEqual({ok: true});
     await client.next('browser.open', 1);
@@ -446,7 +446,7 @@ describe('DSH plugin: managed from Amphion Work (the management link)', () => {
     return {remote, client};
   }
 
-  it('shows how 小安 stands as the extension tells it, without a session or page tools, and forgets it when it goes', async () => {
+  it('shows how AmphionLive stands as the extension tells it, without a session or page tools, and forgets it when it goes', async () => {
     const context = setup();
     const {remote, client} = await managed(context);
     const abort = new AbortController();
@@ -490,7 +490,7 @@ describe('DSH plugin: managed from Amphion Work (the management link)', () => {
     const context = setup();
     const {LinkStatusRemote} = await import('../packages/dsh-plugin/src/link.js');
     const remote = new LinkStatusRemote(context.link);
-    expect(await remote.setPet({show: true})).toEqual({ok: false, message: '小安现在没有连着：请先打开 Chrome'});
+    expect(await remote.setPet({show: true})).toEqual({ok: false, message: 'AmphionLive 现在没有连着：请先打开 Chrome'});
     expect(remote.openSettings()).toMatchObject({ok: false});
     const {client} = await managed(context);
     client.send(state);
@@ -499,7 +499,7 @@ describe('DSH plugin: managed from Amphion Work (the management link)', () => {
     try {
       const answer = remote.login();
       await vi.advanceTimersByTimeAsync(3100);
-      expect(await answer).toEqual({ok: false, message: '请先更新小安'});
+      expect(await answer).toEqual({ok: false, message: '请先更新 AmphionLive'});
     } finally {
       vi.useRealTimers();
     }

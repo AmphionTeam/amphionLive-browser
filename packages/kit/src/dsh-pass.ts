@@ -1,6 +1,6 @@
 /**
  * A 4Hz account's pass for DSH. The gateway gives it in a call the realtime voice makes through 4Hz's
- * APIHub (session.littlea); the executor of 小安's server (exec-local-dsh, relay) shows it instead of an
+ * APIHub (session.littlea); the executor of AmphionLive's server (exec-local-dsh, relay) shows it instead of an
  * access code, and is told when one comes, so it connects as soon as the call has started.
  */
 type Listener = () => void;

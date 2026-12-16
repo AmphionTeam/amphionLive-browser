@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小安 on a server: a DSH in server mode (the littlea-dsh plugin, one session per visitor,
+// AmphionLive on a server: a DSH in server mode (the littlea-dsh plugin, one session per visitor,
 // page tools only) and the proxy in front of it, started together.
 //
 //   XIAOAN_ACCESS_CODES=<code,…>  FOURHZ_API_KEY=…  MODEL_BASE_URL=https://…/v1  MODEL=…  MODEL_API_KEY=…

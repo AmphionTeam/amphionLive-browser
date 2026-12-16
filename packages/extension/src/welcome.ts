@@ -1,5 +1,5 @@
 /**
- * First run: one page, one button. Without DSH on this computer (a customer trying 小安, most people)
+ * First run: one page, one button. Without DSH on this computer (a customer trying AmphionLive, most people)
  * it asks for nothing but a trial link or connection code, or the company login; installed from the
  * trial page (#trial) it already has the code. DSH on this computer is looked for and, when found, used.
  * The microphone is asked for by the button.
@@ -16,7 +16,7 @@ import {LINK_NAME, inviteCode, pastedService} from './shared/trial.js';
 import {HAS_ACCOUNT, loginOffered, redeemInvite, startTrial, trialOffered} from './shared/account.js';
 import {brandHeader} from './shared/brand.js';
 import {saveAccount} from './shared/account-store.js';
-import {loadWhale} from './shared/whale.js';
+import {fetchDefaultWhale, loadWhale} from './shared/whale.js';
 import {adoptInstalledService, effectiveSlots, loadSettings, saveSettings, type Settings} from './shared/settings.js';
 import {DISTRIBUTION, htmlLang, t} from '@littlea/kit';
 import {followUiLang} from './shared/ui-lang.js';
@@ -155,7 +155,7 @@ function renderSimple(): void {
   app.replaceChildren(h('div', {class: 'welcome'},
     h('div', {class: 'intro'},
       h('div', {class: 'hero'}, pet.element),
-      h('h1', {}, t('你好，我是小安')),
+      h('h1', {}, t('你好，我是 AmphionLive')),
       h('p', {class: 'lead'}, t('你说话，我回答；也能帮你读当前网页、填表、找入口。')),
       h('p', {class: 'small', id: 'how'}, t('全双工对话：可以边听边说、随时打断。声音发送到 AmphionLive 托管服务处理并录音；用自己部署的模型服务时只发给它。'))),
     h('div', {class: 'card panel'}, ...[trialBox(), accountBox(), more].filter((node): node is HTMLElement => node !== null))));
@@ -182,7 +182,7 @@ function refreshButton(): void {
 /** Looks for DSH; it may still be starting (the installer restarts it), so it looks again by itself. */
 async function look(): Promise<void> {
   link = await probeLocalDsh(extensionEnv());
-  // Found and trusted: the standing link (DSH using this browser when nobody talks to 小安) may start.
+  // Found and trusted: the standing link (DSH using this browser when nobody talks to AmphionLive) may start.
   if (link === 'linked') void chrome.runtime.sendMessage({type: 'core.ensure'}).then(() => chrome.runtime.sendMessage({target: 'offscreen', type: 'standing'})).catch(() => undefined);
   // Typing a pairing code or a key is not interrupted by a redraw that changes nothing.
   if (view === 'setup' && (link === 'linked' || !document.activeElement?.matches('input, #account-box *'))) render();
@@ -205,8 +205,8 @@ function dshBox(): HTMLElement | null {
   const input = h('input', {class: 'input otp', inputmode: 'numeric', maxlength: 6, placeholder: '000000', 'aria-label': t('配对码'), value: code, autocomplete: 'off',
     oninput: (e: Event) => { code = (e.target as HTMLInputElement).value.replace(/\D/g, ''); (document.getElementById('pair') as HTMLButtonElement).disabled = code.length !== 6 || busy; }});
   return h('div', {class: 'box'},
-    h('b', {}, t('这台电脑有 {app}，还不认识小安（可选）', {app: DISTRIBUTION.dshApp})),
-    h('p', {class: 'small'}, t('想让小安用这台电脑的 {app} 办事：{how}。不需要的话不用管。', {app: DISTRIBUTION.dshApp, how: DISTRIBUTION.dshAdd})),
+    h('b', {}, t('这台电脑有 {app}，还不认识 AmphionLive（可选）', {app: DISTRIBUTION.dshApp})),
+    h('p', {class: 'small'}, t('想让 AmphionLive 用这台电脑的 {app} 办事：{how}。不需要的话不用管。', {app: DISTRIBUTION.dshApp, how: DISTRIBUTION.dshAdd})),
     h('div', {class: 'row'},
       h('button', {class: 'btn btn-quiet', onclick: () => { link = 'checking'; render(); void look(); }}, t('重新检测'))),
     pairingOpen
@@ -240,7 +240,7 @@ function linkBox(): HTMLElement | null {
   if (trial) {
     const before = settings.account || (settings.service && settings.service !== trial.link);
     return h('div', {class: 'box ok-row'}, h('span', {class: 'dot ok'}), h('div', {}, h('b', {}, t('服务已就绪')),
-      h('p', {class: 'small'}, before ? t('小安会改用这个连接链接（原来的登录或连接码不再使用）。') : t('不用装别的软件，也不用登录。'))));
+      h('p', {class: 'small'}, before ? t('AmphionLive 会改用这个连接链接（原来的登录或连接码不再使用）。') : t('不用装别的软件，也不用登录。'))));
   }
   // Connected by the installer, or before: nothing to paste.
   if (connected) return h('div', {class: 'box ok-row'}, h('span', {class: 'dot ok'}), h('div', {}, h('b', {}, t('已连接云端服务')), h('p', {class: 'small'}, t('不用装别的软件，也不用登录。'))));
@@ -288,7 +288,7 @@ function renderSetup(): void {
   const pet = createAvatar(settings.avatar.startsWith('pack:') ? DISTRIBUTION.avatar : (settings.avatar as AvatarKind));
   pet.update({phase: missing() ? 'off' : 'listening'});
   app.replaceChildren(...[
-    h('div', {class: 'hero'}, pet.element), h('h1', {}, t('你好，我是小安')),
+    h('div', {class: 'hero'}, pet.element), h('h1', {}, t('你好，我是 AmphionLive')),
     h('p', {class: 'lead'}, t('你说话，我回答；也能帮你读当前网页、填表、找入口。')),
     // The company build: the login first; a link (from someone else) folded under it, and gone once signed in.
     ...(DISTRIBUTION.duplexOnly || trial || pastedService(service) || linking ? [linkBox(), accountBox()] : [accountBox(), settings.account ? null : foldedLink()]),
@@ -388,8 +388,8 @@ async function askMic(): Promise<void> {
 }
 
 /**
- * On a Mac: 小安 on the desktop as well, seen whatever program is in front. Said here, at the end of
- * the first steps, and where it is switched later — the pet itself comes with Amphion Work's 「添加小安」.
+ * On a Mac: AmphionLive on the desktop as well, seen whatever program is in front. Said here, at the end of
+ * the first steps, and where it is switched later — the pet itself comes with Amphion Work's 「添加 AmphionLive」.
  */
 let petAsked = false;
 function petOffer(): HTMLElement | null {
@@ -399,8 +399,8 @@ function petOffer(): HTMLElement | null {
   return h('div', {class: 'box'},
     h('b', {}, t('放到桌面上')),
     h('p', {class: 'small'}, on
-      ? t('已经放到桌面上了：切到别的程序也看得见，点它就能说话。以后在 {where}工具栏的小安里开关。', {where: DISTRIBUTION.petSwitch})
-      : t('切到别的程序也看得见，点它就能说话。以后在 {where}工具栏的小安里开关。', {where: DISTRIBUTION.petSwitch})),
+      ? t('已经放到桌面上了：切到别的程序也看得见，点它就能说话。以后在 {where}工具栏的 AmphionLive 里开关。', {where: DISTRIBUTION.petSwitch})
+      : t('切到别的程序也看得见，点它就能说话。以后在 {where}工具栏的 AmphionLive 里开关。', {where: DISTRIBUTION.petSwitch})),
     on ? null : h('button', {class: 'btn btn-quiet', id: 'pet-on', disabled: petAsked, onclick: () => {
       petAsked = true;
       void saveSettings({desktopPet: true}).then(next => {
@@ -415,10 +415,10 @@ function renderDone(): void {
   pet.update({phase: 'listening'});
   const offer = petOffer();
   app.replaceChildren(h('div', {class: 'hero'}, pet.element), h('h1', {}, t('准备好了')),
-    h('p', {class: 'lead'}, trial?.tabId !== undefined ? t('回到原来的网页，点右下角的小安，说「这页讲的是什么」或「帮我把表填好」。') : t('打开任意网页，点右下角的小安，直接说要做的事。')),
+    h('p', {class: 'lead'}, trial?.tabId !== undefined ? t('回到原来的网页，点右下角的形象，说「这页讲的是什么」或「帮我把表填好」。') : t('打开任意网页，点右下角的形象，直接说要做的事。')),
     h('div', {class: 'box'}, h('span', {class: 'small'}, t('说句话试试麦克风，下面的条会动：')), h('div', {class: 'meter'}, h('span', {}))),
     ...(offer ? [offer] : []),
-    h('div', {class: 'foot-btns'}, h('span', {class: 'note'}, t('右键小安可以打开侧边栏和设置')),
+    h('div', {class: 'foot-btns'}, h('span', {class: 'note'}, t('右键点形象可以打开侧边栏和设置')),
       h('button', {class: 'btn btn-primary', id: 'done', onclick: () => {
         cancelAnimationFrame(meterTimer);
         if (trial?.tabId !== undefined) void chrome.tabs.update(trial.tabId, {active: true}).catch(() => undefined);
@@ -426,7 +426,10 @@ function renderDone(): void {
       }}, trial?.tabId !== undefined ? t('回到原来的网页试一试') : t('知道了'))));
 }
 
-void adoptInstalledService().catch(() => undefined).then(() => loadWhale()).then(() => loadSettings()).then(async loaded => {
+// 鲸鱼娘 first (a build without her pictures fetches them; at most a few seconds), then the page.
+void adoptInstalledService().catch(() => undefined)
+  .then(() => Promise.race([fetchDefaultWhale().catch(() => undefined), new Promise(resolve => setTimeout(resolve, 4000))]))
+  .then(() => loadWhale()).then(() => loadSettings()).then(async loaded => {
   settings = loaded;
   service = settings.service;
   connected = parseService(service) !== undefined;

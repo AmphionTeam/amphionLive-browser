@@ -108,7 +108,7 @@ if (flag('--uninstall')) {
   rmSync(target, {recursive: true, force: true});
   if (existsSync(linkStore)) trust(() => []);
   installProfile();
-  console.log('\n✓ 已从 DSH 移除小安插件。重启 DSH 桌面版后生效。\n');
+  console.log('\n✓ 已从 DSH 移除 AmphionLive 插件。重启 DSH 桌面版后生效。\n');
   process.exit(0);
 }
 
@@ -145,10 +145,10 @@ if (trustOrigin) {
 }
 if (flag('--quiet')) process.exit(process.exitCode ?? 0);
 console.log(`
-✓ 小安的 DSH 插件 ${version} 已装好。
+✓ AmphionLive 的 DSH 插件 ${version} 已装好。
 
 下一步：
   1. 完全退出 DSH 桌面版（⌘Q），再重新打开。
   2. 在 DSH 里打开一个会话，先随便发一句话，再输入  /browser-link pair
-  3. 把显示的 6 位配对码填到浏览器里小安的引导页。
+  3. 把显示的 6 位配对码填到浏览器里 AmphionLive 的引导页。
 `);

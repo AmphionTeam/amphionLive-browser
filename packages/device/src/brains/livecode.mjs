@@ -85,7 +85,7 @@ export class AmphionLiveBrain extends Brain {
   }
 }
 
-/** A ticket source from a 小安 connection link (https://host/xiaoan#code). */
+/** A ticket source from an AmphionLive connection link (https://host/xiaoan#code). */
 export const ticketFromLink = link => async () => {
   const [base, code] = link.split('#');
   const response = await fetch(`${base}/voice-ticket`, {method: 'POST', headers: {Authorization: `Bearer ${code}`}});

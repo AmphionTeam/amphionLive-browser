@@ -265,7 +265,7 @@ export class FloatingWidget implements Highlighter {
     this.avatar.update({phase: view.phase, ...(badge ? {badge} : {})});
     const active = view.phase !== 'off';
     this.avatar.element.setAttribute('aria-label',
-      view.phase === 'standby' ? t('小安：待机中，点击唤醒') : active ? t('小安：{phase}，点击结束对话', {phase: PHASE_LABEL[view.phase]}) : t('小安：点击开始对话'));
+      view.phase === 'standby' ? t('AmphionLive：待机中，点击唤醒') : active ? t('AmphionLive：{phase}，点击结束对话', {phase: PHASE_LABEL[view.phase]}) : t('AmphionLive：点击开始对话'));
     this.endItem.hidden = !active;
 
     let label = PHASE_LABEL[view.phase];
@@ -325,7 +325,7 @@ export class FloatingWidget implements Highlighter {
 
   private renderCaption(view: SessionView): void {
     if (this.renderHeard(view)) return;
-    this.who.textContent = t('小安');
+    this.who.textContent = t('AmphionLive');
     const reply = [...view.transcript].reverse().find(entry => entry.role === 'assistant');
     const now = Date.now();
     // While a confirmation card is up it asks the same question; the bubble would only crowd it.
@@ -442,7 +442,7 @@ export class FloatingWidget implements Highlighter {
       if (top < 8) top = Math.min(height - cardHeight - 8, rect.bottom + gap);
       left = clampX(rect.right - cardWidth);
     }
-    // Keep clear of 小安 itself and its status pill (bottom corner).
+    // Keep clear of AmphionLive itself and its status pill (bottom corner).
     for (const own of [this.avatar.element, this.pill]) {
       const r = own.getBoundingClientRect();
       const overlaps = r.width > 0 && left < r.right && left + cardWidth > r.left && top < r.bottom && top + cardHeight > r.top;

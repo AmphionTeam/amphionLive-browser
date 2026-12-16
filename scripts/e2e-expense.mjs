@@ -6,7 +6,7 @@
 // refused (nothing is submitted), asked again, changed while it waits (住宿费 2360 → 2400) and
 // confirmed (submitted once, with 2400). Another site is asked about before it is read, and refused.
 // A long answer is cut in on. With SERVER_PID, that process is stopped at the end and the user must
-// be told the connection is gone. The page the conversation starts on (小安 clicked there) is allowed
+// be told the connection is gone. The page the conversation starts on (AmphionLive clicked there) is allowed
 // for it by that click.
 //
 // The microphone is Chrome's fake device playing one WAV made with macOS `say` (never a real

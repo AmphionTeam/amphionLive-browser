@@ -62,7 +62,7 @@ describe('desktop pet', () => {
       await opened();
       q('.avatar').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true}));
       buttons('.menu').find(b => b.textContent === '隐藏桌面宠物')!.click();
-      expect(q('.box:not(.menu):not(.card) .text').textContent).toContain(`想叫我回来：${DISTRIBUTION.petSwitch}Chrome 工具栏里的小安`);
+      expect(q('.box:not(.menu):not(.card) .text').textContent).toContain(`想叫我回来：${DISTRIBUTION.petSwitch}Chrome 工具栏里的 AmphionLive`);
       expect(actions).toEqual([]);
       await vi.advanceTimersByTimeAsync(4100);
       expect(actions).toEqual(['hide']);

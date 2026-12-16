@@ -23,11 +23,11 @@ export interface Distribution {
   dshAdd: string;
   /** An account login, as named to people; '' none. */
   login: string;
-  /** Where else the desktop pet is switched on, before 「工具栏的小安」 ('' nowhere else). */
+  /** Where else the desktop pet is switched on, before 「工具栏的 AmphionLive」 ('' nowhere else). */
   petSwitch: string;
   /** How the desktop pet gets onto this computer, as told to people. */
   petInstall: string;
-  /** The avatar people get until they pick one: 'whale', 'pet' (小安), 'night', 'robot' or 'orb'. */
+  /** The avatar people get until they pick one: 'whale', 'pet' (AmphionLive), 'night', 'robot' or 'orb'. */
   avatar: 'orb' | 'pet' | 'night' | 'robot' | 'whale';
   /** Until people choose: every site may be read and operated (true), or each is asked about at its first use. */
   allSites: boolean;
@@ -53,7 +53,7 @@ export const DISTRIBUTION: Distribution = {
   dshAdd: '在 DSH 会话里执行 /browser-link pair，把配对码填到设置里（用 pnpm install-local 装的不用配对）',
   login: '账号登录',
   petSwitch: '',
-  avatar: 'pet', // 小安's own drawing
+  avatar: 'whale', // 鲸鱼娘, from the hosted service (extension whale.ts); the hamster is drawn until she arrives
   allSites: false, // a site is not read or operated before its first use is allowed
   modelPageTools: true,
   fourhzDsh: '', // a 4Hz account's trial stays the service's own business: not offered here

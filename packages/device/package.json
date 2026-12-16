@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "xiaoan-device/1: the open protocol robots, desktop pets and other devices join 小安 with; host, client, simulator, conformance checks",
+  "description": "xiaoan-device/1: the open protocol robots, desktop pets and other devices join AmphionLive with; host, client, simulator, conformance checks",
   "exports": {
     ".": "./src/index.mjs",
     "./client": "./src/client.mjs",

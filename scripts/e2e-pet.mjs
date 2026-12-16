@@ -54,7 +54,7 @@ const {createHash} = await import('node:crypto');
 const id = [...createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex').slice(0, 32)].map(d => String.fromCharCode(97 + parseInt(d, 16))).join('');
 mkdirSync(join(profile, 'NativeMessagingHosts'), {recursive: true});
 const hostFile = join(profile, 'NativeMessagingHosts', 'com.amphionlive.littlea.pet.json');
-const hostManifest = JSON.stringify({name: 'com.amphionlive.littlea.pet', description: '小安桌面宠物', path: hostScript, type: 'stdio', allowed_origins: [`chrome-extension://${id}/`]});
+const hostManifest = JSON.stringify({name: 'com.amphionlive.littlea.pet', description: 'AmphionLive 桌面宠物', path: hostScript, type: 'stdio', allowed_origins: [`chrome-extension://${id}/`]});
 
 const seen = [];
 let pet, petUp = 0;

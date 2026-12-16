@@ -40,7 +40,7 @@ let pairMessage: {text: string; ok: boolean} | undefined;
 let pairing = false;
 let pairCode = '';
 let saveNote = '';
-/** A newer 小安 on the download site, in words (version.ts). */
+/** A newer AmphionLive on the download site, in words (version.ts). */
 let newer: string | undefined;
 let pet: PetState = 'off';
 
@@ -99,12 +99,12 @@ function generalSection(): HTMLElement {
       // A build of full duplex only has nothing to switch.
       DISTRIBUTION.duplexOnly ? null : duplexRow(),
       // Where the desktop pet is not part of the install (the open edition), only once it is on.
-      DISTRIBUTION.petSwitch || settings.desktopPet ? switchRow(t('桌面宠物'), settings.desktopPet ? PET_STATE_TEXT[pet] : t('小安放到桌面上，网页上不再显示。'), settings.desktopPet, on => saveSettings({desktopPet: on})) : null,
-      switchRow(t('跟随当前标签页'), settings.followTab ? t('你切到哪个标签页，小安就看哪个。') : t('一直看开始对话的那个标签页。'), settings.followTab, on => saveSettings({followTab: on}))),
+      DISTRIBUTION.petSwitch || settings.desktopPet ? switchRow(t('桌面宠物'), settings.desktopPet ? PET_STATE_TEXT[pet] : t('AmphionLive 放到桌面上，网页上不再显示。'), settings.desktopPet, on => saveSettings({desktopPet: on})) : null,
+      switchRow(t('跟随当前标签页'), settings.followTab ? t('你切到哪个标签页，AmphionLive 就看哪个。') : t('一直看开始对话的那个标签页。'), settings.followTab, on => saveSettings({followTab: on}))),
     saveNote ? h('p', {class: 'note', role: 'status'}, saveNote) : null);
 }
 
-/** Two questions, each showing only what concerns this person: how 小安 gets in, and who does the work. */
+/** Two questions, each showing only what concerns this person: how AmphionLive gets in, and who does the work. */
 function accountSectionAll(): HTMLElement {
   return h('section', {id: 'account'},
     head(t('账号')), signInPart(),
@@ -126,7 +126,7 @@ function signInPart(): HTMLElement {
   if (service) {
     return h('div', {class: 'stack'}, serviceBox(),
       h('details', {class: 'more'}, h('summary', {}, t('有 AmphionLive 账号：改用{login}', {login: DISTRIBUTION.login})),
-        account.element('', t('用你自己的账号：小安记住的内容、对话记录和用量都只算你的，不占这个连接码的名额。'))));
+        account.element('', t('用你自己的账号：AmphionLive 记住的内容、对话记录和用量都只算你的，不占这个连接码的名额。'))));
   }
   return h('div', {class: 'stack'},
     account.element('', t('用公司{login}，就有自己的账号。', {login: DISTRIBUTION.login})),
@@ -245,7 +245,7 @@ async function diagnosticsText(): Promise<string> {
   const log = typeof live === 'string' && live ? live : Array.isArray(stored) ? stored.join('\n') : '';
   const plan = effectiveSlots(settings);
   const head = [
-    `小安 ${chrome.runtime.getManifest().version}，${new Date().toLocaleString('zh-CN')}`,
+    `AmphionLive ${chrome.runtime.getManifest().version}，${new Date().toLocaleString('zh-CN')}`,
     navigator.userAgent,
     `方式：${plan.label}${plan.duplex ? '，全双工' : '，三段式'}；${(['recognizer', 'understander', 'speaker', 'executor'] as const).map(slot => plan.slots[slot]?.id ?? '无').join(' / ')}`,
     `${DISTRIBUTION.login}：${settings.account ? '有' : '无'}；连接码：${settings.service ? '有' : '无'}；${DISTRIBUTION.dshApp}：${paired ? '已连接' : '未连接'}；本机优先：${settings.preferLocalDsh ? '开' : '关'}；${DISTRIBUTION.dshApp} 用浏览器：${settings.remoteBrowser ? '开' : '关'}；跟随标签页：${settings.followTab ? '开' : '关'}；桌面宠物：${settings.desktopPet ? PET_STATE_TEXT[pet] : '关'}；形象：${settings.avatar}`,
@@ -400,13 +400,13 @@ function pairSection(): HTMLElement {
       h('p', {class: 'small'}, usesLocal
         ? t('先在上面选一种方式连上，之后由云端帮你读网页、填表、点按钮。')
         : t('帮你读网页、填表、点按钮。')),
-      h('p', {class: 'small'}, t('想让小安也办电脑上的事（文件、命令、应用）：装上 {app}，{add}。', {app: DISTRIBUTION.dshApp, add: DISTRIBUTION.dshAdd})));
+      h('p', {class: 'small'}, t('想让 AmphionLive 也办电脑上的事（文件、命令、应用）：装上 {app}，{add}。', {app: DISTRIBUTION.dshApp, add: DISTRIBUTION.dshAdd})));
   }
   const about = dshNow === 'checking' ? t('正在看 {app} 开着没有…', {app: DISTRIBUTION.dshApp})
     : live ? (usesLocal || prefers ? t('开着，事情交给它办：网页和电脑上的事都能做。') : t('开着，但现在用的是云端（下面的开关可改）。'))
-      : paired ? (usesLocal ? t('{app} 现在没开，小安办不了事：请打开 {app}。', {app: DISTRIBUTION.dshApp}) : t('{app} 现在没开，事情先交给云端办。', {app: DISTRIBUTION.dshApp}))
-        : dshNow === 'unpaired' ? t('{app} 开着，但还不认识小安：{add}，或用下面的配对码连上。', {app: DISTRIBUTION.dshApp, add: DISTRIBUTION.dshAdd})
-          : t('还没连上，现在小安办不了事：先打开 {app}。', {app: DISTRIBUTION.dshApp});
+      : paired ? (usesLocal ? t('{app} 现在没开，AmphionLive 办不了事：请打开 {app}。', {app: DISTRIBUTION.dshApp}) : t('{app} 现在没开，事情先交给云端办。', {app: DISTRIBUTION.dshApp}))
+        : dshNow === 'unpaired' ? t('{app} 开着，但还不认识 AmphionLive：{add}，或用下面的配对码连上。', {app: DISTRIBUTION.dshApp, add: DISTRIBUTION.dshAdd})
+          : t('还没连上，现在 AmphionLive 办不了事：先打开 {app}。', {app: DISTRIBUTION.dshApp});
   const head = h('div', {class: 'row spread'},
     h('div', {}, h('b', {}, t('这台电脑的 {app}', {app: DISTRIBUTION.dshApp})), h('p', {class: 'small'}, about)),
     live ? h('span', {class: 'chip'}, h('span', {class: 'dot ok'}), t('开着')) : paired && dshNow === 'offline' ? h('span', {class: 'chip'}, h('span', {class: 'dot wait'}), t('没开')) : null);
@@ -415,8 +415,8 @@ function pairSection(): HTMLElement {
     : t('总是交给云端，只能办网页上的事。'), settings.preferLocalDsh, on => saveSettings({preferLocalDsh: on})) : null;
   prefer?.classList.add('inset');
   const remote = switchRow(t('允许 {app} 使用这台电脑的浏览器', {app: DISTRIBUTION.dshApp}), settings.remoteBrowser
-    ? t('没在对话时，电脑和手机上的 {app} 也能让小安操作网页；提交、付款之前先问你。', {app: DISTRIBUTION.dshApp})
-    : t('只有和小安对话时，{app} 才能操作网页。', {app: DISTRIBUTION.dshApp}), settings.remoteBrowser, on => saveSettings({remoteBrowser: on}));
+    ? t('没在对话时，电脑和手机上的 {app} 也能让 AmphionLive 操作网页；提交、付款之前先问你。', {app: DISTRIBUTION.dshApp})
+    : t('只有和 AmphionLive 对话时，{app} 才能操作网页。', {app: DISTRIBUTION.dshApp}), settings.remoteBrowser, on => saveSettings({remoteBrowser: on}));
   remote.classList.add('inset');
   if (paired) {
     return h('div', {class: 'box', id: 'pair'}, head, prefer, remote,
@@ -436,7 +436,7 @@ function pairSection(): HTMLElement {
       pairCode = '';
       paired = true;
       pairMessage = {text: t('已连接这台电脑的 {app}（{name}）', {app: DISTRIBUTION.dshApp, name}), ok: true};
-      // DSH may now use this browser when nobody talks to 小安 (if that is switched on).
+      // DSH may now use this browser when nobody talks to AmphionLive (if that is switched on).
       void chrome.runtime.sendMessage({target: 'offscreen', type: 'standing'} satisfies OffscreenMessage).catch(() => undefined);
     } catch (error) {
       pairMessage = {text: (error as Error).message, ok: false};
@@ -466,10 +466,10 @@ const switchRow = (title: string, about: string, checked: boolean, change: (on: 
     render();
   }}));
 
-/** Which sites 小安 may operate, and the ones she was told about once: allowed, stopped, or not shown on. */
+/** Which sites AmphionLive may operate, and the ones she was told about once: allowed, stopped, or not shown on. */
 function sitesBox(): HTMLElement | null {
   const all = switchRow(t('所有网站都可以操作'), settings.allSites
-    ? t('小安直接查看和操作你打开的网页，不用每个网站先允许；提交、付款、删除之前仍会先问你。')
+    ? t('AmphionLive 直接查看和操作你打开的网页，不用每个网站先允许；提交、付款、删除之前仍会先问你。')
     : t('每个网站第一次要查看或操作时先问你。'), settings.allSites, on => saveSettings({allSites: on}));
   const list = (title: string, sites: string[], remove: (origin: string) => Promise<Settings>) => sites.length
     ? h('div', {}, h('h2', {}, t('{title}（{count}）', {title, count: sites.length})),
@@ -477,8 +477,8 @@ function sitesBox(): HTMLElement | null {
         h('button', {class: 'icon-btn', 'aria-label': t('移除 {site}', {site: origin}), onclick: async () => { settings = await remove(origin); render(); }}, icon('x', 16))))))
     : null;
   const allowed = settings.allSites ? null : list(t('不用再问就能操作的网站'), settings.allowedSites, origin => saveSettings({allowedSites: settings.allowedSites.filter(o => o !== origin)}));
-  const blocked = list(t('不让小安操作的网站'), settings.blockedSites, origin => saveSettings({blockedSites: settings.blockedSites.filter(o => o !== origin)}));
-  const hidden = list(t('不显示小安的网站'), settings.hiddenSites, origin => saveSettings({hiddenSites: settings.hiddenSites.filter(o => o !== origin)}));
+  const blocked = list(t('不让 AmphionLive 操作的网站'), settings.blockedSites, origin => saveSettings({blockedSites: settings.blockedSites.filter(o => o !== origin)}));
+  const hidden = list(t('不显示 AmphionLive 的网站'), settings.hiddenSites, origin => saveSettings({hiddenSites: settings.hiddenSites.filter(o => o !== origin)}));
   return h('div', {class: 'sites', id: 'sites'}, all, allowed, blocked, hidden);
 }
 
@@ -489,7 +489,7 @@ function avatarSection(): HTMLElement {
   const none = h('button', {class: 'avatar-card', 'aria-pressed': String(settings.avatarHidden), onclick: async () => {
     settings = await saveSettings({avatarHidden: true});
     render();
-  }}, h('div', {class: 'stage'}, icon('eye-off', 36)), h('b', {}, t('网页上不显示')), h('small', {}, t('对话时只显示状态条和确认卡；点工具栏的小安或按快捷键开始对话')));
+  }}, h('div', {class: 'stage'}, icon('eye-off', 36)), h('b', {}, t('网页上不显示')), h('small', {}, t('对话时只显示状态条和确认卡；点工具栏的 AmphionLive 或按快捷键开始对话')));
   const card = (choice: AvatarChoice, drawn: AvatarKind | AvatarPack, title: string, sub: string) => {
     const avatar = createAvatar(drawn);
     avatar.update({phase: 'listening'});
@@ -530,7 +530,7 @@ function avatarSection(): HTMLElement {
 
 window.addEventListener('hashchange', render);
 void (async () => {
-  // A newer 小安 on disk is taken up now (the installer just ran, say).
+  // A newer AmphionLive on disk is taken up now (the installer just ran, say).
   void chrome.runtime.sendMessage({type: 'update.check'}).catch(() => undefined);
   settings = await loadSettings();
   packs = await loadPacks();

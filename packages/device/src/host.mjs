@@ -81,7 +81,7 @@ export class DeviceHost {
   #modules = new Map();
   sessions = new Set();
   /** createBrain(device) → a brain per device; info: what the host says about itself. */
-  constructor({createBrain, modules = STANDARD_MODULES, info = {name: '小安', version: '1'}, maxDevices = 16, confirmMs = 120_000, helloMs = 5000, log = () => {}}) {
+  constructor({createBrain, modules = STANDARD_MODULES, info = {name: 'AmphionLive', version: '1'}, maxDevices = 16, confirmMs = 120_000, helloMs = 5000, log = () => {}}) {
     Object.assign(this, {createBrain, info, maxDevices, confirmMs, helloMs, log});
     for (const module of modules) this.use(module);
   }

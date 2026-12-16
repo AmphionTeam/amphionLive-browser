@@ -1,4 +1,4 @@
-// The trial link (customers try 小安 with a link: no DSH, no company account) and the default avatar.
+// The trial link (customers try AmphionLive with a link: no DSH, no company account) and the default avatar.
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {DISTRIBUTION} from '@littlea/kit';
 import {isTrialPage, pastedService, trialService} from '../packages/extension/src/shared/trial.js';
@@ -127,7 +127,7 @@ describe('newer version', () => {
 });
 
 describe('sites', () => {
-  it('with every site allowed (the company build\'s default), lets 小安 operate all but the ones turned off', async () => {
+  it('with every site allowed (the company build\'s default), lets AmphionLive operate all but the ones turned off', async () => {
     const {DEFAULT_SETTINGS, allowSite, siteAllowed} = await import('../packages/extension/src/shared/settings.js');
     const a = 'https://a.example', b = 'https://b.example';
     const all = {...DEFAULT_SETTINGS, allSites: true};

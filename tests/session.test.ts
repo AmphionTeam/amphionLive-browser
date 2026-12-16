@@ -68,13 +68,13 @@ describe('SessionCore', () => {
   it('answers a question by streaming and speaking the reply', async () => {
     const recognizer = new FakeRecognizer();
     const speaker = new FakeSpeaker();
-    const core = new SessionCore({recognizer, speaker, understander: replying('你好。我是小安。'), page: page(), chain});
+    const core = new SessionCore({recognizer, speaker, understander: replying('你好。我是 AmphionLive。'), page: page(), chain});
     await core.start();
     recognizer.hear({type: 'final', text: '你是谁'});
     await flush(); await flush();
-    expect(speaker.spoken).toEqual(['你好。', '我是小安。']);
+    expect(speaker.spoken).toEqual(['你好。', '我是 AmphionLive。']);
     const view = core.view();
-    expect(view.transcript.map(e => [e.role, e.text])).toEqual([['user', '你是谁'], ['assistant', '你好。我是小安。']]);
+    expect(view.transcript.map(e => [e.role, e.text])).toEqual([['user', '你是谁'], ['assistant', '你好。我是 AmphionLive。']]);
     expect(view.phase).toBe('listening');
   });
 
@@ -537,7 +537,7 @@ describe('SessionCore', () => {
     expect(core.view().task?.steps.map(s => s.text)).toEqual(['查看页面', '填写「出差城市」', '运行命令']);
   });
 
-  it('goes on standby on 「退下」 and hears nothing but 「小安小安」', async () => {
+  it('ends the conversation on 「退下」 once it has said goodbye: there is no wake word', async () => {
     const recognizer = new FakeRecognizer();
     const speaker = new FakeSpeaker();
     const executor = new FakeExecutor();
@@ -548,60 +548,42 @@ describe('SessionCore', () => {
     await flush();
     recognizer.hear({type: 'final', text: '帮我填一下报销单'});
     await flush(); await flush();
-    recognizer.hear({type: 'final', text: '小安，你先退下吧。'});
-    await flush(); await flush();
+    recognizer.hear({type: 'final', text: '你先退下吧。'});
+    await flush(); await flush(); await flush();
     expect(executor.delegated.at(-1)).toEqual(['cancel', 'cancel']);
-    executor.emit({type: 'tool', event: {kind: 'stopped', text: ''}} as ExecutorEvent);
-    await flush(); await flush();
-    expect(core.view().phase).toBe('standby');
-    expect(speaker.spoken.at(-1)).toBe('好的，有事再叫我。');
-    const before = core.view().transcript.length;
-    recognizer.hear({type: 'partial', text: '把金额改成三千'});
+    expect(speaker.spoken.at(-1)).toBe('好的，有事再点我。');
+    expect(core.active).toBe(false);
+    expect(core.onStandby).toBe(false);
+    // Heard after it ended: nothing.
     recognizer.hear({type: 'final', text: '把金额改成三千'});
-    recognizer.hear({type: 'final', text: '小安，帮我提交'});
     await flush(); await flush();
-    expect(core.view()).toMatchObject({phase: 'standby', partial: ''});
-    expect(core.view().transcript.length).toBe(before);
     expect(decided).toEqual(['帮我填一下报销单']);
-    recognizer.hear({type: 'final', text: '晓安，小安。'});
-    await flush(); await flush();
-    expect(core.view().phase).toBe('listening');
-    expect(speaker.spoken.at(-1)).toBe('我在。');
-    recognizer.hear({type: 'final', text: '退下'});
+    // A click starts it again.
+    await core.start();
     await flush();
-    recognizer.hear({type: 'final', text: '小安小安，读一下这页'});
-    await flush(); await flush();
-    expect(decided.at(-1)).toBe('读一下这页');
-    expect(core.view().phase).toBe('working');
+    expect(core.active).toBe(true);
   });
 
-  it('wakes from standby on a click or typed text', async () => {
+  it('ends on 「休息吧」 typed too', async () => {
     const recognizer = new FakeRecognizer();
     const core = new SessionCore({recognizer, speaker: new FakeSpeaker(), understander: replying('好。'), page: page(), chain});
     await core.start();
     core.submitText('休息吧');
-    await flush();
-    expect(core.onStandby).toBe(true);
-    core.wake();
+    await flush(); await flush(); await flush();
+    expect(core.active).toBe(false);
     expect(core.onStandby).toBe(false);
-    core.submitText('退下了');
-    await flush();
-    core.submitText('你好');
-    await flush(); await flush();
-    expect(core.onStandby).toBe(false);
-    expect(core.view().transcript.at(-1)).toMatchObject({role: 'assistant', text: '好。'});
   });
 
   it('takes 「停一下」 and the like, as the whole utterance, as stopping the task', () => {
     const strip = (t: string) => t.replace(/[\s。．.,，、！!？?；;：:~～…"'“”‘’「」]/g, '').toLowerCase();
-    for (const said of ['停', '停一下', '好了，停一下', '好了, 听一下', '先停下吧', '小安，停下来', '算了', '算了吧', '不用了', '别做了', '先别填了', '不做了', '取消', '暂停一下', 'Stop', 'cancel'])
+    for (const said of ['停', '停一下', '好了，停一下', '好了, 听一下', '先停下吧', '小安，停下来', 'AmphionLive，停下来', '安菲翁，停一下', '算了', '算了吧', '不用了', '别做了', '先别填了', '不做了', '取消', '暂停一下', 'Stop', 'cancel'])
       expect(isCancel(strip(said)), said).toBe(true);
     for (const said of ['等一下，住宿费改成两千四百元', '停车场在哪里', '帮我把停止按钮点了', '听一下这首歌', '好', '小安', '别忘了提交'])
       expect(isCancel(strip(said)), said).toBe(false);
   });
 
   it('takes only whole dismissals, not sentences that mention them', () => {
-    for (const word of ['退下', '小安退下吧', '你先退下', '休息一下吧', '没事了']) expect(isDismissal(word)).toBe(true);
+    for (const word of ['退下', '小安退下吧', 'amphionlive你先退下', '你先退下', '休息一下吧', '没事了']) expect(isDismissal(word)).toBe(true);
     for (const word of ['帮我把退下按钮点了', '休息日是哪天', '小安']) expect(isDismissal(word)).toBe(false);
     // As strip() leaves English: lower case, no spaces.
     for (const word of ['standby', 'xiaoangotosleep']) expect(isDismissal(word)).toBe(true);
@@ -644,7 +626,7 @@ describe('a site the user has not allowed', () => {
     const t = await working('ask');
     t.executor.emit({type: 'browser', request: request('1')});
     await flush(); await flush();
-    // What 小安 itself just said is not an answer.
+    // What AmphionLive itself just said is not an answer.
     t.recognizer.hear({type: 'final', text: '允许'});
     expect(t.core.view().confirm).toBeDefined();
     t.recognizer.hear({type: 'final', text: '不行'});

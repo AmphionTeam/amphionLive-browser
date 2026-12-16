@@ -1,6 +1,6 @@
-# 小安形象格式 `xiaoan-avatar/1`
+# AmphionLive 形象格式 `xiaoan-avatar/1`
 
-内置：小安、夜空小安、方方、悬浮球。默认形象是小安。自己的形象是一个 `.json` 文件，在设置的「形象」里添加，只存本机。
+内置：AmphionLive、夜空 AmphionLive、方方、悬浮球。默认形象是鲸鱼娘：她的图片不在本仓库里，由 AmphionLive 托管服务提供（装好插件时取一次）；取不到或只用自己部署的模型服务时，显示内置的 AmphionLive。自己的形象是一个 `.json` 文件，在设置的「形象」里添加，只存本机。
 
 ```bash
 node scripts/make-avatar.mjs <图片文件夹> [输出.json]

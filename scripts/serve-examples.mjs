@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Serves examples/ on this computer, for trying 小安 on a page made up for it:
+// Serves examples/ on this computer, for trying AmphionLive on a page made up for it:
 //   node scripts/serve-examples.mjs [port]      → http://127.0.0.1:8080/expense/
 // Only on 127.0.0.1; nothing leaves the page.
 import http from 'node:http';

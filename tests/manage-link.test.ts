@@ -1,5 +1,5 @@
-// The extension's management link (Amphion Work manages 小安 through the DSH plugin): against the real
-// plugin, it reports how 小安 stands, does only the two things DSH may ask, and keeps trying while DSH is away.
+// The extension's management link (Amphion Work manages AmphionLive through the DSH plugin): against the real
+// plugin, it reports how AmphionLive stands, does only the two things DSH may ask, and keeps trying while DSH is away.
 import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -59,7 +59,7 @@ function extension(port: number, overrides: Partial<ConstructorParameters<typeof
 }
 
 describe('the management link', () => {
-  it('tells how 小安 stands as soon as it connects, and again only when that changed', async () => {
+  it('tells how AmphionLive stands as soon as it connects, and again only when that changed', async () => {
     const {link} = plugin();
     await link.open();
     const {manage, set} = extension(link.port);
@@ -152,7 +152,7 @@ describe('bringing the pet out', () => {
     const old = extension(link.port, {state: async () => ({pet: 'shown', account: {state: 'none', name: null}, versions: {extension: '0.6.22', pet: null}})});
     old.manage.nudge();
     await vi.waitFor(() => expect(link.view()).toMatchObject({pet: 'shown', petLive: null, versions: {extension: '0.6.22'}}));
-    expect(await remote.showPet()).toEqual({ok: false, message: '请先更新小安'});
+    expect(await remote.showPet()).toEqual({ok: false, message: '请先更新 AmphionLive'});
     expect(old.asked).toEqual([]);
   });
 });

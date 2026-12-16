@@ -35,7 +35,7 @@ async function browser(name, extDir, pet) {
   const manifest = JSON.parse(readFileSync(join(extDir, 'manifest.json'), 'utf8'));
   const id = [...createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex').slice(0, 32)].map(d => String.fromCharCode(97 + parseInt(d, 16))).join('');
   mkdirSync(join(profile, 'NativeMessagingHosts'), {recursive: true});
-  writeFileSync(join(profile, 'NativeMessagingHosts', 'com.amphionlive.littlea.pet.json'), JSON.stringify({name: 'com.amphionlive.littlea.pet', description: '小安桌面宠物', path: join(pet, 'xiaoan-pet'), type: 'stdio', allowed_origins: [`chrome-extension://${id}/`]}));
+  writeFileSync(join(profile, 'NativeMessagingHosts', 'com.amphionlive.littlea.pet.json'), JSON.stringify({name: 'com.amphionlive.littlea.pet', description: 'AmphionLive 桌面宠物', path: join(pet, 'xiaoan-pet'), type: 'stdio', allowed_origins: [`chrome-extension://${id}/`]}));
   const ctx = await chromium.launchPersistentContext(profile, {...chromeWithoutDsh(), headless: true, ignoreDefaultArgs: ['--disable-extensions'], args: ['--enable-unsafe-extension-debugging', '--accept-lang=zh-CN,zh', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']});
   contexts.push(ctx);
   // The DSH running on this computer (47613) is never reached from a test: it trusts this extension's id.

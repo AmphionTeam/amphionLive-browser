@@ -14,6 +14,7 @@ import {TOKEN_KEY} from '@littlea/kit/impl/exec-local-dsh';
 import {TRIAL_PAGE, inviteCode, trialService} from './shared/trial.js';
 import {DISTRIBUTION, t} from '@littlea/kit';
 import {newerThan} from './shared/version.js';
+import {fetchDefaultWhale} from './shared/whale.js';
 import {followUiLang} from './shared/ui-lang.js';
 
 followUiLang('live');
@@ -142,7 +143,7 @@ chrome.commands.onCommand.addListener(async command => {
 
 // ---- updating itself: the installer replaces the files; Chrome would run the old code until the card's refresh ----
 
-/** A newer 小安 on disk is taken up at once, unless a conversation is going on (then on a later check). */
+/** A newer AmphionLive on disk is taken up at once, unless a conversation is going on (then on a later check). */
 async function takeUpdate(reopen?: 'options'): Promise<void> {
   const disk = await fetch(chrome.runtime.getURL('manifest.json'), {cache: 'no-store'}).then(r => r.json() as Promise<{version?: string}>, () => undefined);
   if (!disk?.version || disk.version === chrome.runtime.getManifest().version) return;
@@ -170,7 +171,7 @@ async function lookForNewer(): Promise<void> {
 }
 void lookForNewer();
 
-/** After an update, the pages already open get the new 小安 too, with no refresh. */
+/** After an update, the pages already open get the new AmphionLive too, with no refresh. */
 async function reachOpenPages(): Promise<void> {
   const tabs = await chrome.tabs.query({url: ['http://*/*', 'https://*/*']});
   for (const tab of tabs) if (tab.id !== undefined && !tab.discarded) await chrome.scripting.executeScript({target: {tabId: tab.id}, files: ['content.js']}).catch(() => undefined);
@@ -220,7 +221,7 @@ function login(): Promise<string> {
 const markLogin = (expired: boolean) => {
   void chrome.action.setBadgeText({text: expired ? '!' : ''}).catch(() => undefined);
   if (expired) void chrome.action.setBadgeBackgroundColor({color: '#D93026'}).catch(() => undefined);
-  void chrome.action.setTitle({title: expired ? t('小安：{login}过期了，点开重新登录', {login: DISTRIBUTION.login}) : t('小安')}).catch(() => undefined);
+  void chrome.action.setTitle({title: expired ? t('AmphionLive：{login}过期了，点开重新登录', {login: DISTRIBUTION.login}) : t('AmphionLive')}).catch(() => undefined);
 };
 void loadSettings().then(settings => markLogin(Boolean(settings.account && settings.accountExpired)));
 onSettingsChanged(settings => markLogin(Boolean(settings.account && settings.accountExpired)));
@@ -240,7 +241,7 @@ chrome.alarms?.onAlarm.addListener(alarm => {
   void handoffLogin();
 });
 
-// ---- managed from Amphion Work: the DSH plugin on this computer sees how 小安 stands and can show the pet or log in ----
+// ---- managed from Amphion Work: the DSH plugin on this computer sees how AmphionLive stands and can show the pet or log in ----
 
 const manage = new ManageLink({
   WebSocket: globalThis.WebSocket,
@@ -264,7 +265,7 @@ const manage = new ManageLink({
     return {ok: true};
   },
   openSettings: () => void chrome.tabs.create({url: chrome.runtime.getURL('options.html')}),
-  // Signed in to Amphion Work with the company login: 小安 logs in by itself (not more than every 10 minutes).
+  // Signed in to Amphion Work with the company login: AmphionLive logs in by itself (not more than every 10 minutes).
   connected: () => void handoffLogin(),
   log: message => console.debug(`[livecode] ${message}`),
 });
@@ -286,8 +287,10 @@ chrome.runtime.onInstalled.addListener(async details => {
 chrome.runtime.onInstalled.addListener(async details => {
   await chrome.sidePanel.setPanelBehavior({openPanelOnActionClick: false}).catch(() => undefined);
   await adoptInstalledService().catch(() => undefined);
+  // 鲸鱼娘, the default avatar, for a build without her pictures (whale.ts).
+  void fetchDefaultWhale().catch(() => undefined);
   if (details.reason !== 'install') return;
-  // Pages open before the install get 小安 now, the trial page above all (no refresh needed).
+  // Pages open before the install get AmphionLive now, the trial page above all (no refresh needed).
   void reachOpenPages();
   // Installed from the trial page: its code is taken along, nothing to paste.
   const [trial] = TRIAL_PAGE ? await chrome.tabs.query({url: `${TRIAL_PAGE}*`}).catch(() => []) : [];

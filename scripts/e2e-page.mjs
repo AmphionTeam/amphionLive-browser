@@ -29,8 +29,6 @@ const STEPS = process.env.STEPS === 'standby' ? [
   {say: '你看到了什么', wait: 32},
   {say: '退下', wait: 12},
   {say: '在搜索框里输入上海', wait: 22},
-  {say: '小安小安', wait: 10},
-  {say: '帮我在搜索框里输入北京', wait: 32},
 ] : [
   {say: '你看到了什么', wait: 32},
   {say: '往下滚动一点', wait: 28},
@@ -127,10 +125,9 @@ try {
       帮我在搜索框里输入上海: () => state.q === '上海',
       帮我点一下订阅按钮: () => state.sub === '已订阅',
       这个页面讲了什么: () => /图书馆|读书夜|纸飞机/.test(text),
-      退下: () => state.phase === 'standby',
-      在搜索框里输入上海: () => state.phase === 'standby' && state.q === '' && !/上海/.test(text),
-      小安小安: () => !['standby', 'off', 'error'].includes(state.phase),
-      帮我在搜索框里输入北京: () => /北京/.test(state.q) && !/上海/.test(state.q),
+      // 「退下」 ends the conversation: nothing said after it is acted on.
+      退下: () => state.phase === 'off',
+      在搜索框里输入上海: () => state.phase === 'off' && state.q === '',
       给我讲个笑话: () => /assistant: .{8,}/.test(text),
     }[step.say]();
     log(ok ? '  通过' : '  没通过');

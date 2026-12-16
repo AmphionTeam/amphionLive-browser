@@ -1,5 +1,5 @@
 /**
- * 小安 on the desktop, as a device: shows the state, the caption and the question, and passes on
+ * AmphionLive on the desktop, as a device: shows the state, the caption and the question, and passes on
  * what the user does. It decides nothing; the conversation is the extension's.
  */
 import {connectDevice, type Device, type Question} from '@littlea/device/client';
@@ -27,13 +27,13 @@ export const MANIFEST = {
   schema: 'xiaoan-device/1',
   id: 'xiaoan-pet',
   name: '桌面宠物',
-  description: 'macOS 桌面上的小安，经 Chrome 原生消息接入',
+  description: 'macOS 桌面上的 AmphionLive，经 Chrome 原生消息接入',
   owner: '安菲翁',
   modules: {state: {captions: true}, sensors: {events: ['tap']}, confirm: {}, 'x-xiaoan.pet': {version: PET_VERSION}},
 };
 
 /** Said for a moment before it hides: where it comes back from. */
-export const HIDE_NOTE = t('好的，先藏起来。想叫我回来：{where}Chrome 工具栏里的小安', {where: DISTRIBUTION.petSwitch});
+export const HIDE_NOTE = t('好的，先藏起来。想叫我回来：{where}Chrome 工具栏里的 AmphionLive', {where: DISTRIBUTION.petSwitch});
 const HIDE_NOTE_MS = 4000;
 /** After the reason, when a tap on a pet that has a problem tries again. */
 export const RETRY_NOTE = t('我再试一次；还不行的话，右键我选「设置」看看。');
@@ -282,7 +282,7 @@ export class DesktopPet {
   /** The whole of what went wrong, in the bubble (the pill is short), and that it is tried again. */
   private explain(issue: string): void {
     clearTimeout(this.linger);
-    this.who.textContent = t('小安');
+    this.who.textContent = t('AmphionLive');
     this.text.textContent = `${issue}\n${RETRY_NOTE}`;
     this.bubble.hidden = false;
     this.fit();
@@ -299,7 +299,7 @@ export class DesktopPet {
   /** Says where it comes back from, then asks to be hidden (the extension's switch goes off). */
   private hide(): void {
     clearTimeout(this.linger);
-    this.who.textContent = t('小安');
+    this.who.textContent = t('AmphionLive');
     this.text.textContent = HIDE_NOTE;
     this.bubble.hidden = false;
     this.fit();
@@ -348,7 +348,7 @@ export class DesktopPet {
     const text = String(caption.text ?? '');
     clearTimeout(this.linger);
     this.bubble.hidden = !text;
-    this.who.textContent = caption.role === 'user' ? t('你') : t('小安');
+    this.who.textContent = caption.role === 'user' ? t('你') : t('AmphionLive');
     this.text.textContent = text;
     if (caption.live !== true) this.linger = setTimeout(() => this.fadeCaption(), LINGER_MS);
     this.fit();
@@ -399,7 +399,7 @@ export class DesktopPet {
   private draw(): void {
     const {status, phase} = this;
     this.avatar.update({phase, ...(phase === 'error' || status.issue ? {badge: 'error' as const} : this.question ? {badge: 'warn' as const} : {})});
-    this.avatar.element.setAttribute('aria-label', this.aloneWith ? t('小安：{browser} 已退出，点击打开', {browser: this.aloneWith}) : phase === 'standby' ? t('小安：待机中，点击唤醒') : phase === 'off' || phase === 'error' ? t('小安：点击开始对话') : t('小安：{state}，点击结束对话', {state: PHASE_LABEL[phase]}));
+    this.avatar.element.setAttribute('aria-label', this.aloneWith ? t('AmphionLive：{browser} 已退出，点击打开', {browser: this.aloneWith}) : phase === 'standby' ? t('AmphionLive：待机中，点击唤醒') : phase === 'off' || phase === 'error' ? t('AmphionLive：点击开始对话') : t('AmphionLive：{state}，点击结束对话', {state: PHASE_LABEL[phase]}));
     // What went wrong is shown for a while after the conversation ended, not for ever.
     if (status.issue !== this.issueSeen) {
       this.issueSeen = status.issue;

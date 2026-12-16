@@ -165,7 +165,7 @@ const page: PageBridge = {
   async catchUp() {
     if (activeTab === undefined || activeTab === boundTabId || !session?.active) return;
     const ahead = await tabInfo(activeTab);
-    // 小安's own pages (settings) are not what the user wants looked at.
+    // AmphionLive's own pages (settings) are not what the user wants looked at.
     if ((ahead.pendingUrl ?? ahead.url)?.startsWith(chrome.runtime.getURL(''))) return;
     if (!(await loadSettings()).followTab || activeTab === boundTabId) return;
     await bind(activeTab);
@@ -214,7 +214,7 @@ function watchQuiet(view: SessionView): void {
     quietTimer = undefined;
     if (!session?.active) return;
     if (session.busy) return watchQuiet(view);
-    void session.stop(t('五分钟没有说话，对话已结束。点小安可以再开始'));
+    void session.stop(t('五分钟没有说话，对话已结束。点一下形象可以再开始'));
   }, DUPLEX_QUIET_MS);
 }
 
@@ -233,7 +233,7 @@ async function bind(tabId: number | undefined): Promise<void> {
 async function follow(): Promise<void> {
   if (!session?.active || session.busy || activeTab === undefined || activeTab === boundTabId) return;
   const current = session;
-  // 小安's own pages (settings) are not what the user wants looked at.
+  // AmphionLive's own pages (settings) are not what the user wants looked at.
   const ahead = await tabInfo(activeTab);
   if ((ahead.pendingUrl ?? ahead.url)?.startsWith(chrome.runtime.getURL(''))) return;
   if (!(await loadSettings()).followTab || session !== current || !current.active || current.busy || activeTab === boundTabId) return;
@@ -246,7 +246,7 @@ async function follow(): Promise<void> {
 const localDshRunning = (env: ReturnType<typeof envHere>, port?: number) =>
   Promise.race([probeLocalDsh(env, port && port > 1023 ? port : undefined).then(state => state === 'linked'), new Promise<boolean>(resolve => setTimeout(() => resolve(false), 2000))]);
 
-// ---- the standing link: DSH (and a phone following its session) uses this browser while nobody talks to 小安 ----
+// ---- the standing link: DSH (and a phone following its session) uses this browser while nobody talks to AmphionLive ----
 
 let standing: Executor | undefined;
 /** Sites DSH's own approval allowed for the standing link. */
@@ -267,7 +267,7 @@ async function describeForStanding(): Promise<void> {
   if (await standOnFront()) standing.describePage(await page.describe());
 }
 
-/** DSH's `/browser-link settings` (Amphion Work's sidebar): 小安's settings in a tab. */
+/** DSH's `/browser-link settings` (Amphion Work's sidebar): AmphionLive's settings in a tab. */
 const openWhenAsked = (event: ExecutorEvent) => {
   if (event.type === 'open') void ask({type: 'open.options'}).catch(() => undefined);
 };
@@ -307,7 +307,7 @@ async function onStanding(link: Executor, event: ExecutorEvent): Promise<void> {
     }
     case 'browser': {
       const request = event.request;
-      if (session?.active) return link.sendBrowserResult(browserError(request.call_id, 'failed', 'The user is talking with 小安 in the browser right now; try again when that conversation has ended.'));
+      if (session?.active) return link.sendBrowserResult(browserError(request.call_id, 'failed', 'The user is talking with AmphionLive in the browser right now; try again when that conversation has ended.'));
       record(`待命连接：${DISTRIBUTION.dshApp} 调用 browser_${request.action}`);
       if (!(await standOnFront())) return link.sendBrowserResult(browserError(request.call_id, 'not_permitted', 'No browser window is in front of the user.'));
       if (request.action === 'snapshot') looked = true;
@@ -345,7 +345,7 @@ async function startSession(tabId: number | undefined, unasked = false, without?
     broadcast(idleView({slot: 'session', code: 'auth', message: t('请在弹出的窗口里用{login}，登好就接着开始', {login: DISTRIBUTION.login}), fatal: false}));
     const answer = (await chrome.runtime.sendMessage({type: 'account.login'} satisfies WorkerMessage).catch(() => undefined)) as {ok?: boolean; error?: string} | undefined;
     if (!answer?.ok) {
-      broadcast(idleView({slot: 'session', code: 'auth', message: answer?.error || t('{login}没有完成，点小安再试一次', {login: DISTRIBUTION.login}), fatal: true}));
+      broadcast(idleView({slot: 'session', code: 'auth', message: answer?.error || t('{login}没有完成，点一下形象再试一次', {login: DISTRIBUTION.login}), fatal: true}));
       return;
     }
     stored = await loadSettings();
@@ -443,7 +443,7 @@ function journalOf(current: SessionCore): (view: SessionView) => void {
     for (const entry of view.transcript) {
       if (entry.id <= written) continue;
       if (entry.live) break;
-      record(`[${entry.role === 'user' ? '用户' : entry.role === 'assistant' ? '小安' : '提示'}] ${entry.text}`);
+      record(`[${entry.role === 'user' ? '用户' : entry.role === 'assistant' ? 'AmphionLive' : '提示'}] ${entry.text}`);
       written = entry.id;
     }
     const now = view.issue ? `${view.issue.slot} ${view.issue.code} ${view.issue.message}` : '';

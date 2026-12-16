@@ -1,5 +1,5 @@
 // A 4Hz account's DSH pass (XIAOAN_DSH_PASS=1): the gateway gives it in a call the LittleA extension makes
-// through 4Hz's APIHub, and 小安's server then gives that account a DSH, and nothing else.
+// through 4Hz's APIHub, and AmphionLive's server then gives that account a DSH, and nothing else.
 import {spawn} from 'node:child_process';
 import {createServer, type Server} from 'node:http';
 import {join} from 'node:path';
@@ -46,7 +46,7 @@ async function start(env: Record<string, string>) {
   return {post, log: () => out};
 }
 
-describe('a 4Hz DSH pass at 小安\'s server', () => {
+describe('a 4Hz DSH pass at AmphionLive\'s server', () => {
   it('gives a DSH ticket, and nothing billed elsewhere', async () => {
     const {server, seen} = gateway();
     const {post, log} = await start({XIAOAN_DSH_PASS: '1', LIVECODE_GATEWAY: await listen(server)});

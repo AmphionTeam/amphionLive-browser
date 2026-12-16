@@ -1,12 +1,13 @@
 /** English for kit (see ../i18n.ts): the Chinese as written in the code, and its English. */
 export const EN_KIT: Record<string, string> = {
+  '待机': 'Standby',
   // The open edition's distribution values (distribution.open.ts), filled into sentences as they are (i18n.ts).
   '在 DSH 会话里执行 /browser-link pair，把配对码填到设置里（用 pnpm install-local 装的不用配对）': 'Run /browser-link pair in a DSH session and enter the pairing code in Settings (not needed if installed with pnpm install-local)',
   // avatar/avatars.ts: the avatars offered, and the status pill for each phase
-  '小安': 'Xiao An',
+  'AmphionLive': 'AmphionLive',
   '安菲翁的小伙伴，头顶的小竖琴会随你的声音亮起': "Amphion's little companion; the small lyre on its head lights up with your voice",
-  '夜空小安': 'Xiao An at night',
-  '小安的深蓝配色，适合深色网页': 'Xiao An in deep blue, for dark pages',
+  '夜空 AmphionLive': 'AmphionLive at night',
+  'AmphionLive 的深蓝配色，适合深色网页': 'AmphionLive in deep blue, for dark pages',
   '方方': 'Fangfang',
   '屏幕脸小机器人，表情写在屏幕上': 'A little robot whose face is a screen',
   '鲸鱼娘': 'Whale girl',
@@ -15,7 +16,6 @@ export const EN_KIT: Record<string, string> = {
   '更小、更安静的圆形按钮': 'A smaller, quieter round button',
   '正在连接': 'Connecting',
   '正在听': 'Listening',
-  '待机 · 叫「小安小安」': 'Standby · say "Xiao An, Xiao An"',
   '正在想': 'Thinking',
   '正在办': 'Working',
   '正在说': 'Speaking',
@@ -54,9 +54,9 @@ export const EN_KIT: Record<string, string> = {
   '在本站隐藏': 'Hide on this site',
   '隐藏宠物（所有网站）': 'Hide pet (all sites)',
   '设置': 'Settings',
-  '小安：待机中，点击唤醒': 'Xiao An: standby, click to wake',
-  '小安：{phase}，点击结束对话': 'Xiao An: {phase}, click to end the conversation',
-  '小安：点击开始对话': 'Xiao An: click to start a conversation',
+  'AmphionLive：待机中，点击唤醒': 'AmphionLive: standby, click to wake',
+  'AmphionLive：{phase}，点击结束对话': 'AmphionLive: {phase}, click to end the conversation',
+  'AmphionLive：点击开始对话': 'AmphionLive: click to start a conversation',
   '已静音': 'Muted',
   '正在听你说': 'Hearing you',
   '你 · 正在说': 'You · speaking',
@@ -82,7 +82,7 @@ export const EN_KIT: Record<string, string> = {
   '正在填写': 'Filling in',
 
   // presets.ts: the conversation plans and why they cannot start
-  '小安的{login}过期了，点我重新登录': '{login} for Xiao An has expired. Click me to sign in again',
+  'AmphionLive 的{login}过期了，点我重新登录': '{login} for AmphionLive has expired. Click me to sign in again',
   '连接码无效，请向管理员要新的': 'The connection code is not valid; ask your administrator for a new one',
   '三段式对话': 'Staged conversation',
   '全双工对话': 'Full duplex conversation',

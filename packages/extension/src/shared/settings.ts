@@ -38,7 +38,7 @@ export interface Settings {
   hiddenSites: string[];
   /** The conversation moves to the tab in front of the user when nothing is being worked on. */
   followTab: boolean;
-  /** 小安 on the desktop (packages/pet) instead of on pages. */
+  /** AmphionLive on the desktop (packages/pet) instead of on pages. */
   desktopPet: boolean;
   /** With a service, tasks still go to the DSH on this computer whenever it is running: it can do the computer's work too. */
   preferLocalDsh: boolean;
@@ -100,7 +100,7 @@ export async function loadSettings(read: StoredReader = readLocal): Promise<Sett
   return {...DEFAULT_SETTINGS, ...stored, avatar, preset: stored?.preset === 'custom' ? 'custom' : 'auto', custom: customOf(stored?.custom)};
 }
 
-/** May 小安 look at and operate this site without asking first. */
+/** May AmphionLive look at and operate this site without asking first. */
 export const siteAllowed = (settings: Pick<Settings, 'allSites' | 'allowedSites' | 'blockedSites'>, origin: string): boolean =>
   !settings.blockedSites.includes(origin) && (settings.allSites || settings.allowedSites.includes(origin));
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The service of 小安 on a server: a small proxy that keeps every key on the server. Run by
+// The service of AmphionLive on a server: a small proxy that keeps every key on the server. Run by
 // start.mjs with its DSH, under one path (here /xiaoan), or on its own:
 //
 //   FOURHZ_API_KEY=… LLM_BASE_URL=https://api.deepseek.com/v1 LLM_API_KEY=… LLM_MODEL=deepseek-chat \
@@ -24,7 +24,7 @@
 //   POST /xiaoan/trial                      → with XIAOAN_TRIAL_INVITE, a trial account of its own (no sign-up), whose
 //                                             daily time and calls the invite limits at the gateway
 //
-// The extension (小安 without a DSH or keys on the user's computer) is served too when
+// The extension (AmphionLive without a DSH or keys on the user's computer) is served too when
 // XIAOAN_ACCESS_CODES names the codes it may present (comma separated, 24+ characters each), as
 // `Authorization: Bearer <code>`. With XIAOAN_ACCOUNT_SOURCES (e.g. "feishu") it may instead present
 // the 15-minute access token of a AmphionLive account of that source: the gateway says whose it is, and
@@ -42,7 +42,7 @@
 // DSH (optional, --dsh): a DSH with the littlea-dsh plugin, on this server or (for
 // development) on the computer running the proxy. Pair once: run `/browser-link pair` in that DSH
 // session, then `node server/proxy.mjs --pair <code>`; the token is kept in DSH_LINK_TOKEN_FILE
-// (0600) or given as DSH_LINK_TOKEN. DSH_MAX_VISITORS at a time (default 1): others are told 小安 is
+// (0600) or given as DSH_LINK_TOKEN. DSH_MAX_VISITORS at a time (default 1): others are told AmphionLive is
 // busy. For real visitors run DSH in server mode (server/start.mjs): each gets a session of their
 // own with the page tools only. A desktop DSH shares one session and has shell and file tools.
 //
@@ -294,7 +294,7 @@ async function asrToken(res) {
 const ownerOf = caller => caller?.account ?? (caller ? `code:${caller.code}` : undefined);
 
 /**
- * Whether the seats 小安 may take are taken. The proxy does not see the calls, only their tickets and
+ * Whether the seats AmphionLive may take are taken. The proxy does not see the calls, only their tickets and
  * the conversations connected to DSH; a conversation in stages counts too, so it errs on few.
  */
 function duplexFull(owner) {
@@ -738,5 +738,5 @@ const server = http.createServer(async (req, res) => {
 if (flag('--dsh')) await dshRelay(server);
 else server.on('upgrade', (req, socket, head) => (isVoice(req) ? void voiceRelay(req, socket, head).catch(() => socket.destroy()) : (socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'), socket.destroy())));
 server.listen(PORT, HOST, () =>
-  log(`小安 proxy on http://127.0.0.1:${server.address().port}, prefix ${PREFIX}${flag('--dsh') ? `, DSH relay to ${DSH_URL}${dshToken() ? '' : ' (not paired yet)'}` : ''}`)
+  log(`AmphionLive proxy on http://127.0.0.1:${server.address().port}, prefix ${PREFIX}${flag('--dsh') ? `, DSH relay to ${DSH_URL}${dshToken() ? '' : ' (not paired yet)'}` : ''}`)
 );

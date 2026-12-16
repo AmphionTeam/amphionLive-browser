@@ -74,7 +74,7 @@ const pause = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
 });
 
 export async function startLogin(): Promise<LoginStep> {
-  const {status, body} = await post('/auth/device/code', {client_name: '小安浏览器插件'}).catch(() => {
+  const {status, body} = await post('/auth/device/code', {client_name: 'AmphionLive 浏览器插件'}).catch(() => {
     throw new Error(t('连不上登录服务，请检查网络后再试'));
   });
   if (status === 429) throw new Error(t('请求太频繁，请一分钟后再试'));
@@ -147,7 +147,7 @@ export async function handoffOffered(): Promise<boolean> {
 
 /**
  * A one-time code from Amphion Work (handed over by the DSH plugin) → the AmphionLive login of the same
- * person, at 小安's server, which redeems the code with Amphion Work. undefined when that did not work,
+ * person, at AmphionLive's server, which redeems the code with Amphion Work. undefined when that did not work,
  * for whatever reason: the caller logs in another way. The code is used once and kept nowhere.
  */
 export async function handoffExchange(code: string): Promise<Grant | undefined> {
@@ -202,12 +202,12 @@ const INVITE_ERRORS: Record<string, string> = {
   invalid_invite: t('这个邀请链接无效、已过期或已经用完了，请向发给你的人要一个新的。'),
   invite_disabled: t('这个服务现在不开放邀请注册，请联系发给你链接的人。'),
   display_name_required: t('请填一下你的名字（最多 64 个字）。'),
-  origin_not_allowed: t('这个版本的小安还不能用邀请登录，请更新小安。'),
+  origin_not_allowed: t('这个版本的 AmphionLive 还不能用邀请登录，请更新 AmphionLive。'),
 };
 
 /** An invite turned into an account of this person's own (AmphionLive's /auth/invite/redeem); rejects with words for the user. */
 export async function redeemInvite(code: string, name: string): Promise<Grant> {
-  const answer = await post('/auth/invite/redeem', {code, display_name: name.trim(), client: 'app', device_name: '小安浏览器插件'})
+  const answer = await post('/auth/invite/redeem', {code, display_name: name.trim(), client: 'app', device_name: 'AmphionLive 浏览器插件'})
     .catch(() => ({status: 0, body: {}} as {status: number; body: Record<string, unknown>}));
   if (answer.status === 200 && typeof answer.body.access_token === 'string' && typeof answer.body.refresh_token === 'string') return answer.body as unknown as Grant;
   if (answer.status === 0) throw new Error(t('连不上服务，请检查网络后再试。'));

@@ -87,7 +87,7 @@ export class ManageLink {
 
   /**
    * A one-time code for the company login from Amphion Work on this computer (protocol: browser.handoff),
-   * for 小安's server to redeem. undefined: none to be had (not connected, an older DSH plugin or Amphion
+   * for AmphionLive's server to redeem. undefined: none to be had (not connected, an older DSH plugin or Amphion
    * Work, not signed in there, too often). Never logged.
    */
   handoff(waitMs = HANDOFF_WAIT_MS): Promise<{code: string; name?: string} | undefined> {
@@ -187,7 +187,7 @@ export class ManageLink {
     if (frame?.type !== 'browser.settings') return;
     const request = parseBrowserSettings(frame);
     const id = typeof frame.id === 'string' ? frame.id : '';
-    const answer = request ? await this.env.act(request).catch(error => ({ok: false as const, message: String((error as Error).message || '没能完成')})) : {ok: false as const, message: '小安不接受这个操作'};
+    const answer = request ? await this.env.act(request).catch(error => ({ok: false as const, message: String((error as Error).message || '没能完成')})) : {ok: false as const, message: 'AmphionLive 不接受这个操作'};
     if (socket.readyState === 1 && id) socket.send(JSON.stringify({type: 'browser.settings.result', id, ...answer}));
     void this.report();
   }

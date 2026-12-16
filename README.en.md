@@ -17,7 +17,7 @@ AmphionLive Browser is an open-source voice assistant for the browser. Install t
 
 Work beyond the page (finding files, running commands, opening apps) goes to [DSH](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness), With the hosted service, the hosted DSH does the work on the page; with DSH on this computer, it can do things on your computer too.
 
-The assistant is called Xiao An (小安). The interface follows the browser's language: English, or Chinese in a Chinese browser.
+The assistant is called AmphionLive. The interface follows the browser's language: English, or Chinese in a Chinese browser.
 
 ## ✨ Features
 
@@ -67,7 +67,7 @@ pnpm build:all
 | **A. The AmphionLive hosted service** (default) | Full duplex, with the hosted DSH doing the work on the page. Try it without signing up, with limited minutes a day | Press "Start the trial" on the welcome page and allow the microphone. For more time: find the "Account number" under Settings → Account and connection and post it on the [Amphion Discord](https://discord.com/invite/drhW7ajqAG); once it is granted there is nothing more to do |
 | **B. AmphionLive on your own machine** | No time limits: your own GPU, and your voice goes only to your machine | Deploy the AmphionLive model service (with `--user-asr`, always), then on the welcome page "Other ways" → "Use AmphionLive on your own machine" enter `ws://…:8765`. Steps and troubleshooting: [Using AmphionLive on your own machine](docs/SELF-HOSTING.en.md) |
 
-For Xiao An to do work on the computer as well (files, commands, apps), add DSH on this computer: install the DSH desktop app and open it once, run `pnpm install-local` (installs the DSH plugin, trusts this extension, registers the desktop pet), restart DSH. Or run `/browser-link pair` in a DSH session and enter the 6-digit code in the extension's settings. While you are not talking to it on the page, whichever DSH session you give a task in can operate the page in front.
+For AmphionLive to do work on the computer as well (files, commands, apps), add DSH on this computer: install the DSH desktop app and open it once, run `pnpm install-local` (installs the DSH plugin, trusts this extension, registers the desktop pet), restart DSH. Or run `/browser-link pair` in a DSH session and enter the 6-digit code in the extension's settings. While you are not talking to it on the page, whichever DSH session you give a task in can operate the page in front.
 
 To speak to your computer and have it work on the page too, install it together with AmphionLive: [the open desktop voice assistant](docs/DESKTOP-ASSISTANT.en.md).
 
@@ -81,9 +81,9 @@ After changing code, run `pnpm check` (type-check, tests, build) and reload the 
 - "Type Shanghai into the search box." "Scroll down a bit." "Open the second result."
 - "Fill in the expense form: the applicant is Li Ming, the amount is 320." It asks before submitting; say "confirm" or "don't submit".
 - "Rename the newest PDF in Downloads to invoice." (needs DSH on this computer)
-- "Standby" sends it to standby; "Xiao An, Xiao An" calls it back.
+- "Standby" ends the conversation; click the avatar to start again.
 
-Chinese works the same way (「这页讲了什么？」「确认」「不提交」「退下」「小安小安」).
+Chinese works the same way (「这页讲了什么？」「确认」「不提交」「退下」).
 
 ## 🔌 Services it works with
 
@@ -117,7 +117,7 @@ The extension and the DSH plugin reach no company-internal service and have no a
 
 <p align="center"><img src="docs/images/en/settings.png" width="640" alt="Settings: account and connection, desktop pet, avatars"></p>
 
-Built in: Xiao An, Xiao An at night, Fangfang (a robot) and a floating ball. For your own, name pictures after the states (`off.png`, `listening.webp`, `speaking.gif`, …) and run
+Built in: AmphionLive, AmphionLive at night, Fangfang (a robot) and a floating ball. For your own, name pictures after the states (`off.png`, `listening.webp`, `speaking.gif`, …) and run
 
 ```bash
 node scripts/make-avatar.mjs <folder> my-avatar.json
@@ -198,7 +198,7 @@ Conditions: macOS 27.2 (Apple Silicon), headless Chrome 159, macOS `say` speech 
 
 **Where is my data kept?** Settings, avatars and diagnostic logs stay in the extension's storage on this computer. The log is copied to the clipboard only when you click "copy diagnostics"; nothing is sent by itself.
 
-**What is Xiao An (小安)?** The assistant's default name. Amphion's product 小安 is a distribution of this project with the company's own voice service, member sign-in and automatic updates.
+**How does it relate to the version Amphion uses internally?** That company edition is built on this project, with the company's own voice service, member sign-in and automatic updates.
 
 ## 🤝 Contributing
 

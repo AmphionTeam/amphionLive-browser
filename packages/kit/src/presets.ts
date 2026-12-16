@@ -32,7 +32,7 @@ export interface Service {
 export const ACCOUNT_CODE = 'account';
 
 /** The service refused what was presented, in words for the user. */
-export const refusedText = (code: string): string => (code === ACCOUNT_CODE ? t('小安的{login}过期了，点我重新登录', {login: t(DISTRIBUTION.login)}) : t('连接码无效，请向管理员要新的'));
+export const refusedText = (code: string): string => (code === ACCOUNT_CODE ? t('AmphionLive 的{login}过期了，点我重新登录', {login: t(DISTRIBUTION.login)}) : t('连接码无效，请向管理员要新的'));
 
 /** The connection link an administrator hands out: https://host/xiaoan#<access code>. */
 export function parseService(link: string): Service | undefined {
@@ -64,7 +64,7 @@ export function serviceSlots({base, code}: Service): SlotChoices {
     };
   }
   return {
-    recognizer: {id: 'fourhz', config: {tokenUrl: `${base}/asr-token`, accessCode: code, keyterms: '安菲翁,小安,AmphionLive'}},
+    recognizer: {id: 'fourhz', config: {tokenUrl: `${base}/asr-token`, accessCode: code, keyterms: '安菲翁,AmphionLive'}},
     understander: {id: 'passthrough', config: {}},
     speaker: {id: 'amphion-tts', config: {baseUrl: `${base}/tts`, accessCode: code}},
     executor: {id: 'site-dsh', config: {url: `${base}/dsh`, accessCode: code}},
@@ -118,7 +118,7 @@ export const PRESETS: readonly Preset[] = [
     id: 'amphion',
     get label() { return t('安菲翁语音'); },
     slots: {
-      recognizer: {id: 'fourhz', config: {keyterms: '安菲翁,小安,AmphionLive'}},
+      recognizer: {id: 'fourhz', config: {keyterms: '安菲翁,AmphionLive'}},
       understander: {id: 'passthrough', config: {}},
       speaker: SPEAKER,
       executor: {id: 'local-dsh', config: {}},

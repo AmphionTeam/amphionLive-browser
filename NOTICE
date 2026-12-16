@@ -1,4 +1,4 @@
-AmphionLive Browser (小安)
+AmphionLive Browser
 Copyright (c) 2026 AmphionLive Browser contributors
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
@@ -7,7 +7,7 @@ AmphionLive Browser is a browser application of AmphionLive (https://github.com/
 It talks to an AmphionLive realtime voice service and to DSH (DeepSeek Harness); neither is
 included here, and each comes under its own terms.
 
-The built-in avatars (小安, 夜空小安, 方方 and the floating orb) are drawn in this repository's
+The built-in avatars (AmphionLive, 夜空 AmphionLive, 方方 and the floating orb) are drawn in this repository's
 source code and are covered by the same license. Avatar packs that users import keep the terms
 of their own pictures.
 

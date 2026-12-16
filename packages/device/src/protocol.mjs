@@ -6,7 +6,7 @@
 export const SCHEMA = 'xiaoan-device/1';
 export const SUBPROTOCOL = 'xiaoan-device.v1';
 export const RISKS = ['read', 'write', 'external'];
-/** The states a device shows; the same ones the 小安 extension has. */
+/** The states a device shows; the same ones the AmphionLive extension has. */
 export const STATES = ['off', 'starting', 'listening', 'standby', 'thinking', 'working', 'speaking', 'confirm', 'error'];
 export const ERR = {parse: -32700, request: -32600, method: -32601, params: -32602, internal: -32603, timeout: -32001, notNegotiated: -32002, refused: -32003};
 

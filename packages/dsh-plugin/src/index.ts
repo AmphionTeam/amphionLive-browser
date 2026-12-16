@@ -1,7 +1,7 @@
 /**
  * littlea-dsh — a DSH plugin of its own (independent of liveCode's livecode-dsh).
  *
- * The link to the AmphionLive browser extension (小安), ws://127.0.0.1:47613/link, opens when DSH
+ * The link to the AmphionLive browser extension (AmphionLive), ws://127.0.0.1:47613/link, opens when DSH
  * starts; `/browser-link on | pair | off | status | forget` in a session sends the browser's tasks
  * to that session, shows a pairing code, or turns the link off. Add the package to
  * a DSH profile's `dsh.profile.bundles`; cordis.patch.yml inserts this file.
@@ -41,7 +41,7 @@ export function apply(ctx: DshContext): void {
     const commands = ctx.get('commands') as CommandRuntime;
     const unregister = commands.register({
       name: COMMAND,
-      description: '让 AmphionLive Browser浏览器插件把任务交给这个会话（on | pair | off | status | settings | forget）',
+      description: '让 AmphionLive Browser 浏览器插件把任务交给这个会话（on | pair | off | status | settings | forget）',
       input: {hint: 'on | pair | off | status | settings | forget'},
       handler: async invocation => {
         const action = invocation.rawInput.trim().toLowerCase();

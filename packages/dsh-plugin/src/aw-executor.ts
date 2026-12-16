@@ -1,13 +1,13 @@
 /**
  * Runs the browser's tasks as conversations of Amphion Work, through its in-process task service
- * (amphion-work frontend/desktop-plugin/src/tasks.ts, docs/xiaoan-tasks.md): what 小安 is asked to
- * do appears in Amphion Work's list as 「小安：…」, where the user can open it, follow it and answer
- * its questions; 小安 (the page, the desktop pet) shows its steps, asks its confirmations, says its
+ * (amphion-work frontend/desktop-plugin/src/tasks.ts, docs/xiaoan-tasks.md): what AmphionLive is asked to
+ * do appears in Amphion Work's list as 「AmphionLive：…」, where the user can open it, follow it and answer
+ * its questions; AmphionLive (the page, the desktop pet) shows its steps, asks its confirmations, says its
  * result, and can bring it to the front. Without the service (DSH on its own, an older Amphion Work)
  * the link uses LocalExecutor instead.
  *
- * It speaks the same livecode.agent.v1 frames as LocalExecutor. One 小安 conversation is one Amphion
- * Work conversation: later tasks in it continue there. Ending the 小安 conversation leaves the work
+ * It speaks the same livecode.agent.v1 frames as LocalExecutor. One AmphionLive conversation is one Amphion
+ * Work conversation: later tasks in it continue there. Ending the AmphionLive conversation leaves the work
  * running in Amphion Work.
  */
 import type {Outgoing} from './executor.js';
@@ -61,7 +61,7 @@ const CHECK_MS = 20_000;
 const OPEN = new Set<TaskStatus>(['running', 'needs_confirm']);
 /** The browser's step kinds (livecode.agent.v1). */
 const KIND: Record<StepKind, 'read' | 'edit' | 'run' | 'search' | 'other'> = {read: 'read', edit: 'edit', run: 'run', search: 'search', web: 'search', think: 'other', other: 'other'};
-export const CHOOSE_THERE = '要你在 Amphion Work 里选一下：右键小安，点「在 Amphion Work 里看」。';
+export const CHOOSE_THERE = '要你在 Amphion Work 里选一下：右键点形象，点「在 Amphion Work 里看」。';
 
 export class AmphionWorkExecutor {
   private sessionId = '';
@@ -105,7 +105,7 @@ export class AmphionWorkExecutor {
         this.send({type: 'session.memories', session_id: this.sessionId, memories: []});
         return;
       case 'session.detach':
-        // The work goes on in Amphion Work; 小安 only stops following it.
+        // The work goes on in Amphion Work; AmphionLive only stops following it.
         this.stopWatching();
         return;
       case 'tool_call': {
@@ -152,7 +152,7 @@ export class AmphionWorkExecutor {
     let started: () => void = () => undefined;
     this.starting = new Promise<void>(resolve => (started = resolve));
     try {
-      const {taskId: id} = await this.tasks.startTask({text, origin: '小安'});
+      const {taskId: id} = await this.tasks.startTask({text, origin: 'AmphionLive'});
       this.taskId = id;
       await this.lend(id).catch(() => undefined);
       this.follow(id);

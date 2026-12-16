@@ -115,7 +115,7 @@ try {
   // ---- mouse ----
   let s = await look();
   await mouse(...mid(s), 'move');
-  check('指到小安：接住鼠标', (await look()).through === false);
+  check('指到 AmphionLive：接住鼠标', (await look()).through === false);
   await mouse(s.frame[0] - 30, s.frame[1] - 30, 'move');
   check('指到旁边：点击穿过去', (await look()).through === true);
   await mouse(...mid(s), 'move'); await mouse(...mid(s), 'down'); await mouse(...mid(s), 'up');
@@ -208,13 +208,13 @@ try {
   else if (tree.startsWith('locked')) console.log('[window] 跳过读屏检查：屏幕锁着');
   else {
     console.log(tree.trim().replaceAll(/^/gm, '    '));
-    check('读得出小安和怎么用', /AXButton .*小安：点击开始对话/.test(tree));
+    check('读得出 AmphionLive 和怎么用', /AXButton .*AmphionLive：点击开始对话/.test(tree));
     let n = taps;
-    ax('小安：');
+    ax('AmphionLive：');
     await wait(800);
     check('读屏的「按下」能开始对话', taps === n + 1, `taps=${taps - n}`);
     n = actions.length;
-    ax('小安：', 'AXShowMenu');
+    ax('AmphionLive：', 'AXShowMenu');
     await wait(1000);
     const menu = ax();
     check('读屏能打开菜单', /隐藏桌面宠物/.test(menu), menu);
@@ -225,7 +225,7 @@ try {
       await mouse(...mid(state), 'move');
       check(what, (await look()).through === false, JSON.stringify(state));
     };
-    await over('菜单开着时指到小安：接住鼠标');
+    await over('菜单开着时指到 AmphionLive：接住鼠标');
     if (/隐藏桌面宠物/.test(menu)) { ax('设置'); await wait(600); check('读屏能按菜单项', actions.at(-1) === 'settings' && actions.length === n + 1, JSON.stringify(actions)); }
     let answer;
     session.confirm({id: 'v', title: '要提交「差旅报销」吗？', detail: '已填好 5 项。', approveLabel: '确认提交', denyLabel: '不提交'}).then(r => (answer = r));
@@ -234,7 +234,7 @@ try {
     check('读得出问题和两个按钮', /要提交「差旅报销」吗/.test(card) && /AXButton .*确认提交/.test(card) && /AXButton .*不提交/.test(card), card);
     await mouse((await look()).frame[0] - 30, state.frame[1] - 30, 'move');
     await mouse(...mid(state), 'move');
-    check('问题卡开着时指到小安：接住鼠标', (await look()).through === false, JSON.stringify(state));
+    check('问题卡开着时指到 AmphionLive：接住鼠标', (await look()).through === false, JSON.stringify(state));
     ax('确认提交');
     await wait(700);
     check('读屏能确认', answer === true, JSON.stringify(answer));

@@ -3,9 +3,10 @@
  * once per page, before she is first shown. Not bundled into the scripts: the content script runs
  * in every tab, and the pictures are a few hundred KB.
  *
- * A build without her pictures (the open edition) gets them from the hosted service when it is used
- * (fetchServiceWhale, after signing in or starting the trial): kept in this browser, she is then the
- * default for whoever has not picked an avatar. With a service of one's own she is never asked for.
+ * A build without her pictures (the open edition) gets them from the hosted service: when it is
+ * installed or updated, and after signing in or starting the trial (fetchServiceWhale). Kept in this
+ * browser, she is then the default for whoever has not picked an avatar; until they arrive the
+ * hamster is drawn. Someone using only a model service of their own is never sent to the hosted one.
  */
 import {useWhalePack, type AvatarPack} from '@littlea/kit';
 import {ACCOUNT_SERVICE, HAS_ACCOUNT} from './account.js';
@@ -49,4 +50,12 @@ export async function fetchServiceWhale(): Promise<void> {
   loading = Promise.resolve();
   const settings = await loadSettings();
   if (!settings.avatarPicked && settings.avatar !== 'whale') await saveSettings({avatar: 'whale'});
+}
+
+/** At install, update or the welcome page: 鲸鱼娘 as the default, unless only a model service of one's own is used. */
+export async function fetchDefaultWhale(): Promise<void> {
+  const settings = await loadSettings();
+  const own = settings.presetConfig['livecode-realtime']?.modelUrl?.trim();
+  if (own && !settings.account) return;
+  await fetchServiceWhale();
 }

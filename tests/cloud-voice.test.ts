@@ -183,10 +183,10 @@ describe('Amphion speaker', () => {
       {type: 'done', samples: 720},
     ]);
     const speaker = amphionSpeaker.create({voice: 'preset_ts-010-cn-neutral-000001', baseUrl: 'https://tts.example/'}, env(fetch as unknown as typeof globalThis.fetch));
-    await speaker.speak('你好，我是小安。', new AbortController().signal);
+    await speaker.speak('你好，我是 AmphionLive。', new AbortController().signal);
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toBe('https://tts.example/tts-api/v1/audio/speech');
-    expect(JSON.parse(init!.body as string)).toMatchObject({input: '你好，我是小安。', voice: 'preset_ts-010-cn-neutral-000001', stream: true, response_format: 'pcm', language: 'Chinese'});
+    expect(JSON.parse(init!.body as string)).toMatchObject({input: '你好，我是 AmphionLive。', voice: 'preset_ts-010-cn-neutral-000001', stream: true, response_format: 'pcm', language: 'Chinese'});
     expect(played.chunks).toEqual([480, 960]);
   });
 
@@ -249,8 +249,8 @@ describe('4Hz hotword corrections', () => {
     socket.serve({type: 'Turn', turn_order: 0, transcript: '安非翁是做什么的？', end_of_turn: true});
     socket.serve({type: 'Turn', turn_order: 1, transcript: '小按你好', end_of_turn: true});
     expect(events.filter(e => e.type === 'final')).toEqual([{type: 'final', text: '安菲翁是做什么的？'}]);
-    socket.serve(correction(1, '小安你好'));
-    expect(events.filter(e => e.type === 'final')).toEqual([{type: 'final', text: '安菲翁是做什么的？'}, {type: 'final', text: '小安你好'}]);
+    socket.serve(correction(1, 'AmphionLive 你好'));
+    expect(events.filter(e => e.type === 'final')).toEqual([{type: 'final', text: '安菲翁是做什么的？'}, {type: 'final', text: 'AmphionLive 你好'}]);
     recognizer.stop();
   });
 

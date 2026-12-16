@@ -4,7 +4,7 @@
  * It follows the semantics of liveCode's Orchestrator (pi-livecode-core) without depending on it:
  * the user's own words are handed over verbatim, a new utterance while a task runs steers it,
  * control words act only as the whole utterance, and a confirmation accepts only yes or no.
- * 「退下」 puts it on standby: it keeps listening, but only for 「小安小安」, and drops everything else.
+ * 「退下」 ends the conversation once it has said goodbye: there is no wake word, a click starts it again.
  * It knows the slots only by their interfaces (types.ts) and never names an implementation.
  */
 import {boundedResult, browserError, type BrowserRequest, type BrowserResult, type DelegateKind, type ToolEvent} from '@littlea/protocol';
@@ -62,7 +62,7 @@ const CANCEL_WORDS = new Set(['停', '停止', '停下', '停下来', '取消', 
 const APPROVE_WORDS = new Set(['确认', '确定', '可以', '好', '好的', '行', '是', '是的', '同意', '没问题', '确认提交', '提交', '允许', 'yes', 'ok', 'approve',
   // English, as strip() leaves it (lower case, no spaces or punctuation): 「go ahead」 → goahead.
   'yeah', 'yep', 'okay', 'sure', 'confirm', 'goahead', 'doit', 'submit', 'allow', 'agree', 'yesplease', 'open']);
-/** 「退下」 and the like, after an optional 「小安」 and without a trailing 吧/了: the session goes on standby. */
+/** 「退下」 and the like, without a trailing 吧/了: the conversation ends. */
 const DISMISS_WORDS = new Set([
   // 推下, 腿下: how recognition sometimes writes 退下.
   '退下', '推下', '腿下', '退吓', '你退下', '先退下', '你先退下', '退下去', '你可以退下', '下去', '你下去', '你先下去',
@@ -70,8 +70,6 @@ const DISMISS_WORDS = new Set([
   '待机', '进入待机', '没事', '没你事', '你可以走', '你走吧',
   'standby', 'gotosleep', 'takeabreak', 'dismissed',
 ]);
-/** 「小安小安」, allowing the homophones recognition writes (晓安, 小按 …), and what follows it. */
-const WAKE = /^[\s，,。.！!、~～…]*(?:(?:[小晓筱肖][安按鞍岸庵俺]|[Xx]iao\s*[Aa]n)[\s，,。.！!、~～…]*){2}([\s\S]*)$/;
 /** 「不提交」, 「先别提交了」, 「不要提交」: a no to submitting, said before it is even asked. */
 const REFUSE_SUBMIT = /^(?:先|还是|那就|那)?(?:不|别|不要|不用)(?:要)?(?:先)?提交/;
 const DENY_WORDS = new Set(['不要', '不', '不用', '不行', '取消', '拒绝', '算了', '别', '不同意', '不提交', '不允许', '不可以', 'no', 'deny',
@@ -257,7 +255,7 @@ export class SessionCore {
     return this.standby;
   }
 
-  /** Back from standby (the user clicked 小安, or said 「小安小安」). */
+  /** Back from standby (a click). Nothing puts it on standby now: 「退下」 ends the conversation. */
   wake(rest = ''): void {
     if (!this.running || !this.standby) return;
     this.standby = false;
@@ -265,23 +263,25 @@ export class SessionCore {
     this.partial = '';
     this.note(t('已唤醒'));
     if (rest.trim()) void this.onUtterance(rest, 'voice');
-    // A model that heard 「小安小安」 answers by itself.
+    // A model answers by itself.
     else if (!this.parts.understander.delegation) this.say(t('我在。'));
     this.emit();
   }
 
-  /** On standby: speech stops, the task stops, an open question is declined. */
+  /**
+   * 「退下」: the task stops, an open question is declined, and once the goodbye has been said the
+   * conversation ends. With no wake word, listening on would only use up the person's minutes.
+   */
   private dismiss(): void {
     this.deciding?.abort();
     this.stopSpeech();
     this.settle(false);
     if (this.task && isOpen(this.task)) this.parts.executor?.delegate('cancel', 'cancel');
-    this.say(t('好的，有事再叫我。'));
-    this.standby = true;
-    this.parts.speaker.hush?.(true);
-    this.partial = '';
-    this.note(t('已待机：说「小安小安」唤醒'));
-    this.emit();
+    this.say(t('好的，有事再点我。'));
+    const epoch = this.epoch;
+    void this.speechChain.then(() => {
+      if (this.epoch === epoch) void this.stop(t('对话已结束，点一下形象可以再开始'));
+    });
   }
 
   /** `id`: the question it answers; one that was answered meanwhile is not answered twice. */
@@ -338,9 +338,7 @@ export class SessionCore {
           return;
         }
         if (this.standby) {
-          const woken = WAKE.exec(event.text);
-          if (woken) this.wake(woken[1] ?? '');
-          else this.log('standby: ignored an utterance');
+          this.log('standby: ignored an utterance');
           return;
         }
         void this.onUtterance(event.text, 'voice');
@@ -919,7 +917,7 @@ export class SessionCore {
   }
 }
 
-/** 「退下」, 「小安，你先退下吧」, 「休息吧」 … as the whole utterance. */
+/** 「退下」, 「AmphionLive，你先退下吧」, 「休息吧」 … as the whole utterance. */
 /** A result that ends by asking the user for something. */
 function asksForMore(text: string): boolean {
   const last = text.trim().split(/[。！!\n]/).filter(s => s.trim()).at(-1) ?? '';
@@ -927,12 +925,12 @@ function asksForMore(text: string): boolean {
 }
 
 /**
- * 「停」, 「好了，停一下」, 「先别做了吧」, 「小安，算了」 … as the whole utterance: the running task stops.
+ * 「停」, 「好了，停一下」, 「先别做了吧」, 「AmphionLive，算了」 … as the whole utterance: the running task stops.
  * 听一下 / 挺一下: how recognition sometimes writes 停一下. 「等一下，金额改成 2400」 is not one (more words).
  */
 export function isCancel(word: string): boolean {
   const said = word
-    .replace(/^(?:[小晓筱][安按鞍岸]|xiaoan)+/, '')
+    .replace(/^(?:[小晓筱][安按鞍岸]|xiaoan|amphionlive|安菲翁)+/, '')
     .replace(/^(?:好了|好啦|好|行了|行|那|那就|就|你|你先|先|快|赶紧)+/, '');
   const core = said.replace(/[吧了啦呀啊哈嘛]+$/, '');
   return CANCEL_WORDS.has(said) || CANCEL_WORDS.has(core) || CANCEL_WORDS.has(`${core}了`) ||
@@ -940,7 +938,7 @@ export function isCancel(word: string): boolean {
 }
 
 export function isDismissal(word: string): boolean {
-  const core = word.replace(/^(?:[小晓筱][安按鞍岸]|xiaoan)+/, '').replace(/[吧了啦呀哈嘛]+$/, '');
+  const core = word.replace(/^(?:[小晓筱][安按鞍岸]|xiaoan|amphionlive|安菲翁)+/, '').replace(/[吧了啦呀哈嘛]+$/, '');
   return DISMISS_WORDS.has(core);
 }
 

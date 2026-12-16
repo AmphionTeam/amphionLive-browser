@@ -1,9 +1,9 @@
 {
   "name": "@littlea/server",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "private": true,
   "type": "module",
-  "description": "小安 on a server: a locked-down DSH and the proxy, started together",
+  "description": "AmphionLive on a server: a locked-down DSH and the proxy, started together",
   "bin": {
     "xiaoan-server": "start.mjs"
   },

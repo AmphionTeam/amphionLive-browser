@@ -166,7 +166,7 @@ final class Pet: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         panel.level = .floating
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        panel.title = "小安"
+        panel.title = "AmphionLive"
         web = PetWeb(frame: NSRect(origin: .zero, size: home.size), configuration: config)
         web.navigationDelegate = self
         web.autoresizingMask = [.width, .height]
@@ -450,7 +450,7 @@ let aloneFrom: String? = {
     return args[i + 2]
 }()
 if aloneFrom == nil && isatty(STDIN_FILENO) != 0 {
-    FileHandle.standardError.write(Data("小安桌面宠物由 Chrome 启动：在小安的设置里打开「桌面宠物」。\n".utf8))
+    FileHandle.standardError.write(Data("AmphionLive 桌面宠物由 Chrome 启动：在 AmphionLive 的设置里打开「桌面宠物」。\n".utf8))
     exit(1)
 }
 let folder = URL(fileURLWithPath: Bundle.main.executablePath ?? CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent()

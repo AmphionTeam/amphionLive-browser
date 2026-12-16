@@ -3,7 +3,7 @@
  * asks on the management link (`browser.handoff`), and this asks Amphion Work on this computer for a
  * one-time code for its owner. Amphion Work serves it as the Remote method `amphionWork/xiaoanHandoff`
  * of its root service `amphionWorkOwner` (no arguments) → {ok:true, code, expiresIn, name?} or
- * {ok:false, reason}. It is called in-process through that service. Only 小安's server can redeem the
+ * {ok:false, reason}. It is called in-process through that service. Only AmphionLive's server can redeem the
  * code (it holds the secret Amphion Work checks), within 60 s and once.
  *
  * Whatever goes wrong (DSH without Amphion Work, an Amphion Work from before 0.6.70 without the

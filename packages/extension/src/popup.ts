@@ -18,7 +18,7 @@ document.title = t('AmphionLive Browser');
 let settings: Settings;
 let view: SessionView | undefined;
 let tab: chrome.tabs.Tab | undefined;
-/** A newer 小安 on the download site, in words (version.ts). */
+/** A newer AmphionLive on the download site, in words (version.ts). */
 let newer: string | undefined;
 let port: chrome.runtime.Port | undefined;
 /** The chosen use hands work to DSH on this computer, but it was never paired ("稍后配对"). */
@@ -38,7 +38,7 @@ function render(): void {
   const reach = executor?.state === 'online' ? t('{name}已连接', {name: executor.name}) : executor?.state === 'offline' ? t('执行端没连上') : executor?.state === 'pairing' ? t('执行端还没配对') : '';
   const tone = executor?.state === 'online' ? 'ok' : executor?.state === 'offline' || executor?.state === 'pairing' ? 'bad' : '';
   const head = h('div', {class: 'popup-head'},
-    h('div', {class: 'title'}, h('b', {}, t('小安')), h('small', {}, h('span', {class: `dot ${tone}`}), [label, reach].filter(Boolean).join(' · '))),
+    h('div', {class: 'title'}, h('b', {}, t('AmphionLive')), h('small', {}, h('span', {class: `dot ${tone}`}), [label, reach].filter(Boolean).join(' · '))),
     h('button', {class: 'icon-btn', 'aria-label': t('设置'), title: t('设置'), onclick: () => { void toWorker({type: 'open.options'}); window.close(); }}, icon('settings')));
   if (!settings.onboarded || problems.length) {
     app.replaceChildren(head, h('div', {class: 'sec'},
@@ -52,13 +52,13 @@ function render(): void {
   const site = origin ? new URL(origin).host : '';
   const pairPrompt = unpaired
     ? h('div', {class: 'sec'},
-        h('p', {style: 'margin:0;color:var(--text-2)'}, t('还没有连上这台电脑的 {app}：小安现在办不了事。先打开 {app}。', {app: DISTRIBUTION.dshApp})),
+        h('p', {style: 'margin:0;color:var(--text-2)'}, t('还没有连上这台电脑的 {app}：AmphionLive 现在办不了事。先打开 {app}。', {app: DISTRIBUTION.dshApp})),
         h('button', {class: 'btn btn-primary', onclick: () => { void toWorker({type: 'open.options', section: 'pair'}); window.close(); }}, t('查看连接')))
     : null;
   // The login ran out: said first, with the one button that fixes it.
   const loginPrompt = settings.account && settings.accountExpired
     ? h('div', {class: 'sec'},
-        h('p', {style: 'margin:0;color:var(--text-2)'}, t('{login}（{name}）过期了，小安现在不能对话。', {login: DISTRIBUTION.login, name: settings.account})),
+        h('p', {style: 'margin:0;color:var(--text-2)'}, t('{login}（{name}）过期了，AmphionLive 现在不能对话。', {login: DISTRIBUTION.login, name: settings.account})),
         h('button', {class: 'btn btn-primary', disabled: loggingIn, onclick: () => void loginAgain()}, loggingIn ? t('正在打开登录窗口…') : t('重新登录')),
         loginError ? h('div', {class: 'error-text', role: 'alert'}, loginError) : null)
     : null;
@@ -74,9 +74,9 @@ function render(): void {
     settings.preset === 'auto' && plan.missing ? h('button', {class: 'btn btn-quiet', onclick: () => { void toWorker({type: 'open.options', section: 'account'}); window.close(); }}, DISTRIBUTION.login || t('去设置')) : null,
     origin ? toggleRow(t('允许操作本站'), site, siteAllowed(settings, origin), on => void update(allowSite(settings, origin, on))) : null,
     // Where the desktop pet is not part of the install (the open edition), only once it is on.
-    DISTRIBUTION.petSwitch || settings.desktopPet ? toggleRow(t('桌面宠物'), settings.desktopPet ? PET_STATE_TEXT[pet] : t('小安放到桌面上，不占网页'), settings.desktopPet, on => void update({desktopPet: on})) : null,
+    DISTRIBUTION.petSwitch || settings.desktopPet ? toggleRow(t('桌面宠物'), settings.desktopPet ? PET_STATE_TEXT[pet] : t('AmphionLive 放到桌面上，不占网页'), settings.desktopPet, on => void update({desktopPet: on})) : null,
     settings.desktopPet && pet === 'on' ? null : toggleRow(t('在网页上显示宠物'), t('关掉后，对话时只显示状态条和确认卡'), !settings.avatarHidden, on => void update({avatarHidden: !on})),
-    origin ? toggleRow(t('在本站显示小安'), '', !settings.hiddenSites.includes(origin), on => void update({hiddenSites: on ? settings.hiddenSites.filter(o => o !== origin) : [...new Set([...settings.hiddenSites, origin])]})) : null);
+    origin ? toggleRow(t('在本站显示 AmphionLive'), '', !settings.hiddenSites.includes(origin), on => void update({hiddenSites: on ? settings.hiddenSites.filter(o => o !== origin) : [...new Set([...settings.hiddenSites, origin])]})) : null);
   const links = h('div', {class: 'links'},
     h('button', {onclick: () => { if (tab?.windowId !== undefined) void chrome.sidePanel.open({windowId: tab.windowId}); window.close(); }}, icon('panel', 16), t('打开侧边栏')),
     h('button', {onclick: () => { void toWorker({type: 'open.options'}); window.close(); }}, icon('settings', 16), t('设置')));
@@ -106,7 +106,7 @@ async function update(patch: Partial<Settings>): Promise<void> {
 }
 
 void (async () => {
-  // A newer 小安 on disk is taken up now (the installer just ran, say).
+  // A newer AmphionLive on disk is taken up now (the installer just ran, say).
   void chrome.runtime.sendMessage({type: 'update.check'}).catch(() => undefined);
   [tab] = await chrome.tabs.query({active: true, currentWindow: true});
   settings = await loadSettings();

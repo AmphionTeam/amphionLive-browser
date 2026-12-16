@@ -40,11 +40,11 @@ With an address entered, conversations always connect straight to your model ser
 
 ## 4. Check that it works
 
-Open any page, click Xiao An in the bottom-right corner and say "Hello, tell me about yourself":
+Open any page, click the avatar in the bottom-right corner and say "Hello, tell me about yourself":
 
-- Xiao An's status changes to "Listening": it has reached the model service;
+- AmphionLive's status changes to "Listening": it has reached the model service;
 - your words appear as text in the side panel: `--user-asr` is working;
-- then Xiao An's answer appears and plays.
+- then AmphionLive's answer appears and plays.
 
 | What you see | Cause and fix |
 | --- | --- |
@@ -54,7 +54,7 @@ Open any page, click Xiao An in the bottom-right corner and say "Hello, tell me 
 
 ## Getting things done, and work on the computer
 
-The model takes a single small step by itself: reading the page, filling in one or two fields, clicking a button, scrolling. Tasks of several steps and work on the computer (files, commands, apps) are delegated to DSH, which has to be installed on this computer: see [the open desktop voice assistant](DESKTOP-ASSISTANT.en.md) and "Quick start" in the README. Without DSH, Xiao An says which step it cannot do.
+The model takes a single small step by itself: reading the page, filling in one or two fields, clicking a button, scrolling. Tasks of several steps and work on the computer (files, commands, apps) are delegated to DSH, which has to be installed on this computer: see [the open desktop voice assistant](DESKTOP-ASSISTANT.en.md) and "Quick start" in the README. Without DSH, AmphionLive says which step it cannot do.
 
 ## Where your data goes
 

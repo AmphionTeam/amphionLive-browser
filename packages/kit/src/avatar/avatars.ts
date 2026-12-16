@@ -1,9 +1,9 @@
 /**
- * The two built-in avatars: the orb and 小安 (Xiao An, short for 安菲翁 / Amphion), AmphionLive's pet.
+ * The two built-in avatars: the orb and AmphionLive (AmphionLive, short for 安菲翁 / Amphion), AmphionLive's pet.
  * Both are AvatarRenderers: they draw the session's phase and nothing else, so the floating widget,
  * captions, menus and confirmations stay the same whichever one is chosen (a site can bring its own).
  *
- * 小安 is drawn here in SVG, not from bitmap assets. Its motifs come from the name: Amphion, the
+ * AmphionLive is drawn here in SVG, not from bitmap assets. Its motifs come from the name: Amphion, the
  * musician of the myth whose lyre made the stones of Thebes build themselves — a voice that makes
  * things happen. It wears a small lyre on its head whose strings light while it listens and
  * tremble while it speaks, and AmphionLive's five sound-wave bars on its chest. The colours are CSS
@@ -19,11 +19,11 @@ export {WHALE_ACTIONS};
 
 export type AvatarKind = 'orb' | 'pet' | 'night' | 'robot' | 'whale';
 
-/** The avatars that come with 小安, in the order they are offered. */
+/** The avatars that come with AmphionLive, in the order they are offered. */
 export const BUILTIN_AVATARS: readonly {kind: AvatarKind; name: string; about: string}[] = ([
   // Getters: the words are looked up when shown, in the language shown then (i18n.ts).
-  {kind: 'pet', get name() { return t('小安'); }, get about() { return t('安菲翁的小伙伴，头顶的小竖琴会随你的声音亮起'); }},
-  {kind: 'night', get name() { return t('夜空小安'); }, get about() { return t('小安的深蓝配色，适合深色网页'); }},
+  {kind: 'pet', get name() { return t('AmphionLive'); }, get about() { return t('安菲翁的小伙伴，头顶的小竖琴会随你的声音亮起'); }},
+  {kind: 'night', get name() { return t('夜空 AmphionLive'); }, get about() { return t('AmphionLive 的深蓝配色，适合深色网页'); }},
   {kind: 'robot', get name() { return t('方方'); }, get about() { return t('屏幕脸小机器人，表情写在屏幕上'); }},
   {kind: 'whale', get name() { return t('鲸鱼娘'); }, get about() { return t('女仆鲸鱼娘；右键可以让她睡觉、吃饭、钓鱼'); }},
   {kind: 'orb', get name() { return t('悬浮球'); }, get about() { return t('更小、更安静的圆形按钮'); }},
@@ -119,7 +119,7 @@ export const AVATAR_CSS = `
 .orb[data-phase="listening"]::after { content: ''; position: absolute; inset: -4px; border-radius: 50%;
   box-shadow: 0 0 0 0 rgba(37,99,235,.35); animation: lc-pulse 1.8s ease-out infinite; }
 
-/* ---- 小安 ---- */
+/* ---- AmphionLive ---- */
 .xiaoan { --xa-fur-top: #F8C977; --xa-fur-bottom: #EDA548; --xa-belly: #FCE6BE; --xa-line: #B9822F; --xa-mark: #E3A048;
   --xa-glow: #FFE1A8; width: 84px; height: 84px; filter: drop-shadow(0 6px 10px rgba(15,17,21,.22)); }
 .xiaoan svg { width: 100%; height: 100%; overflow: visible; }
@@ -240,7 +240,7 @@ ${WHALE_CSS}
 `;
 
 const XIAOAN_SVG = `
-<svg viewBox="0 0 120 120" role="img" aria-label="小安">
+<svg viewBox="0 0 120 120" role="img" aria-label="AmphionLive">
   <defs>
     <linearGradient id="xa-fur" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" style="stop-color: var(--xa-fur-top)"/>
@@ -582,7 +582,7 @@ export function onAssistedClick(element: HTMLElement, run: () => void): void {
 
 export function createAvatar(kind: AvatarKind | AvatarPack, doc: Document = document): AvatarRenderer {
   if (kind === 'whale' && whalePack) return new PackAvatar(doc, whalePack);
-  // A build without her draws 小安 for a setting that still names her.
+  // A build without her draws AmphionLive for a setting that still names her.
   if (kind === 'whale' && !WHALE_SVG) kind = 'pet';
   return typeof kind === 'object' ? new PackAvatar(doc, kind) : new Avatar(doc, kind, kind === 'orb' ? 56 : kind === 'whale' ? 88 : 84);
 }
@@ -592,7 +592,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
   off: '',
   get starting() { return t('正在连接'); },
   get listening() { return t('正在听'); },
-  get standby() { return t('待机 · 叫「小安小安」'); },
+  get standby() { return t('待机'); },
   get thinking() { return t('正在想'); },
   get working() { return t('正在办'); },
   get speaking() { return t('正在说'); },

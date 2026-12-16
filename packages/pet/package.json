@@ -1,9 +1,9 @@
 {
   "name": "@littlea/pet",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "private": true,
   "type": "module",
-  "description": "小安 on the desktop: a small macOS window that joins the extension as a device (xiaoan-device/1) over Chrome native messaging",
+  "description": "AmphionLive on the desktop: a small macOS window that joins the extension as a device (xiaoan-device/1) over Chrome native messaging",
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc -b"

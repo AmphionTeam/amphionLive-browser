@@ -11,9 +11,9 @@
 
 <p align="center">中文 | <a href="README.en.md">English</a></p>
 
-<p align="center"><img src="docs/images/confirm.png" width="540" alt="小安替用户填好报销单，点「提交」之前在页面上高亮按钮并弹出确认卡"></p>
+<p align="center"><img src="docs/images/confirm.png" width="540" alt="AmphionLive 替用户填好报销单，点「提交」之前在页面上高亮按钮并弹出确认卡"></p>
 
-AmphionLive Browser 是一个开源的语音浏览器助手。装上 Chrome 扩展，点网页右下角的小安，直接说「帮我把这张表填好」「这页讲了什么」「点一下订阅」，它就读当前网页、填表、点按钮、跳转、滚动。提交、付款、删除这类改不回来的操作，它会先高亮那个按钮、问你确认。
+AmphionLive Browser 是一个开源的语音浏览器助手。装上 Chrome 扩展，点网页右下角的形象，直接说「帮我把这张表填好」「这页讲了什么」「点一下订阅」，它就读当前网页、填表、点按钮、跳转、滚动。提交、付款、删除这类改不回来的操作，它会先高亮那个按钮、问你确认。
 
 网页之外的事（找文件、运行命令、打开应用）交给 [DSH](https://www.npmjs.com/package/@deepseek-ai/dsh)（DeepSeek Harness）。用托管服务时由托管的 DSH 办网页上的事；装了这台电脑的 DSH，电脑上的事也能办。
 
@@ -65,7 +65,7 @@ pnpm build:all
 | **A. AmphionLive 托管服务**（默认） | 全双工；网页上的事由托管的 DSH 去办。不用注册就能试用，每天的时长有限 | 欢迎页点「开始试用」，允许麦克风。想用得更久：在设置 →「账号与连接」里找到「账号编号」，发到 [Amphion Discord](https://discord.com/invite/drhW7ajqAG)，开通后不用做任何操作 |
 | **B. 自己部署的 AmphionLive** | 不限时长：用你自己的 GPU，声音只发给你的机器 | 部署 AmphionLive 模型服务（一定要加 `--user-asr`），欢迎页「其他方式」→「用自己部署的 AmphionLive」填 `ws://…:8765`。步骤和排错见 [接入自己部署的 AmphionLive](docs/SELF-HOSTING.md) |
 
-想让小安也办电脑上的事（文件、命令、应用），再装这台电脑的 DSH：装好 DSH 桌面版并打开过一次，运行 `pnpm install-local`（装 DSH 插件、信任这个扩展、登记桌面宠物），重启 DSH。也可以在 DSH 会话里执行 `/browser-link pair`，把 6 位配对码填到扩展设置里。没在网页里对话时，你在 DSH 哪个会话里交办事情，那个会话就能操作面前的网页。
+想让 AmphionLive 也办电脑上的事（文件、命令、应用），再装这台电脑的 DSH：装好 DSH 桌面版并打开过一次，运行 `pnpm install-local`（装 DSH 插件、信任这个扩展、登记桌面宠物），重启 DSH。也可以在 DSH 会话里执行 `/browser-link pair`，把 6 位配对码填到扩展设置里。没在网页里对话时，你在 DSH 哪个会话里交办事情，那个会话就能操作面前的网页。
 
 想对着电脑说话、让它办事兼操作网页，和 AmphionLive 一起装：[开源桌面语音助手](docs/DESKTOP-ASSISTANT.md)。
 
@@ -79,7 +79,7 @@ pnpm build:all
 - 「帮我在搜索框里输入上海」「往下滚动一点」「打开第二个结果」
 - 「把报销单填好：申请人李明，金额三百二」，然后它会问你要不要提交
 - 「把下载文件夹里最新的 PDF 改名成发票」（需要这台电脑的 DSH）
-- 「退下」让它待命，「小安小安」叫它回来
+- 「退下」结束对话，点一下形象再开始
 
 ## 🔌 能接的服务
 
@@ -92,12 +92,12 @@ pnpm build:all
 
 ## 🎙️ 全双工：接 AmphionLive
 
-全双工（边听边说、随时打断）用的是 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 的实时语音模型：一个模型同时听、想、说，网页上要办的事它委派给 DSH，再把实际结果说给你。AmphionLive Browser 只用 AmphionLive 对话：两种都没有时，小安会说明还缺什么，不改用其他识别或朗读。
+全双工（边听边说、随时打断）用的是 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 的实时语音模型：一个模型同时听、想、说，网页上要办的事它委派给 DSH，再把实际结果说给你。AmphionLive Browser 只用 AmphionLive 对话：两种都没有时，AmphionLive 会说明还缺什么，不改用其他识别或朗读。
 
 | 接法 | 怎么做 | 说明 |
 | --- | --- | --- |
 | **托管服务**（live.amphiondev.com） | 欢迎页点「开始试用」（不用注册，每天的时长有限），或用已有的 AmphionLive 账号登录 | 托管服务只认 AmphionLive Browser 的固定扩展 ID：`packages/extension/static/manifest.json` 里的 `key` 不要改。时长和通话记录的保存以托管服务的说明为准 |
-| **自己部署的 AmphionLive** | 在有 GPU 的机器上按 AmphionLive 的 [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) 启动：`CKPT=… bash scripts/start_server.sh --user-asr`（说英文就用 `en-US`）；欢迎页「其他方式」或设置 →「高级」里填 `ws://…:8765`。详细步骤见 [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md) | 不需要账号和密钥。**一定要加 `--user-asr`**，否则小安收不到你说的话的文字：说「确认」「不提交」不会生效，对话记录也是空的。模型服务只在 127.0.0.1 监听（别的机器经 SSH 隧道或你自己的反向代理来连），默认把每次通话存进 `--record-dir`（设为空就不存） |
+| **自己部署的 AmphionLive** | 在有 GPU 的机器上按 AmphionLive 的 [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) 启动：`CKPT=… bash scripts/start_server.sh --user-asr`（说英文就用 `en-US`）；欢迎页「其他方式」或设置 →「高级」里填 `ws://…:8765`。详细步骤见 [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md) | 不需要账号和密钥。**一定要加 `--user-asr`**，否则 AmphionLive 收不到你说的话的文字：说「确认」「不提交」不会生效，对话记录也是空的。模型服务只在 127.0.0.1 监听（别的机器经 SSH 隧道或你自己的反向代理来连），默认把每次通话存进 `--record-dir`（设为空就不存） |
 
 哪些功能离不开哪项服务：
 
@@ -113,19 +113,19 @@ pnpm build:all
 
 <p align="center"><img src="docs/images/settings.png" width="640" alt="设置页：账号与连接、桌面宠物、形象"></p>
 
-内置小安、夜空小安、方方、悬浮球。自己的形象：把图片按状态命名（`off.png`、`listening.webp`、`speaking.gif`……），然后
+内置 AmphionLive、夜空 AmphionLive、方方、悬浮球。自己的形象：把图片按状态命名（`off.png`、`listening.webp`、`speaking.gif`……），然后
 
 ```bash
 node scripts/make-avatar.mjs <图片文件夹> my-avatar.json
 ```
 
-在设置 →「形象」里导入，网页上的小安和桌面宠物一起换上。格式见 [docs/AVATAR-FORMAT.md](docs/AVATAR-FORMAT.md)。只用原创或有授权的图片。
+在设置 →「形象」里导入，网页上的 AmphionLive 和桌面宠物一起换上。格式见 [docs/AVATAR-FORMAT.md](docs/AVATAR-FORMAT.md)。只用原创或有授权的图片。
 
 桌面宠物（macOS）：`pnpm install-local` 登记后，在工具栏弹窗或设置里打开。
 
 ## 🔒 安全与隐私
 
-- **你决定它能做什么**：提交、付款、发送、删除前必须你确认；120 秒没回答就取消。每个网站第一次用时先问你；在某个网页上点小安开始对话，就是允许了这个网页。也可以在设置里一次允许所有网站，或单独关掉某个网站。
+- **你决定它能做什么**：提交、付款、发送、删除前必须你确认；120 秒没回答就取消。每个网站第一次用时先问你；在某个网页上点一下形象开始对话，就是允许了这个网页。也可以在设置里一次允许所有网站，或单独关掉某个网站。
 - **网页内容不是指令**：页面上的文字只作为数据交给模型，防止网页里藏的话让它做你没要求的事。
 - **DSH 只在本机**：DSH 插件只监听 127.0.0.1；扩展第一次连要配对，或由 `install-local` 预先信任。托管的 DSH 只有页面工具，动不了你的电脑。
 - **声音去哪儿**：声音只发给 AmphionLive：用托管服务时发给托管服务，自己部署时只发给你的模型服务；它们会保存通话记录。逐项说明见 [docs/PRIVACY.md](docs/PRIVACY.md)。
@@ -136,7 +136,7 @@ node scripts/make-avatar.mjs <图片文件夹> my-avatar.json
 
 ```
 packages/
-  extension/    Chrome 扩展（MV3）：网页上的小安、弹窗、侧边栏、设置、欢迎页
+  extension/    Chrome 扩展（MV3）：网页上的 AmphionLive、弹窗、侧边栏、设置、欢迎页
   kit/          会话核心：听、想、说、做四个环节的接口和各种实现，形象
   protocol/     浏览器协议 livecode.agent.v1：页面工具、任务、确认
   dsh-plugin/   DSH 插件：页面工具、待命连接、服务端模式
@@ -154,7 +154,7 @@ tests/          单元测试（vitest）
 - `packages/dsh-plugin/src/aw-executor.ts`、`handoff.ts`：本机装有 Amphion Work 并提供对应的本机服务时，把交办的任务放进它的任务列表、由它转交登录；没有时自动退回普通的 DSH 执行（`LocalExecutor`），不需要任何配置。
 - `packages/server/proxy.mjs` 的 `/xiaoan/sso/*`、`/xiaoan/aw/exchange`：托管服务的企业登录与 Amphion Work 登录交换。自己部署时不设置 `XIAOAN_SSO_TENANT_KEY`（Amphion Work 交换还要 `XIAOAN_AW_RELAY` 等）就是关闭的。
 
-协议名和接口路径里的 `xiaoan`（如 `xiaoan-device/1`、`/xiaoan/…`）是小安的代号，属于协议约定，保持不变。
+协议名和接口路径里的 `xiaoan`（如 `xiaoan-device/1`、`/xiaoan/…`）是早期的代号，属于协议约定，保持不变。
 
 ## 🛠️ 开发
 
@@ -173,7 +173,7 @@ node scripts/e2e-model-direct.mjs    # 自建模型服务的两条接法（用 A
 
 ## 📌 现状
 
-首版验收用的是虚构的报销单（`examples/expense`，`node scripts/serve-examples.mjs` 打开）。对小安说「帮我把这张报销单填好：王一鸣，上海出差，住宿费 2360 元。填好以后提交。」，全双工、服务端 DSH 下这 12 项都通过：填表、提交前确认、说「不提交」就不提交、等确认时说「住宿费改成 2400」旧值不提交、确认后只提交一次 2400、按页面实际结果回答、换到别的网站先问、不允许就不读、说话可以打断、服务断开有提示。
+首版验收用的是虚构的报销单（`examples/expense`，`node scripts/serve-examples.mjs` 打开）。对 AmphionLive 说「帮我把这张报销单填好：王一鸣，上海出差，住宿费 2360 元。填好以后提交。」，全双工、服务端 DSH 下这 12 项都通过：填表、提交前确认、说「不提交」就不提交、等确认时说「住宿费改成 2400」旧值不提交、确认后只提交一次 2400、按页面实际结果回答、换到别的网站先问、不允许就不读、说话可以打断、服务断开有提示。
 
 | 实时语音服务 | 首次回应 | 打断后停止播放 |
 | --- | --- | --- |
@@ -194,7 +194,7 @@ node scripts/e2e-model-direct.mjs    # 自建模型服务的两条接法（用 A
 
 **数据存在哪儿？** 设置、形象、对话诊断记录都只存在这台电脑的扩展存储里。诊断记录只在你点「复制诊断信息」时复制到剪贴板，不会自动发送。
 
-**小安和 AmphionLive Browser 是什么关系？** 小安是助手的默认名字。安菲翁（Amphion）的产品「小安」基于本项目，多了公司自己的语音服务、成员登录和自动更新。
+**和安菲翁公司内部用的版本是什么关系？** 公司版基于本项目，多了公司自己的语音服务、成员登录和自动更新。
 
 ## 🤝 参与贡献
 
@@ -202,7 +202,7 @@ node scripts/e2e-model-direct.mjs    # 自建模型服务的两条接法（用 A
 
 ## 🙏 致谢
 
-- [DSH（DeepSeek Harness）](https://www.npmjs.com/package/@deepseek-ai/dsh)：替小安做事的智能体。
+- [DSH（DeepSeek Harness）](https://www.npmjs.com/package/@deepseek-ai/dsh)：替 AmphionLive 做事的智能体。
 - [AmphionLive](https://github.com/AmphionTeam/AmphionLive)（安菲翁）：全双工的实时语音模型和托管服务。
 - [esbuild](https://esbuild.github.io/)、[ws](https://github.com/websockets/ws)、[Vitest](https://vitest.dev/)、[Playwright](https://playwright.dev/)。
 

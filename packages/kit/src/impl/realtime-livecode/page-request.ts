@@ -83,7 +83,7 @@ export function covers(passed: string, said: string): boolean {
   return hit * 2 >= all;
 }
 
-/** 「小安小安」 and the homophones recognition writes, at the start. */
+/** 「小安小安」 (the old wake words) and their homophones, at the start: not taken as unclear. */
 export const WAKE_WORDS = /^(?:[小晓筱肖][安按鞍岸庵俺]){2}/;
 
 /** A word or two that asks for nothing: 「对象」 heard for 「退下」. */

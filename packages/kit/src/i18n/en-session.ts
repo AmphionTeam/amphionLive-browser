@@ -3,7 +3,6 @@ export const EN_SESSION: Record<string, string> = {
   // ---- session.ts: notes in the conversation ----
   '对话已结束': 'Conversation ended',
   '已唤醒': 'Awake',
-  '已待机：说「小安小安」唤醒': 'On standby: say "Xiao An, Xiao An" to wake me',
   '已停止': 'Stopped',
   '已请求停止任务': 'Asked the task to stop',
   '已补充给正在执行的任务': 'Added to the running task',
@@ -19,7 +18,8 @@ export const EN_SESSION: Record<string, string> = {
   '未执行：{label}': 'Not done: {label}',
   // ---- session.ts: said to the user ----
   '我在。': "I'm here.",
-  '好的，有事再叫我。': 'OK. Call me when you need me.',
+  '好的，有事再点我。': 'OK. Click me when you need me.',
+  '对话已结束，点一下形象可以再开始': 'The conversation has ended. Click the avatar to start again',
   '请说「{approve}」或者「{deny}」。': 'Please say "{approve}" or "{deny}".',
   '现在没有连接执行端，没法替你操作。可以在设置里选择执行方式。': 'No executor is connected, so I cannot do this for you. You can choose one in Settings.',
   '{app} 还没连上，我现在办不了事。打开 {app} 后再跟我说一次。': '{app} is not connected, so I cannot do this now. Open {app} and tell me again.',
@@ -76,7 +76,7 @@ export const EN_SESSION: Record<string, string> = {
   '和云端断开了': 'Lost the connection to the cloud',
   '和网站服务断开了': 'Lost the connection to the site service',
   '云端正忙，稍后会自动重试': 'The cloud is busy; trying again shortly',
-  '小安正在帮别的访客办事，稍后再试': 'Xiao An is helping another visitor. Try again later',
+  'AmphionLive 正在帮别的访客办事，稍后再试': 'AmphionLive is helping another visitor. Try again later',
   '{app} 没有打开（打开后会自动连上）': '{app} is not open (it connects once you open it)',
   '云端没认出这次通话，重新开始通话再试': 'The cloud did not recognize this call. Start the call again',
   '请求太频繁，稍后再试': 'Too many requests. Try again later',

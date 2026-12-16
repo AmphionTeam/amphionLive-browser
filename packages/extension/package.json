@@ -1,9 +1,9 @@
 {
   "name": "@littlea/extension",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "private": true,
   "type": "module",
-  "description": "AmphionLive for Chrome: talk to 小安, which answers and operates the current page through your chosen recognizer, understander, speaker and executor",
+  "description": "AmphionLive for Chrome: talk to AmphionLive, which answers and operates the current page through your chosen recognizer, understander, speaker and executor",
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",

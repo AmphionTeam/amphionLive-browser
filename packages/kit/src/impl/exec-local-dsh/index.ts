@@ -260,7 +260,7 @@ class LocalDshExecutor implements Executor {
       if (this.target.kind === 'relay') {
         this.retry(
           event.code === RELAY_CLOSE_BUSY
-            ? this.target.accessCode ? t('云端正忙，稍后会自动重试') : t('小安正在帮别的访客办事，稍后再试')
+            ? this.target.accessCode ? t('云端正忙，稍后会自动重试') : t('AmphionLive 正在帮别的访客办事，稍后再试')
             : event.code === LINK_CLOSE_UNAUTHORIZED || event.code === RELAY_CLOSE_UNAVAILABLE
               ? this.cloud ? t('云端暂时不可用') : t('网站服务暂时不可用')
               : this.cloud ? t('和云端断开了') : t('和网站服务断开了')

@@ -58,7 +58,7 @@ export type WorkerMessage =
   | {type: 'tab.info'; tabId: number}
   /** The tab in front of the user. Answer: {tabId?}. */
   | {type: 'tab.front'}
-  /** Settings or the popup opened: a newer 小安 on disk is taken up now (when nobody is talking). */
+  /** Settings or the popup opened: a newer AmphionLive on disk is taken up now (when nobody is talking). */
   | {type: 'update.check'}
   /** The account's access token, renewed when it is about to end or was refused. Answer: {token?, error?}. */
   | {type: 'account.token'; refused?: string}

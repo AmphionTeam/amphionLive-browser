@@ -185,7 +185,7 @@ export type ExecutorEvent =
   | {type: 'confirm'; confirmId: string; taskId: string; summary: string}
   /** Answered elsewhere: the question is taken away, and nothing is answered from here. */
   | {type: 'confirm-cancel'; confirmId: string; approved?: boolean}
-  /** DSH asks the browser to show 小安's settings. */
+  /** DSH asks the browser to show AmphionLive's settings. */
   | {type: 'open'; what: 'settings'}
   /** Standing link only: DSH's approval allowed this site. */
   | {type: 'allow'; origin: string}
@@ -241,7 +241,7 @@ export type Phase =
   | 'off'
   | 'starting'
   | 'listening'
-  /** Dismissed with 「退下」: listening only for 「小安小安」. */
+  /** On standby (no longer entered: 「退下」 ends the conversation). */
   | 'standby'
   | 'thinking'
   | 'working'

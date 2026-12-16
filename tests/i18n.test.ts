@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {execFileSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {DISTRIBUTION, setUiLang, t} from '@littlea/kit';
 import {EN} from '../packages/kit/src/i18n/en.js';
@@ -22,8 +22,14 @@ describe('English (i18n.ts)', () => {
   it('has the English of every text shown', () => {
     expect([...keys].filter(([key]) => !(key in EN)).map(([key, path]) => `${path}: ${key}`)).toEqual([]);
   });
+  it("has the English of the build's own words (distribution.ts), each build here", () => {
+    const own = ['packages/kit/src/distribution.ts', 'packages/kit/src/distribution.open.ts'].filter(path => existsSync(join(root, path))).flatMap(path =>
+      [...readFileSync(join(root, path), 'utf8').matchAll(/^\s+\w+: (?:\{[^}]*how: )?'([^']*[一-鿿][^']*)'/gm)].map(m => m[1]!));
+    expect(own.length).toBeGreaterThan(2);
+    expect(own.filter(zh => !(zh in EN))).toEqual([]);
+  });
   it('is English, with the same {holes}', () => {
-    const wrong = Object.entries(EN).filter(([zh, en]) => /[一-鿿]/.test(en.replace(/「[^」]*」|小安/g, '')) || holes(zh) !== holes(en));
+    const wrong = Object.entries(EN).filter(([zh, en]) => /[一-鿿]/.test(en.replace(/「[^」]*」|AmphionLive/g, '')) || holes(zh) !== holes(en));
     expect(wrong).toEqual([]);
   });
   it('fills in, and stays Chinese unless the build has English', () => {

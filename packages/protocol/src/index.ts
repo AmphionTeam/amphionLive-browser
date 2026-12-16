@@ -378,7 +378,7 @@ export type AgentFrame =
   | {type: 'confirm.cancel'; session_id: string; confirm_id: string; approve?: boolean}
   /** Standing link: DSH's own approval allowed this site; the browser lets the page tools act on it. */
   | {type: 'browser.allow'; session_id: string; origin: string}
-  /** Open 小安's own page in the browser (DSH's `/browser-link settings`, e.g. from Amphion Work's sidebar). */
+  /** Open AmphionLive's own page in the browser (DSH's `/browser-link settings`, e.g. from Amphion Work's sidebar). */
   | {type: 'browser.open'; session_id: string; what: 'settings'}
   /** Standing link: what a page action would do, asked before DSH asks the user (submit, pay, send, delete). */
   | {type: 'browser.inspect'; session_id: string; call_id: string; request: BrowserRequest}
@@ -510,7 +510,7 @@ export function parseLinkPaired(data: unknown): LinkPaired | undefined {
   }
 }
 
-// ---- the management link: Amphion Work manages 小安 through the DSH plugin ---------------------
+// ---- the management link: Amphion Work manages AmphionLive through the DSH plugin ---------------------
 //
 // /link?manage=1 (with the token, or as the trusted extension): no session, no page tools. The
 // extension tells how it stands (browser.state: the desktop pet, the account login, versions) as
@@ -610,7 +610,7 @@ export function parseBrowserSettingsResult(data: unknown): BrowserSettingsResult
 //
 // On the management link only. A plugin that can says so first (browser.handoff.ready); an older one
 // is never asked, so a tap on 登录 does not wait for it. The extension asks (browser.handoff) when it needs a login; the DSH
-// plugin asks Amphion Work on this computer for a one-time code for its owner (60 s, for 小安's
+// plugin asks Amphion Work on this computer for a one-time code for its owner (60 s, for AmphionLive's
 // server only, which redeems it with Amphion Work) and answers (browser.handoff.result). No Amphion
 // Work, an older one, not signed in, offline or asked too often: {ok:false}, and the extension logs
 // in as before. The code is never logged by either side.

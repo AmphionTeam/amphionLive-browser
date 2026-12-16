@@ -314,7 +314,7 @@ export const fourHzRecognizer: ImplFactory<Recognizer> = {
     fields: [
       {key: 'apiKey', label: 'API Key', kind: 'secret', required: true, requiredUnless: 'tokenUrl', placeholder: 'sk-…', get help() { return t('在四赫兹开发者控制台创建'); }},
       {key: 'language', get label() { return t('主要语言'); }, kind: 'text', placeholder: 'zh', get help() { return t('zh 或 en；留空自动识别'); }},
-      {key: 'keyterms', get label() { return t('热词'); }, kind: 'text', placeholder: '小安,安菲翁,AmphionLive', get help() { return t('逗号分隔，最多 100 个'); }},
+      {key: 'keyterms', get label() { return t('热词'); }, kind: 'text', placeholder: '安菲翁,AmphionLive', get help() { return t('逗号分隔，最多 100 个'); }},
     ],
   },
   supported: () => typeof globalThis.WebSocket !== 'undefined' && typeof globalThis.AudioContext !== 'undefined',

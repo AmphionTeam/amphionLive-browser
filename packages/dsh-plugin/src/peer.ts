@@ -254,7 +254,7 @@ export class Peer {
     if (!action || this.gone) return next();
     const asks: string[] = [];
     const page = this.page;
-    if (page?.origin && !page.permitted && !this.allowedOrigins.has(page.origin)) asks.push(`让小安在这台电脑的浏览器上查看和操作 ${page.origin.replace(/^https?:\/\//, '')}`);
+    if (page?.origin && !page.permitted && !this.allowedOrigins.has(page.origin)) asks.push(`让 AmphionLive 在这台电脑的浏览器上查看和操作 ${page.origin.replace(/^https?:\/\//, '')}`);
     if (action === 'click' || action === 'fill' || action === 'navigate') {
       const sensitive = await this.inspect(action, argsOf(exec.arguments));
       if (sensitive) asks.push(`${sensitive.title.replace(/[？?]$/, '')}（${sensitive.target}）。${sensitive.detail}`);

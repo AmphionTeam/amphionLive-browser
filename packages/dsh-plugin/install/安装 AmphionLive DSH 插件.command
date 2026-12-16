@@ -1,5 +1,5 @@
 #!/bin/sh
-# Double-click on macOS: installs the 小安 plugin into DSH. Uses DSH's own Node when none is on PATH.
+# Double-click on macOS: installs the AmphionLive plugin into DSH. Uses DSH's own Node when none is on PATH.
 cd "$(dirname "$0")" || exit 1
 NODE="$(command -v node)"
 if [ -z "$NODE" ]; then

@@ -1,5 +1,5 @@
 /**
- * The content script: draws 小安 (or the orb) on the page, and carries out the page operations of
+ * The content script: draws AmphionLive (or the orb) on the page, and carries out the page operations of
  * a session bound to this tab. It runs in the top frame only and decides nothing on its own:
  * whether the assistant may act here is checked by the session host before a request arrives.
  */
@@ -20,7 +20,7 @@ let widget: FloatingWidget | undefined;
 let port: chrome.runtime.Port | undefined;
 let view: SessionView | undefined;
 let here = false;
-/** 小安 is on the desktop: pages show only the status bar and the confirmations. */
+/** AmphionLive is on the desktop: pages show only the status bar and the confirmations. */
 let onDesktop = false;
 const avatarHidden = () => settings!.avatarHidden || (settings!.desktopPet && onDesktop);
 const executor = new PageExecutor({highlighter: {show: (el, label) => widget?.show(el, label), done: el => widget?.done(el), clear: () => widget?.clear()}});
@@ -59,7 +59,7 @@ function mountWidget(): void {
         void saveSettings({hiddenSites: [...new Set([...settings.hiddenSites, origin])]});
       },
       onHideAvatar: () => {
-        widget?.notice(t('宠物已隐藏，点工具栏的小安图标可以恢复'));
+        widget?.notice(t('宠物已隐藏，点工具栏的 AmphionLive 图标可以恢复'));
         void saveSettings({avatarHidden: true});
       },
       onStop: () => send({cmd: 'cancel-task'}),
@@ -69,7 +69,7 @@ function mountWidget(): void {
     },
     {avatar: settings.avatar.startsWith('pack:') ? DISTRIBUTION.avatar : (settings.avatar as AvatarKind), avatarHidden: avatarHidden(), ...(settings.position ? {position: settings.position} : {})}
   );
-  // Which 小安 this is: an update puts the new one in place of the old (background.ts).
+  // Which AmphionLive this is: an update puts the new one in place of the old (background.ts).
   widget.host.dataset.version = chrome.runtime.getManifest().version;
   widget.mount();
   if (settings.avatar.startsWith('pack:')) void showAvatar(settings.avatar);
@@ -145,9 +145,9 @@ chrome.runtime.onMessage.addListener((message: TabMessage) => {
 
 void (async () => {
   if (window.top !== window || !origin) return;
-  // Put here again after 小安 updated itself: the earlier copy can no longer reach the extension.
+  // Put here again after AmphionLive updated itself: the earlier copy can no longer reach the extension.
   for (const earlier of document.querySelectorAll('livecode-widget')) earlier.remove();
-  // The trial page shows whether 小安 is here, and its button hands the page's code over (trial.ts).
+  // The trial page shows whether AmphionLive is here, and its button hands the page's code over (trial.ts).
   if (isTrialPage(location.href)) {
     document.documentElement.dataset.xiaoan = chrome.runtime.getManifest().version;
     window.addEventListener('message', event => {
