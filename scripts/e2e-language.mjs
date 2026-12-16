@@ -1,15 +1,17 @@
 // The extension's pages in English and in Chinese, in a real Chrome that cannot reach this computer's DSH:
 //  1. Chrome in English: every page in English, nothing Chinese left on it.
-//  2. Chrome in Chinese: the pages in Chinese; 「English」 in the header turns every page English (and
-//     stays so), 「中文」 turns them back.
+//  2. Chrome in Chinese: the pages start in English in a build that starts so (the open edition), else
+//     in Chinese; the header switch turns every page to the other language (and stays so), and back.
 // Usage: node scripts/e2e-language.mjs <built extension dir (an open-edition export's packages/extension/dist)>
 import {chromium} from 'playwright-core';
-import {mkdtempSync, rmSync} from 'node:fs';
+import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {chromeWithoutDsh} from './lib/chrome-without-dsh.mjs';
 
 const ext = resolve(process.argv[2] ?? '');
+/** The open edition starts in English whatever the browser's language (DISTRIBUTION.defaultLang). */
+const startsEnglish = /defaultLang:\s*"en"/.test(readFileSync(join(ext, 'welcome.js'), 'utf8'));
 let failed = 0;
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? '✓' : '✗'} ${name}${!ok && detail ? `\n    ${detail}` : ''}`); };
 
@@ -57,25 +59,24 @@ async function open(ctx, id, name) {
 // 2. A Chinese Chrome, switched in the header.
 {
   const {ctx, id, done} = await chrome('zh-CN');
+  const isEnglish = async page => leftover(await words(page)).length === 0;
+  const [first, other] = startsEnglish ? ['English', '中文'] : ['中文', 'English'];
   try {
     const welcome = await open(ctx, id, 'welcome.html');
-    const zhWords = await words(welcome);
-    check('中文 Chrome：欢迎页是中文，没有「小安」', /[\u4e00-\u9fff]/.test(zhWords.replace(/中文|Language \/ 语言/g, '')) && !/小安/.test(zhWords));
+    const firstWords = await words(welcome);
+    check(`中文 Chrome：欢迎页一开始是${startsEnglish ? '英文' : '中文'}，没有「小安」`, (await isEnglish(welcome)) === startsEnglish && !/小安/.test(firstWords), leftover(firstWords).join(' | '));
     const options = await open(ctx, id, 'options.html');
     check('页头有 中文 / English', await options.getByRole('button', {name: 'English'}).isVisible());
-    check('现在按下的是「中文」', (await options.getByRole('button', {name: '中文'}).getAttribute('aria-pressed')) === 'true');
-    await Promise.all([options.waitForEvent('load'), options.getByRole('button', {name: 'English'}).click()]);
+    check(`现在按下的是「${first}」`, (await options.getByRole('button', {name: first}).getAttribute('aria-pressed')) === 'true');
+    await Promise.all([options.waitForEvent('load'), options.getByRole('button', {name: other}).click()]);
     await options.waitForTimeout(1200);
-    let left = leftover(await words(options));
-    check('点「English」后设置页是英文', left.length === 0 && /Settings/.test(await options.title()), left.join(' | '));
+    check(`点「${other}」后设置页换了语言`, (await isEnglish(options)) === !startsEnglish, leftover(await words(options)).join(' | '));
     // The welcome page already open follows by itself.
     await welcome.waitForTimeout(1500);
-    left = leftover(await words(welcome));
-    check('已经开着的欢迎页自己换成英文', left.length === 0, left.join(' | '));
+    check('已经开着的欢迎页自己跟着换', (await isEnglish(welcome)) === !startsEnglish);
     for (const name of ['popup.html', 'sidepanel.html']) {
       const page = await open(ctx, id, name);
-      left = leftover(await words(page));
-      check(`之后打开的 ${name} 也是英文`, left.length === 0, left.join(' | '));
+      check(`之后打开的 ${name} 也换了`, (await isEnglish(page)) === !startsEnglish, leftover(await words(page)).join(' | '));
       await page.close();
     }
     // The offscreen document (no chrome.storage) still runs: the side panel gets its state.
@@ -85,10 +86,10 @@ async function open(ctx, id, name) {
     check('后台对话页照常运行（侧边栏收到了状态）', await panel.evaluate(() => typeof window.__view?.phase === 'string'));
     await panel.close();
     const kept = await ctx.serviceWorkers()[0]?.evaluate(() => chrome.storage.local.get('uiLang')).catch(() => undefined);
-    check('选择记在扩展里', kept?.uiLang === 'en', JSON.stringify(kept));
-    await Promise.all([options.waitForEvent('load'), options.getByRole('button', {name: '中文'}).click()]);
+    check('选择记在扩展里', kept?.uiLang === (startsEnglish ? 'zh' : 'en'), JSON.stringify(kept));
+    await Promise.all([options.waitForEvent('load'), options.getByRole('button', {name: first}).click()]);
     await options.waitForTimeout(1200);
-    check('点「中文」换回中文', /设置/.test(await options.title()) && /常用/.test(await words(options)));
+    check(`点「${first}」换回来`, (await isEnglish(options)) === startsEnglish);
   } finally { await done(); }
 }
 

@@ -6,6 +6,13 @@ import {saveAccount} from './account-store.js';
 import {h} from './dom.js';
 import type {WorkerMessage} from './messages.js';
 
+/** A mail asking for more trial time, with the account number already in it. */
+function moreTimeMail(code: string): string {
+  const subject = t('AmphionLive 试用加时长');
+  const body = `${t('你好，我想给 AmphionLive 试用账号加时长。')}\n${t('账号编号：{id}', {id: code})}`;
+  return `mailto:${DISTRIBUTION.moreTimeEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 export class AccountBox {
   private step: LoginStep | undefined;
   private abort: AbortController | undefined;
@@ -34,8 +41,8 @@ export class AccountBox {
       return h('div', {class: 'box account', id: 'account-box'},
         h('div', {class: 'row'}, h('span', {class: 'dot ok'}), h('b', {}, tried ? t('正在用试用账号') : t('已登录：{name}', {name}))),
         h('p', {class: 'small'}, ...(tried
-          ? (DISTRIBUTION.moreTimeUrl
-            ? [t('试用每天有时长限制。想用更久：把下面的账号编号发到 '), h('a', {href: DISTRIBUTION.moreTimeUrl, target: '_blank', rel: 'noopener'}, 'Amphion Discord'), t('，加好时长后自动生效。')]
+          ? (DISTRIBUTION.moreTimeEmail
+            ? [t('试用每天有时长限制。想用更久：发邮件到 '), this.mailLink(accountId), ...(DISTRIBUTION.moreTimeUrl ? [t('，或者发到 '), h('a', {href: DISTRIBUTION.moreTimeUrl, target: '_blank', rel: 'noopener'}, t('Amphion 的 Discord 社区')), t('（要先注册 Discord 账号）')] : []), t('，写上下面的账号编号（点邮箱地址会打开写好的邮件）。加好时长后自动生效，不用做别的。')]
             : [t('试用每天有时长限制。想用更久：把下面的账号编号发给 AmphionLive 团队，加好时长后自动生效。')])
           : [DISTRIBUTION.duplexOnly ? t('对话用你自己的账号。') : t('全双工和办事都用你自己的账号，不用连接码。')])),
         DISTRIBUTION.duplexOnly && accountId ? this.number(accountId) : null,
@@ -63,6 +70,13 @@ export class AccountBox {
   }
 
   /** 账号编号 with a copy button; worked out after drawing (a hash takes a moment). */
+  /** The address to write to; the mail gets the account number shown below once it is worked out. */
+  private mailLink(accountId: string): HTMLElement {
+    const link = h('a', {href: moreTimeMail(''), class: 'more-time'}, DISTRIBUTION.moreTimeEmail) as HTMLAnchorElement;
+    if (accountId) void accountCode(accountId).then(code => { link.href = moreTimeMail(code); }, () => undefined);
+    return link;
+  }
+
   private number(accountId: string): HTMLElement {
     const value = h('b', {class: 'usercode', id: 'account-code'}, '····-····');
     const copy = h('button', {class: 'btn btn-quiet btn-sm', type: 'button', disabled: true}, t('复制'));

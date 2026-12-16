@@ -209,6 +209,7 @@ class PetLink {
       if (message.view.activity) this.ticker = setInterval(() => this.tell(), 1000);
     });
     core.onDisconnect.addListener(() => {
+      void chrome.runtime.lastError;
       if (this.core !== core) return;
       this.core = undefined;
       setTimeout(() => void this.join(), 1000);

@@ -39,6 +39,7 @@ async function connect(): Promise<void> {
     render();
   });
   next.onDisconnect.addListener(() => {
+    void chrome.runtime.lastError;
     port = undefined;
     setTimeout(() => void connect(), 1000);
   });

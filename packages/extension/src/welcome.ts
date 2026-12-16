@@ -416,14 +416,16 @@ function renderDone(): void {
   const offer = petOffer();
   app.replaceChildren(h('div', {class: 'hero'}, pet.element), h('h1', {}, t('准备好了')),
     h('p', {class: 'lead'}, trial?.tabId !== undefined ? t('回到原来的网页，点右下角的形象，说「这页讲的是什么」或「帮我把表填好」。') : t('打开任意网页，点右下角的形象，直接说要做的事。')),
+    h('p', {class: 'small'}, t('形象只出现在普通网页上：新标签页、Chrome 自己的页面（设置、扩展程序）和应用商店里没有。')),
     h('div', {class: 'box'}, h('span', {class: 'small'}, t('说句话试试麦克风，下面的条会动：')), h('div', {class: 'meter'}, h('span', {}))),
     ...(offer ? [offer] : []),
     h('div', {class: 'foot-btns'}, h('span', {class: 'note'}, t('右键点形象可以打开侧边栏和设置')),
       h('button', {class: 'btn btn-primary', id: 'done', onclick: () => {
         cancelAnimationFrame(meterTimer);
         if (trial?.tabId !== undefined) void chrome.tabs.update(trial.tabId, {active: true}).catch(() => undefined);
+        else if (DISTRIBUTION.tryPage) void chrome.tabs.create({url: DISTRIBUTION.tryPage}).catch(() => undefined);
         window.close();
-      }}, trial?.tabId !== undefined ? t('回到原来的网页试一试') : t('知道了'))));
+      }}, trial?.tabId !== undefined ? t('回到原来的网页试一试') : DISTRIBUTION.tryPage ? t('打开一个网页试一试') : t('知道了'))));
 }
 
 // 鲸鱼娘 first (a build without her pictures fetches them; at most a few seconds), then the page.

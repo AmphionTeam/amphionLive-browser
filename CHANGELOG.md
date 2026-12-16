@@ -2,6 +2,17 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.15
+
+- 默认用英文：插件和安装页一开始都是英文，在页头点「中文」切换，选择会记住。
+  English by default: the extension and the install page start in English; pick 「中文」 in the header to switch, and the choice is kept.
+- 试用想加时长：可以发邮件到 dev-team@anfeiweng.com（设置里点这个邮箱地址，会打开一封写好账号编号的邮件），也可以发到 Amphion 的 Discord 社区。
+  More trial time: write to dev-team@anfeiweng.com (clicking the address in Settings opens a mail with your account number already in it), or post on the Amphion Discord community.
+- 「准备好了」页说明形象只出现在普通网页上（新标签页、Chrome 自己的页面里没有），按钮直接打开一个网页试一试。
+  The "Ready" page says the avatar appears on ordinary web pages only (not on a new tab or Chrome's own pages), and its button opens a web page to try it on.
+- 网页进入浏览器的往返缓存时，扩展程序页不再出现「Unchecked runtime.lastError」报错。
+  No more "Unchecked runtime.lastError" on the extensions page when a page goes into the back/forward cache.
+
 ## 0.1.14
 
 - 统一叫 AmphionLive：界面、提示、文档都改了，助手自我介绍也是 AmphionLive；内置的仓鼠形象改叫 AmphionLive / 夜空 AmphionLive。

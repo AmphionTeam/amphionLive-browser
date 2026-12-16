@@ -494,7 +494,11 @@ function handle(command: Command, port?: chrome.runtime.Port): void {
 chrome.runtime.onConnect.addListener(port => {
   if (port.name !== PORT_NAME) return;
   ports.add(port);
-  port.onDisconnect.addListener(() => ports.delete(port));
+  port.onDisconnect.addListener(() => {
+    // Read it, or Chrome lists the reason as an unchecked error (a page going into the back/forward cache closes its port).
+    void chrome.runtime.lastError;
+    ports.delete(port);
+  });
   port.onMessage.addListener((message: Command | PageReply) => {
     if ('cmd' in message) return handle(message, port);
     if (message.type === 'reply') {

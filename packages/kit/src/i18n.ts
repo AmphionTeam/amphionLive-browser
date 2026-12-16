@@ -34,12 +34,13 @@ function storedLang(): UiLang | undefined {
 /** The distribution's words (distribution.ts), the only values filled in that are translated. */
 const OWN_WORDS = new Set(Object.values(DISTRIBUTION).filter((value): value is string => typeof value === 'string'));
 
-/** The language shown: Chinese unless the build has English and the browser is not in Chinese. */
+/** The language shown: the one picked; else English in a build that starts in English (the open edition), else the browser's. */
 export function uiLang(): UiLang {
   if (!DISTRIBUTION.english) return 'zh';
   if (chosen) return chosen;
   const stored = storedLang();
   if (stored) return stored;
+  if (DISTRIBUTION.defaultLang === 'en') return 'en';
   // The first of the languages the browser asks sites for (Chrome: Settings → Languages), the same in
   // every part of the extension.
   const language = String(globalThis.navigator?.language || 'zh').toLowerCase();

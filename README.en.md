@@ -64,7 +64,7 @@ pnpm build:all
 
 | Way | What you get | How |
 | --- | --- | --- |
-| **A. The AmphionLive hosted service** (default) | Full duplex, with the hosted DSH doing the work on the page. Try it without signing up, with limited minutes a day | Press "Start the trial" on the welcome page and allow the microphone. For more time: find the "Account number" under Settings → Account and connection and post it on the [Amphion Discord](https://discord.com/invite/drhW7ajqAG); once it is granted there is nothing more to do |
+| **A. The AmphionLive hosted service** (default) | Full duplex, with the hosted DSH doing the work on the page. Try it without signing up, with limited minutes a day | Press "Start the trial" on the welcome page and allow the microphone. For more time: find the "Account number" under Settings → Account and connection and email it to dev-team@anfeiweng.com (clicking that address in Settings opens a mail with the number already in it) or post it on the [Amphion Discord](https://discord.com/invite/drhW7ajqAG); once it is granted there is nothing more to do |
 | **B. AmphionLive on your own machine** | No time limits: your own GPU, and your voice goes only to your machine | Deploy the AmphionLive model service (with `--user-asr`, always), then on the welcome page "Other ways" → "Use AmphionLive on your own machine" enter `ws://…:8765`. Steps and troubleshooting: [Using AmphionLive on your own machine](docs/SELF-HOSTING.en.md) |
 
 For AmphionLive to do work on the computer as well (files, commands, apps), add DSH on this computer: install the DSH desktop app and open it once, run `pnpm install-local` (installs the DSH plugin, trusts this extension, registers the desktop pet), restart DSH. Or run `/browser-link pair` in a DSH session and enter the 6-digit code in the extension's settings. While you are not talking to it on the page, whichever DSH session you give a task in can operate the page in front.
@@ -194,7 +194,7 @@ Conditions: macOS 27.2 (Apple Silicon), headless Chrome 159, macOS `say` speech 
 
 **Do I need DSH?** No. With the hosted service (the trial or an account) it answers, reads pages and fills in forms (the hosted DSH does the work); with AmphionLive on your own machine the model answers and takes single small steps itself. Tasks of several steps and work on the computer need DSH on this computer.
 
-**Does it cost anything?** The project is free. The hosted service's trial has a daily time limit; for more time, post your account number on the [Amphion Discord](https://discord.com/invite/drhW7ajqAG). AmphionLive on your own machine costs only your GPU.
+**Does it cost anything?** The project is free. The hosted service's trial has a daily time limit; for more time, email your account number to dev-team@anfeiweng.com or post it on the [Amphion Discord](https://discord.com/invite/drhW7ajqAG). AmphionLive on your own machine costs only your GPU.
 
 **Where is my data kept?** Settings, avatars and diagnostic logs stay in the extension's storage on this computer. The log is copied to the clipboard only when you click "copy diagnostics"; nothing is sent by itself.
 

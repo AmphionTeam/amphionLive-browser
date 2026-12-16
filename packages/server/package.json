@@ -1,6 +1,6 @@
 {
   "name": "@littlea/server",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "private": true,
   "type": "module",
   "description": "AmphionLive on a server: a locked-down DSH and the proxy, started together",

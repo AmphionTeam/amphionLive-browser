@@ -62,7 +62,7 @@ pnpm build:all
 
 | 用法 | 能用到什么 | 怎么做 |
 | --- | --- | --- |
-| **A. AmphionLive 托管服务**（默认） | 全双工；网页上的事由托管的 DSH 去办。不用注册就能试用，每天的时长有限 | 欢迎页点「开始试用」，允许麦克风。想用得更久：在设置 →「账号与连接」里找到「账号编号」，发到 [Amphion Discord](https://discord.com/invite/drhW7ajqAG)，开通后不用做任何操作 |
+| **A. AmphionLive 托管服务**（默认） | 全双工；网页上的事由托管的 DSH 去办。不用注册就能试用，每天的时长有限 | 欢迎页点「开始试用」，允许麦克风。想用得更久：在设置 →「账号与连接」里找到「账号编号」，发邮件到 dev-team@anfeiweng.com（设置里点这个邮箱地址，会打开写好账号编号的邮件），或发到 [Amphion 的 Discord 社区](https://discord.com/invite/drhW7ajqAG)，开通后不用做任何操作 |
 | **B. 自己部署的 AmphionLive** | 不限时长：用你自己的 GPU，声音只发给你的机器 | 部署 AmphionLive 模型服务（一定要加 `--user-asr`），欢迎页「其他方式」→「用自己部署的 AmphionLive」填 `ws://…:8765`。步骤和排错见 [接入自己部署的 AmphionLive](docs/SELF-HOSTING.md) |
 
 想让 AmphionLive 也办电脑上的事（文件、命令、应用），再装这台电脑的 DSH：装好 DSH 桌面版并打开过一次，运行 `pnpm install-local`（装 DSH 插件、信任这个扩展、登记桌面宠物），重启 DSH。也可以在 DSH 会话里执行 `/browser-link pair`，把 6 位配对码填到扩展设置里。没在网页里对话时，你在 DSH 哪个会话里交办事情，那个会话就能操作面前的网页。
@@ -190,7 +190,7 @@ node scripts/e2e-model-direct.mjs    # 自建模型服务的两条接法（用 A
 
 **一定要装 DSH 吗？** 不用。用托管服务（试用或账号）就能问答、读网页、填表（托管的 DSH 在干活）；用自己部署的 AmphionLive 时，模型能问答、自己做简单的一步。装了本机 DSH，才能做多步骤的事和电脑上的事。
 
-**要花钱吗？** 项目本身免费。托管服务的试用每天有时长限制，想用得更久，把账号编号发到 [Amphion Discord](https://discord.com/invite/drhW7ajqAG)；自己部署的 AmphionLive 只花你自己的 GPU。
+**要花钱吗？** 项目本身免费。托管服务的试用每天有时长限制，想用得更久，把账号编号发邮件到 dev-team@anfeiweng.com，或发到 [Amphion 的 Discord 社区](https://discord.com/invite/drhW7ajqAG)；自己部署的 AmphionLive 只花你自己的 GPU。
 
 **数据存在哪儿？** 设置、形象、对话诊断记录都只存在这台电脑的扩展存储里。诊断记录只在你点「复制诊断信息」时复制到剪贴板，不会自动发送。
 
