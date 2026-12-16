@@ -13,9 +13,7 @@ import {PORT_NAME, type Command, type OffscreenMessage, type PageCall, type Page
 import {effectiveSlots, settingsProblems, loadSettings as loadStored, originOf, siteAllowed} from './shared/settings.js';
 import {DIAGNOSTICS_KEY, Diagnostics} from './shared/diagnostics.js';
 import {DISTRIBUTION, t} from '@littlea/kit';
-import {followUiLang} from './shared/ui-lang.js';
-
-followUiLang('live');
+// The language: this document has no chrome.storage; it reads the extension pages' copy (kit i18n.ts) each time.
 
 /** This document has only chrome.runtime: storage and tabs are read through the service worker. */
 const ask = <T>(message: WorkerMessage) => chrome.runtime.sendMessage(message) as Promise<T>;

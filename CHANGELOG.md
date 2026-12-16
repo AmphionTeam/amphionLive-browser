@@ -2,6 +2,11 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.13
+
+- 修复 0.1.12 点小安连不上、不能对话的问题（语言切换的改动让后台对话页启动失败）。
+  Fixes 0.1.12, where clicking Xiao An did not connect and you could not talk (the language switch stopped the background conversation page from starting).
+
 ## 0.1.12
 
 - 插件页面（欢迎页、设置）页头加了「中文 / English」切换，选好后所有插件页面和网页上的提示都跟着换；没选时仍跟随浏览器语言。

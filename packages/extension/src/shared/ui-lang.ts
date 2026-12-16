@@ -26,10 +26,11 @@ export async function saveUiLang(lang: UiLang): Promise<void> {
 /**
  * Follows the choice here: now, and when it changes in another part of the extension.
  * 'reload' (a page drawn once) loads again with the new words; 'live' (the content script, the
- * offscreen document, the service worker) uses them from the next thing it says.
+ * service worker) uses them from the next thing it says. Not for the offscreen document (no chrome.storage).
  */
 export function followUiLang(mode: 'reload' | 'live'): void {
-  if (!DISTRIBUTION.english) return;
+  // The offscreen document has only chrome.runtime: it reads the pages' copy instead (kit i18n.ts).
+  if (!DISTRIBUTION.english || !globalThis.chrome?.storage?.local) return;
   // The language this page was drawn in: another page may have changed the shared copy already.
   const drawn = uiLang();
   const apply = (value: unknown) => {

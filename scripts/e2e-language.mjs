@@ -77,6 +77,12 @@ async function open(ctx, id, name) {
       check(`之后打开的 ${name} 也是英文`, left.length === 0, left.join(' | '));
       await page.close();
     }
+    // The offscreen document (no chrome.storage) still runs: the side panel gets its state.
+    const panel = await open(ctx, id, 'sidepanel.html');
+    await panel.evaluate(() => { const port = chrome.runtime.connect({name: 'livecode'}); port.onMessage.addListener(m => { if (m.type === 'view') window.__view = m.view; }); });
+    await panel.waitForTimeout(2500);
+    check('后台对话页照常运行（侧边栏收到了状态）', await panel.evaluate(() => typeof window.__view?.phase === 'string'));
+    await panel.close();
     const kept = await ctx.serviceWorkers()[0]?.evaluate(() => chrome.storage.local.get('uiLang')).catch(() => undefined);
     check('选择记在扩展里', kept?.uiLang === 'en', JSON.stringify(kept));
     await Promise.all([options.waitForEvent('load'), options.getByRole('button', {name: '中文'}).click()]);
