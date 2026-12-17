@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {WebSocket as NodeWebSocket} from 'ws';
+import {DISTRIBUTION} from '@littlea/kit';
 import {parseBrowserSettings, parseBrowserState} from '@littlea/protocol';
 import {BrowserLink, LinkStatusRemote, PLUGIN_VERSION} from '../packages/dsh-plugin/src/link.js';
 import {ManageLink, RETRY_MS} from '../packages/extension/src/shared/manage-link.js';
@@ -59,6 +60,27 @@ function extension(port: number, overrides: Partial<ConstructorParameters<typeof
 }
 
 describe('the management link', () => {
+  it('skips WebSockets while local DSH is offline and coalesces tab activations', async () => {
+    const request = vi.fn().mockRejectedValue(new TypeError('offline'));
+    const socket = vi.fn();
+    const check = DISTRIBUTION.probeDshHttp;
+    vi.stubGlobal('fetch', request);
+    DISTRIBUTION.probeDshHttp = true;
+    try {
+      const {manage} = extension(54321, {WebSocket: socket as unknown as typeof WebSocket});
+      manage.nudge();
+      manage.nudge();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      manage.nudge();
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledWith('http://127.0.0.1:54321/link', expect.objectContaining({method: 'HEAD'}));
+      expect(socket).not.toHaveBeenCalled();
+    } finally {
+      DISTRIBUTION.probeDshHttp = check;
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('tells how AmphionLive stands as soon as it connects, and again only when that changed', async () => {
     const {link} = plugin();
     await link.open();

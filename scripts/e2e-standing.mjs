@@ -17,8 +17,10 @@ import {chromeWithoutDsh} from './lib/chrome-without-dsh.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const extDir = process.env.EXTENSION_DIR ?? join(root, 'packages/extension/dist');
 const {BrowserLink} = await import(join(root, 'packages/dsh-plugin/dist/index.js'));
-// The build's default (packages/kit/src/distribution.ts): company true, open false.
-const allSites = /allSites:\s*true/.test(readFileSync(join(root, 'packages/kit/src/distribution.ts'), 'utf8'));
+// The open edition's default all-sites access is scoped to active browser conversations.
+const distribution = readFileSync(join(root, 'packages/kit/src/distribution.ts'), 'utf8');
+const browserOnly = /modelPageTools:\s*true/.test(distribution);
+const allSites = !browserOnly && /allSites:\s*true/.test(distribution);
 const profile = mkdtempSync(join(tmpdir(), 'livecode-e2e-standing-'));
 const log = (...a) => console.log('[e2e]', ...a);
 let failed = 0;
@@ -73,10 +75,10 @@ try {
   const options = await ctx.newPage();
   await options.goto(`chrome-extension://${id}/options.html`);
   // This scripted DSH's port; pairing as a manual install does it.
-  await options.evaluate(port => chrome.storage.local.set({settings: {preset: 'auto', onboarded: true, presetConfig: {'local-dsh': {port: String(port)}}}}), port);
+  await options.evaluate(port => chrome.storage.local.set({uiLang: 'zh', settings: {preset: 'auto', onboarded: true, presetConfig: {'local-dsh': {port: String(port)}}}}), port);
   await options.goto('about:blank');
-  await options.goto(`chrome-extension://${id}/options.html#pair`);
-  await options.locator('#pair').waitFor();
+  await options.goto(`chrome-extension://${id}/options.html#${browserOnly ? 'advanced' : 'pair'}`);
+  await options.locator('#pair details.more').waitFor();
   if (!(await options.locator('#pair details.more').evaluate(d => d.open))) await options.getByText('手动安装的：用配对码连接').click();
   await options.getByLabel('配对码').fill(code);
   await options.getByRole('button', {name: '连接', exact: true}).click();

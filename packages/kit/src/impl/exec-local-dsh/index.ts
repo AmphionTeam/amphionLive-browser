@@ -65,10 +65,28 @@ export async function isLinked(storage: ImplEnv['storage']): Promise<boolean> {
 export type LinkProbe = 'linked' | 'unpaired' | 'offline';
 
 /**
+ * Chrome records failed WebSocket handshakes as extension errors even with an error listener.
+ * BrowserLink answers ordinary HTTP with 426 (Upgrade Required), including before pairing.
+ * Keep credentials out of discovery and never follow redirects to another host.
+ */
+export async function localDshAvailable(port = LOCAL_LINK_PORT): Promise<boolean> {
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}${LINK_PATH}`, {
+      method: 'HEAD', credentials: 'omit', redirect: 'error', cache: 'no-store',
+      signal: AbortSignal.timeout(1000),
+    });
+    return response.status === 426;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Tries the link once, as the extension would: 'linked' when DSH lets it in (with its token, or
  * trusted without one), 'unpaired' when DSH asks for pairing, 'offline' when DSH is not reachable.
  */
-export function probeLocalDsh(env: Pick<ImplEnv, 'WebSocket' | 'storage'>, port = LOCAL_LINK_PORT): Promise<LinkProbe> {
+export async function probeLocalDsh(env: Pick<ImplEnv, 'WebSocket' | 'storage'>, port = LOCAL_LINK_PORT): Promise<LinkProbe> {
+  if (DISTRIBUTION.probeDshHttp && !(await localDshAvailable(port))) return 'offline';
   return new Promise<LinkProbe>(resolve => {
     void (async () => {
       const token = await env.storage.get(TOKEN_KEY);
@@ -131,6 +149,9 @@ export async function pairLocalDsh(
   port = LOCAL_LINK_PORT
 ): Promise<string> {
   if (!LINK_PAIR_CODE.test(code)) throw new Error(t('配对码是 6 位数字'));
+  if (DISTRIBUTION.probeDshHttp && !(await localDshAvailable(port))) {
+    throw new Error(t('连不上这台电脑的 {app}', {app: DISTRIBUTION.dshApp}));
+  }
   return new Promise<string>((resolve, reject) => {
     let socket: WebSocket;
     try {
@@ -226,9 +247,13 @@ class LocalDshExecutor implements Executor {
     if (this.closed) return;
     let url: string;
     if (this.target.kind === 'local') {
+      if (DISTRIBUTION.probeDshHttp && !(await localDshAvailable(this.target.port))) {
+        return this.retry(t('{app} 没有打开（打开后会自动连上）', {app: DISTRIBUTION.dshApp}));
+      }
       // Without a token it may still be let in: the installer can trust this extension by its id.
       // If not, DSH refuses (4401) and it asks for pairing.
       const token = await this.env.storage.get(TOKEN_KEY);
+      if (this.closed) return;
       // Standing: no conversation of its own, only the page tools for DSH (and a phone following it).
       url = linkUrl(this.target.port, [token ? `token=${encodeURIComponent(token)}` : '', this.target.standing ? 'standing=1' : ''].filter(Boolean).join('&'));
     } else {

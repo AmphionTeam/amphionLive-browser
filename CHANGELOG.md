@@ -2,6 +2,11 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.17
+
+- 修复本机未安装或未启动 DSH 时，Chrome 扩展程序页反复显示 WebSocket 连接错误的问题。切换标签页时沿用已有的重试间隔。
+  Fixed repeated WebSocket errors on Chrome’s Extensions page when local DSH is missing or offline. Switching tabs now respects the reconnect delay.
+
 ## 0.1.16
 
 - 新安装时，浏览器对话默认可直接操作普通网页。可以在工具栏禁用单个网站，或在高级设置中恢复逐站询问。升级沿用已有设置。

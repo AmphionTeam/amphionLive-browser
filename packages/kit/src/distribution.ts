@@ -23,6 +23,8 @@ export interface Distribution {
   /** An ordinary page to try AmphionLive on, opened when setting up is done ('' : none). */
   tryPage: string;
   dshApp: string;
+  /** Check for the optional local DSH server before opening a WebSocket. */
+  probeDshHttp: boolean;
   /** How that app is told to let the assistant in, as told to people. */
   dshAdd: string;
   /** An account login, as named to people; '' none. */
@@ -58,6 +60,7 @@ export const DISTRIBUTION: Distribution = {
   moreTimeUrl: 'https://discord.com/invite/drhW7ajqAG',
   tryPage: 'https://browser.amphiondev.com/',
   dshApp: 'DSH',
+  probeDshHttp: true,
   dshAdd: '在 DSH 会话里执行 /browser-link pair，把配对码填到设置里（用 pnpm install-local 装的不用配对）',
   login: '账号登录',
   petSwitch: '',

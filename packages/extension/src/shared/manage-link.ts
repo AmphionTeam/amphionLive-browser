@@ -20,6 +20,8 @@ import {
   type BrowserState,
   type ManagedPetLive,
 } from '@littlea/protocol';
+import {DISTRIBUTION} from '@littlea/kit';
+import {localDshAvailable} from '@littlea/kit/impl/exec-local-dsh';
 
 export const PING_MS = 20_000;
 /** The DSH plugin waits 5 s for Amphion Work; one from before 0.6.22 never answers. */
@@ -44,6 +46,7 @@ export interface ManageLinkEnv {
 
 export class ManageLink {
   private socket: WebSocket | undefined;
+  private opening = false;
   private attempt = 0;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private ping: ReturnType<typeof setInterval> | undefined;
@@ -68,6 +71,7 @@ export class ManageLink {
 
   /** Connects when it is not connected (or trying); also after a refusal. */
   nudge(): void {
+    if (this.opening || (DISTRIBUTION.probeDshHttp && this.retry)) return;
     this.refused = false;
     if (this.socket) return;
     clearTimeout(this.retry);
@@ -115,8 +119,16 @@ export class ManageLink {
   }
 
   private async open(): Promise<void> {
-    if (this.socket || this.refused) return;
-    const token = await this.env.token();
+    if (this.socket || this.refused || this.opening) return;
+    this.opening = true;
+    let token: string | undefined;
+    try {
+      if (DISTRIBUTION.probeDshHttp && !(await localDshAvailable(this.env.port))) return this.later();
+      token = await this.env.token();
+    } finally {
+      this.opening = false;
+    }
+    if (this.refused) return;
     const query = [token ? `token=${encodeURIComponent(token)}` : '', LINK_MANAGE_QUERY].filter(Boolean).join('&');
     let socket: WebSocket;
     try {
