@@ -810,10 +810,11 @@ describe('Amphion Live with a 4Hz account, and the model\'s own page tools', asy
       const socket = FakeSocket.last!;
       (socket as unknown as {onopen(): void}).onopen();
       const start = JSON.parse(socket.sent[0] as string);
-      if (browserConversation === 'trial') expect(start.instructions).toContain('webmail');
-      else expect(start.instructions).toBeUndefined();
-      expect(start.memories.join(' ').includes('webmail')).toBe(!!browserConversation);
-      expect(start.session_tools.some((tool: {name: string}) => tool.name === 'navigate')).toBe(!!browserConversation);
+      // instructions would replace the service's own prompt (its AmphionLive identity): never sent.
+      expect(start.instructions).toBeUndefined();
+      // Every entry gets the tried 0.1.15 notes and four tools (2026-12-17).
+      expect(start.memories.join(' ')).toContain('read_page, fill_fields, click, scroll');
+      expect(start.session_tools.some((tool: {name: string}) => tool.name === 'navigate')).toBe(false);
       socket.serve({type: 'session.ready'});
       await starting;
       recognizer.stop();

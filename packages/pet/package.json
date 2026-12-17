@@ -1,6 +1,6 @@
 {
   "name": "@littlea/pet",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "private": true,
   "type": "module",
   "description": "AmphionLive on the desktop: a small macOS window that joins the extension as a device (xiaoan-device/1) over Chrome native messaging",

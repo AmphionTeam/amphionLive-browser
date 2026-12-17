@@ -122,7 +122,8 @@ describe('PageExecutor', () => {
     expect(page.inspect(req('navigate', {url: 'https://mail.example/?data=x'}), true)).toBeDefined();
     expect(inspect('搜索')).toBeUndefined();
     expect(inspect('Find')?.approveLabel).toBe('确认提交');
-    expect(inspect('Send')).toMatchObject({approveLabel: '确认发送', denyLabel: '不发送'});
+    // Send is asked as a submit again (0.1.15 card; the film guide shows it): still asked.
+    expect(inspect('Send')).toMatchObject({approveLabel: '确认提交', denyLabel: '不提交'});
   });
 
   it('opens the same site and search engines without asking, other sites only after asking', () => {

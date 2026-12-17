@@ -97,15 +97,15 @@ export class PageExecutor {
       if (browserConversation && submits && isSearchSubmit(element, name)) return undefined;
       const sends = browserConversation && /发送|寄出|发出|\bsend\b/i.test(name);
       if (!submits && !sends && !SENSITIVE_WORDS.test(name)) return undefined;
-      const formTitle = submits && !sends ? formName(element, this.doc) : '';
+      const formTitle = submits ? formName(element, this.doc) : '';
       reveal(element);
       this.options.highlighter?.show(element, t('等你确认'));
       return {
         title: formTitle ? t('要提交「{form}」吗？', {form: formTitle}) : t('要点击「{name}」吗？', {name: clip(name, 20)}),
         detail: t('这一步可能提交、付款、发送或删除内容，完成后可能无法撤回。'),
         target: site ? t('将点击：「{name}」 · {site}', {name: clip(name, 30), site}) : t('将点击：「{name}」', {name: clip(name, 30)}),
-        approveLabel: sends ? t('确认发送') : submits ? t('确认提交') : t('确认'),
-        denyLabel: sends ? t('不发送') : submits ? t('不提交') : t('不要'),
+        approveLabel: submits ? t('确认提交') : t('确认'),
+        denyLabel: submits ? t('不提交') : t('不要'),
       };
     }
     if (request.action === 'navigate') {

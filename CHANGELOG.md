@@ -2,6 +2,15 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.18
+
+- 语音对话的网页提示词和页面工具恢复为 0.1.15 的版本：模型自己读页面、点击页面上的链接和按钮，不再自行打开网址。发送邮件的确认卡恢复为提交确认。
+  Voice conversations use the 0.1.15 page notes and tools again: the model reads the page and clicks its links and buttons, and no longer opens URLs on its own. Sending mail is confirmed as a submit again.
+- 用英文说的任务，后台助手全程用英文回复。
+  Tasks spoken in English get progress and results in English from the background agent.
+- 等待确认时说了新的要求（例如再加一句话），会先按新要求修改，再重新请求确认，不会把旧内容发出去。
+  New words while a confirmation waits are applied first, then the confirmation is asked again; the old version is never sent.
+
 ## 0.1.17
 
 - 修复本机未安装或未启动 DSH 时，Chrome 扩展程序页反复显示 WebSocket 连接错误的问题。切换标签页时沿用已有的重试间隔。

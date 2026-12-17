@@ -42,7 +42,7 @@ import {asksUser, bare, covers, isCutShort, isDenial, isFollowUp, isPageRequest,
 import {PcmPlayer, openMicrophone, MicrophoneError, type Microphone} from '../../audio/pcm.js';
 import type {DelegateKind, ToolEvent} from '@littlea/protocol';
 import {dshPass} from '../../dsh-pass.js';
-import {MODEL_PAGE_NOTES, MODEL_PAGE_NOTES_ALONE, MODEL_PAGE_TOOLS, BROWSER_MODEL_TOOLS, BROWSER_NOTES, BROWSER_NOTES_ALONE} from '../../page/model-tools.js';
+import {MODEL_PAGE_NOTES, MODEL_PAGE_NOTES_ALONE, MODEL_PAGE_TOOLS} from '../../page/model-tools.js';
 import type {Decision, FieldSpec, ImplConfig, ImplEnv, ImplFactory, ImplMeta, IssueCode, Recognizer, RecognizerEvent, Speaker, Turn, Understander, Unsubscribe} from '../../types.js';
 
 /** '' in a build without the company's services: a connection link (its gateway) is then needed. */
@@ -336,23 +336,24 @@ export class RealtimeLink {
     if (left.length) this.env.log(`livecode realtime: 4Hz trial, this call up to ${Math.round(Math.min(...left))} s`);
   }
 
+  // Back to the tried 0.1.15 wording and four tools for every entry (2026-12-17): the browser-only
+  // notes and navigate (0.1.16) made the model delegate page questions and open invented URLs
+  // instead of clicking what is on the page.
   private get pageTools() {
-    return this.env.browserConversation ? BROWSER_MODEL_TOOLS : MODEL_PAGE_TOOLS;
+    return MODEL_PAGE_TOOLS;
   }
 
   /** What the call starts with: the mode, and what the model is told and given. */
   private sessionStart(): Record<string, unknown> {
     const base = {type: 'session.start', voice: this.voice, ...(this.fourhz ? {client_profile: 'littlea'} : {})};
     if (this.pageTool) {
-      const browser = this.env.browserConversation;
-      const taskNotes = browser ? BROWSER_NOTES : MODEL_PAGE_NOTES;
-      const soloNotes = browser ? BROWSER_NOTES_ALONE : MODEL_PAGE_NOTES_ALONE;
-      const notes = this.delegating ? [...taskNotes, ...(this.computer ? [COMPUTER_NOTE] : [])] : soloNotes;
-      // New servers use instructions in place of account context. Keep named accounts'
-      // memories and guidelines, and keep the notes as a fallback for older servers.
-      const instructions = browser && (this.direct || browser === 'trial') ? notes.join('\n') : undefined;
+      const notes = this.delegating ? [...MODEL_PAGE_NOTES, ...(this.computer ? [COMPUTER_NOTE] : [])] : MODEL_PAGE_NOTES_ALONE;
+      // Notes go as memories only. `instructions` makes the model service drop its own prompt
+      // (the AmphionLive identity and delegation rules): on the hosted model the call then
+      // called itself a coding assistant (checked 2026-12-17). The plugin is no service call,
+      // so the gateway keeps memories.
       return {
-        ...base, mode: 'delegation', instructions, memories: notes, session_tools: this.pageTools,
+        ...base, mode: 'delegation', memories: notes, session_tools: this.pageTools,
         ...(this.delegating ? {} : {without_tools: ['delegate']}),
       };
     }

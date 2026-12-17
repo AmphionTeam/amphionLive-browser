@@ -1,6 +1,6 @@
 {
   "name": "@littlea/protocol",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "type": "module",
   "description": "livecode.browser.v1: page-operation frames and tool schemas shared by the browser and the agents (DSH, gateway)",
   "main": "./dist/index.js",

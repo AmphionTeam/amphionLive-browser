@@ -118,6 +118,8 @@ export class SessionCore {
   private said = {turn: 0, word: ''};
   /** The last confirmation ended because the user said something new instead of answering. */
   private newWords = false;
+  /** Those words, told to the executor with the confirmation they replaced (they reach it a moment later). */
+  private newWordsText = '';
   /** What the user said no to, and in which turn: asked for again before they say anything else, it is no again. */
   private sendAttemptTurn = -1;
   private declined: {target: string; turn: number} | undefined;
@@ -412,6 +414,7 @@ export class SessionCore {
       }
       // Anything else is something new (「等一下，金额改成 2400」): what waited is not done, so it can
       // never go ahead with what was there before, and the words are taken as they are.
+      this.newWordsText = text;
       this.settle(false, t('你有新的要求'));
     }
     if (isCancel(word)) {
@@ -619,6 +622,9 @@ export class SessionCore {
     if (this.siteSearch()) {
       text += '\n（仅在当前网站内检索。先用 browser_snapshot 找到站内搜索框，填写关键词、点击搜索，再读结果。找不到入口就告知用户，不要跳转到外部搜索引擎。）';
     }
+    // Words in English get answers in English: DSH writes in Chinese by default, and the voice
+    // model then speaks what DSH wrote (the English film went Chinese, 2026-12-17).
+    if (/[a-z]{2}/i.test(text) && !/[\u3400-\u9fff]/.test(text)) text += '\n(The user speaks English. Write every progress message, question and result in English.)';
     const page = this.pageNow;
     if (!page || this.workedOn === undefined || this.workedOn === page.key) return text;
     return `${text}\n（用户现在看的网页已经换了，当前是 ${page.host}。之前看到的内容是别的页面，请用 browser_snapshot 或 browser_read 重新查看。）`;
@@ -790,6 +796,12 @@ export class SessionCore {
       const approved = saidNo ? false : await this.askFor(byModel, {source: 'page', ...sensitive});
       // Declined then (a plain no, the button, or no answer in time; not new words, which are a request of their own).
       if (!approved && !saidNo && !this.newWords) this.declined = {target: sensitive.target, turn: this.said.turn};
+      if (!approved && !saidNo && this.newWords) {
+        // New words in place of an answer are no refusal: told so, the executor applies them and
+        // asks again (a "declined" here made it stop for good, and the user's later yes had no card).
+        this.acted(request, t('{step}（你没有同意）', {step: stepWord(request.action)}), byModel);
+        return browserError(request.call_id, 'denied', `Not done yet: instead of answering "${sensitive.title}" the user said: "${this.newWordsText.slice(0, 300)}". First do exactly that (for a draft, edit it and check the page), and only then click it once more to ask them again.`);
+      }
       if (!approved) {
         this.acted(request, t('{step}（你没有同意）', {step: stepWord(request.action)}), byModel);
         return browserError(request.call_id, 'denied', `The user declined: ${sensitive.title} It was NOT done. Do not ask again or try another way; tell the user it was not done.`);
