@@ -70,6 +70,8 @@ export const EN_KIT: Record<string, string> = {
   '这一步可能提交、付款、发送或删除内容，完成后可能无法撤回。': 'This may submit, pay, send or delete something, and may not be undone.',
   '将点击：「{name}」 · {site}': 'Will click: "{name}" · {site}',
   '将点击：「{name}」': 'Will click: "{name}"',
+  '确认发送': 'Send',
+  '不发送': "Don't send",
   '确认提交': 'Confirm',
   '确认': 'Confirm',
   '不提交': "Don't submit",

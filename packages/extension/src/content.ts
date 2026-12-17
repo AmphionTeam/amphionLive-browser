@@ -124,7 +124,7 @@ async function answer(call: PageCall): Promise<void> {
   try {
     switch (call.method) {
       case 'inspect':
-        port?.postMessage(reply(executor.inspect(call.request)));
+        port?.postMessage(reply(executor.inspect(call.request, call.browserConversation)));
         return;
       case 'execute':
         port?.postMessage(reply(await executor.execute(call.request)));

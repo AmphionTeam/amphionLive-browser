@@ -39,7 +39,7 @@ export type ViewMessage = {
 
 /** Offscreen → the bound tab's content script, and its answer. */
 export type PageCall =
-  | {type: 'call'; id: number; method: 'inspect' | 'execute'; request: BrowserRequest}
+  | {type: 'call'; id: number; method: 'inspect' | 'execute'; request: BrowserRequest; browserConversation?: boolean}
   | {type: 'call'; id: number; method: 'describe'};
 export type PageReply = {type: 'reply'; id: number; value?: unknown; error?: string};
 

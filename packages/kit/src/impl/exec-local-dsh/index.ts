@@ -21,6 +21,7 @@ import {
   parseLinkPaired,
   readToolEvent,
   type AgentFrame,
+  type BrowserRequest,
   type BrowserResult,
   type DelegateKind,
   type LinkFrame,
@@ -38,6 +39,19 @@ import type {
 import {dshPass} from '../../dsh-pass.js';
 import {DISTRIBUTION} from '../../distribution.js';
 import {t} from '../../i18n.js';
+
+// Only advertised over the active extension connection. The shared protocol, standing
+// connection and DSH's own instructions keep their normal tool descriptions.
+const conversationHints: Partial<Record<BrowserRequest['action'], string>> = {
+  snapshot: 'Use the signed-in browser tab for web tasks. For mail use webmail and apply edits to the same draft.',
+  navigate: 'For public search open a search results URL with the encoded query. Keep private data out of public searches.',
+  read: 'Read results and sources before answering. After sending mail check for a success message.',
+  fill: 'Use site search for private or site-specific queries. Never guess recipients.',
+  click: 'Only send when explicitly requested. Stop at a draft otherwise. Never repeat an uncertain send.',
+};
+const conversationTools = BROWSER_TOOLS.map(tool => ({
+  ...tool, description: [tool.description, conversationHints[tool.action]].filter(Boolean).join(' '),
+}));
 
 export const TOKEN_KEY = 'exec-local-dsh.token';
 /** Set when DSH let this extension in without a token: its installer trusted it. */
@@ -400,7 +414,7 @@ class LocalDshExecutor implements Executor {
       session_id: this.sessionId,
       protocol: BROWSER_PROTOCOL,
       actions: [...BROWSER_ACTIONS],
-      tools: BROWSER_TOOLS,
+      tools: this.env.browserConversation ? conversationTools : BROWSER_TOOLS,
       ...(this.page ? {page: this.page} : {}),
     });
   }

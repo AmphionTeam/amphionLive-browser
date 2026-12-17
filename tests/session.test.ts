@@ -314,6 +314,41 @@ describe('SessionCore', () => {
     expect(core.view().activity).toBeUndefined();
   });
 
+  it('handles a correction or refusal before sending and sends only after confirmation', async () => {
+    const recognizer = new FakeRecognizer();
+    const executor = new FakeExecutor();
+    const execute = vi.fn(async (request: BrowserRequest) => ({type: 'browser.result' as const, call_id: request.call_id, ok: true as const, data: {}}));
+    const core = new SessionCore({browserConversation: true, recognizer, speaker: new FakeSpeaker(), executor, chain, understander: replying('好'),
+      page: page({
+        inspect: async () => ({title: '发送邮件？', detail: '', target: '发送', approveLabel: '确认发送', denyLabel: '不发送'}),
+        execute,
+      })});
+    await core.start();
+    await flush();
+    for (const text of ['把时间改成周四', '先别发', '确认发送']) {
+      core.submitText('请发送邮件');
+      await flush();
+      executor.emit({type: 'browser', request: {type: 'browser.request', call_id: text, action: 'click', args: {ref: 'send'}}});
+      await flush();
+      expect(core.view().confirm?.approveLabel).toBe('确认发送');
+      if (text === '确认发送') {
+        const id = core.view().confirm?.id;
+        recognizer.hear({type: 'final', text: '确认发颂'});
+        await flush();
+        expect(core.view().confirm?.id).toBe(id);
+        expect(execute).not.toHaveBeenCalled();
+      }
+      core.submitText(text);
+      await flush();
+      expect(execute).toHaveBeenCalledTimes(text === '确认发送' ? 1 : 0);
+    }
+    executor.emit({type: 'browser', request: {type: 'browser.request', call_id: 'again', action: 'click', args: {ref: 'send'}}});
+    await flush();
+    expect(core.view().confirm).toBeUndefined();
+    expect(execute).toHaveBeenCalledTimes(1);
+    await core.stop();
+  });
+
   it('asks before a sensitive page action and reports a refusal to the executor', async () => {
     const recognizer = new FakeRecognizer();
     const executor = new FakeExecutor();
@@ -676,6 +711,29 @@ it('tells the executor when the page is another than the one it last worked on',
 });
 
 describe("the model's own page steps", () => {
+  it('keeps explicit site queries on the same origin for extension conversations only', async () => {
+    for (const browserConversation of [true, false]) {
+      const executor = new FakeExecutor();
+      const core = new SessionCore({browserConversation, executor, recognizer: new FakeRecognizer(),
+        speaker: new FakeSpeaker(), understander: replying('好'), chain,
+        page: page({describe: async () => ({origin: 'https://shop.example', url: 'https://shop.example/', title: '', permitted: true})})});
+      await core.start();
+      for (const [words, url, allowed] of [
+        ['在这个网站搜索蓝莓', 'https://www.bing.com/search?q=blueberry', false],
+        ['Search this site for fruit', 'https://other.example/', false],
+        ['在本站搜苹果', 'https://shop.example/search?q=apple', true],
+        ['帮我上网搜一下天气', 'https://www.bing.com/search?q=weather', true],
+      ] as const) {
+        core.submitText(words);
+        await flush();
+        executor.emit({type: 'browser', request: {type: 'browser.request', call_id: words, action: 'navigate', args: {url}}});
+        await flush();
+        expect(executor.results.at(-1)?.ok).toBe(!browserConversation || allowed);
+      }
+      await core.stop();
+    }
+  });
+
   it('catch up with the tab in front first, and a task handed over does not', async () => {
     const was = DISTRIBUTION.modelPageTools;
     (DISTRIBUTION as {modelPageTools: boolean}).modelPageTools = true;

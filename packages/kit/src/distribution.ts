@@ -62,7 +62,7 @@ export const DISTRIBUTION: Distribution = {
   login: '账号登录',
   petSwitch: '',
   avatar: 'whale', // 鲸鱼娘, from the hosted service (extension whale.ts); the hamster is drawn until she arrives
-  allSites: false, // a site is not read or operated before its first use is allowed
+  allSites: true, // active conversations can follow the user across sites; explicit blocks win
   modelPageTools: true,
   fourhzDsh: '', // a 4Hz account's trial stays the service's own business: not offered here
   duplexOnly: true, // AmphionLive only: no three-stage conversation, no other voice service

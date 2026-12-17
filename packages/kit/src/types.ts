@@ -57,6 +57,8 @@ export interface ImplMeta {
 
 /** What the host environment lends an implementation. */
 export interface ImplEnv {
+  /** Set only by an open extension conversation started from the browser. */
+  browserConversation?: 'trial' | 'standard';
   fetch: typeof fetch;
   WebSocket: typeof WebSocket;
   /** Private values an implementation keeps between sessions (a pairing token). */

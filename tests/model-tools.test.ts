@@ -67,6 +67,16 @@ describe('the model\'s page tools', () => {
     expect(requests.filter(r => r.action === 'click')).toHaveLength(2);
   });
 
+  it('opens web results through the checked navigation path and rejects non-web URLs', async () => {
+    const {act, requests} = page();
+    const url = 'https://www.bing.com/search?q=AmphionLive';
+    await runModelTool('navigate', {url}, act);
+    expect(requests[0]).toMatchObject({action: 'navigate', args: {url}});
+    for (const bad of ['javascript:alert(1)', 'chrome://settings', 'https://user@example.com/', '/relative'])
+      expect(JSON.parse(await runModelTool('navigate', {url: bad}, act))).toHaveProperty('error');
+    expect(requests).toHaveLength(1);
+  });
+
   it('matches closest first', () => {
     expect(findField(PAGE.elements, '住宿费（元）')?.ref).toBe('s1e2');
     expect(findField(PAGE.elements, '城市')?.ref).toBe('s1e3');

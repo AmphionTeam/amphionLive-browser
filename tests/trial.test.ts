@@ -52,12 +52,16 @@ describe('default avatar', () => {
     expect((await loadSettings()).avatar).toBe(DISTRIBUTION.avatar);
   });
 
-  it('allows every site, or asks at each site\'s first use, as the build says (the open one asks)', async () => {
+  it('defaults to direct page access and respects a saved opt-out on upgrade', async () => {
     const {loadSettings, siteAllowed} = await import('../packages/extension/src/shared/settings.js');
     const settings = await loadSettings();
     expect(settings.allSites).toBe(DISTRIBUTION.allSites);
-    if (DISTRIBUTION.dshApp === 'DSH') expect(DISTRIBUTION.allSites).toBe(false);
-    expect(siteAllowed(settings, 'https://example.com')).toBe(DISTRIBUTION.allSites);
+    expect(siteAllowed(settings, 'https://example.com')).toBe(true);
+    expect(settings.legacyAllSites).toBe(false);
+    store.settings = {allSites: true, onboarded: true};
+    expect((await loadSettings()).legacyAllSites).toBe(true);
+    store.settings = {allSites: false, onboarded: true};
+    expect(siteAllowed(await loadSettings(), 'https://example.com')).toBe(false);
   });
 
   it('keeps 「不使用执行端」 of custom slots, and fills in only what is not there', async () => {

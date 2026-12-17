@@ -40,7 +40,9 @@ class FakeSocket {
   send(data: string | ArrayBuffer) { this.sent.push(data); }
   close() { this.readyState = 3; this.onclose?.(); }
   serve(event: object) { this.onmessage?.({data: JSON.stringify(event)}); }
-  addEventListener() {} // the DSH executor's way; nothing here speaks to it
+  addEventListener(type: string, listener: (m: {data: unknown}) => void) {
+    if (type === 'message') this.onmessage = listener;
+  }
 }
 vi.stubGlobal('WebSocket', FakeSocket);
 
@@ -791,6 +793,40 @@ describe('Amphion Live with a 4Hz account, and the model\'s own page tools', asy
     socket.serve({type: 'tool_call', name: 'delegate', arguments: {kind: 'task', text: '把整张报销单填好'}});
     expect(handed).toEqual(['task:把整张报销单填好']);
     recognizer.stop();
+  });
+
+  it('scopes the browser prompt, navigation and executor hints to the extension call', async () => {
+    const {BROWSER_TOOLS} = await import('@littlea/protocol');
+    for (const browserConversation of ['trial', undefined, 'standard'] as const) {
+      const fetch = vi.fn(async () => new Response(JSON.stringify({ticket: 'test', gateway: 'https://voice.example'})));
+      const e = {...env(fetch as unknown as typeof globalThis.fetch), browserConversation};
+      const config = {ticketUrl: 'https://voice.example/voice-ticket', accessCode: 'account'};
+      const recognizer = realtimeRecognizer.create(config, e);
+      const understander = realtimeUnderstander.create(config, e);
+      understander.delegation!.enable();
+      understander.delegation!.pageTools!(async () => '{}');
+      const starting = recognizer.start();
+      await flush();
+      const socket = FakeSocket.last!;
+      (socket as unknown as {onopen(): void}).onopen();
+      const start = JSON.parse(socket.sent[0] as string);
+      if (browserConversation === 'trial') expect(start.instructions).toContain('webmail');
+      else expect(start.instructions).toBeUndefined();
+      expect(start.memories.join(' ').includes('webmail')).toBe(!!browserConversation);
+      expect(start.session_tools.some((tool: {name: string}) => tool.name === 'navigate')).toBe(!!browserConversation);
+      socket.serve({type: 'session.ready'});
+      await starting;
+      recognizer.stop();
+
+      const executor = siteDshExecutor.create({url: 'https://voice.example/dsh'}, e);
+      await executor.connect();
+      const link = FakeSocket.last!;
+      link.serve({type: 'agent.hello', agent_id: 'test', workspace: 'web', name: 'DSH', version: '1'});
+      const caps = link.sent.map(frame => JSON.parse(String(frame))).find(frame => frame.type === 'browser.capabilities');
+      if (browserConversation) expect(JSON.stringify(caps.tools)).toContain('webmail');
+      else expect(caps.tools).toEqual(BROWSER_TOOLS);
+      await executor.close();
+    }
   });
 
   it('lets the DSH of the service in with the pass, once the call has given one', async () => {

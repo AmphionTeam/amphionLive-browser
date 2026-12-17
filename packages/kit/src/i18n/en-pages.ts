@@ -139,6 +139,7 @@ export const EN_PAGES: Record<string, string> = {
   "更换{slot}方式": "Change {slot}",
   "打开设置": "Open settings",
   "会在 {seconds} 秒后自动重试。": "Retrying in {seconds} s.",
+  "你已关闭本站操作。允许后，AmphionLive 才能读写这个网页。": "You blocked this site. Allow it to let AmphionLive read and operate this page.",
   "这个网站还没允许": "This site is not allowed yet",
   "第一次要在 {site} 上查看或操作时，AmphionLive 会先问你。始终允许后不再问，提交和发送仍会先问。": "The first time AmphionLive needs to look at or operate {site}, it asks you. Once always allowed, it stops asking, but still asks before submitting or sending.",
   "始终允许本站": "Always allow this site",

@@ -87,23 +87,25 @@ export class PageExecutor {
   }
 
   /** Whether a request needs the user's approval, and the words to ask with. */
-  inspect(request: BrowserRequest): Sensitive | undefined {
+  inspect(request: BrowserRequest, browserConversation = false): Sensitive | undefined {
     const site = this.doc.location?.hostname ?? '';
     if (request.action === 'click') {
       const element = this.lookup(request.args.ref);
       if (!(element instanceof Element)) return undefined;
       const name = accessibleName(element, this.doc) || element.tagName.toLowerCase();
       const submits = isSubmit(element);
-      if (!submits && !SENSITIVE_WORDS.test(name)) return undefined;
-      const formTitle = submits ? formName(element, this.doc) : '';
+      if (browserConversation && submits && isSearchSubmit(element, name)) return undefined;
+      const sends = browserConversation && /发送|寄出|发出|\bsend\b/i.test(name);
+      if (!submits && !sends && !SENSITIVE_WORDS.test(name)) return undefined;
+      const formTitle = submits && !sends ? formName(element, this.doc) : '';
       reveal(element);
       this.options.highlighter?.show(element, t('等你确认'));
       return {
         title: formTitle ? t('要提交「{form}」吗？', {form: formTitle}) : t('要点击「{name}」吗？', {name: clip(name, 20)}),
         detail: t('这一步可能提交、付款、发送或删除内容，完成后可能无法撤回。'),
         target: site ? t('将点击：「{name}」 · {site}', {name: clip(name, 30), site}) : t('将点击：「{name}」', {name: clip(name, 30)}),
-        approveLabel: submits ? t('确认提交') : t('确认'),
-        denyLabel: submits ? t('不提交') : t('不要'),
+        approveLabel: sends ? t('确认发送') : submits ? t('确认提交') : t('确认'),
+        denyLabel: sends ? t('不发送') : submits ? t('不提交') : t('不要'),
       };
     }
     if (request.action === 'navigate') {
@@ -113,6 +115,9 @@ export class PageExecutor {
       } catch {
         return undefined;
       }
+      // Opening a public site's home page carries no path, query or fragment from another page.
+      if (browserConversation && target.protocol === 'https:' && target.pathname === '/' &&
+          !target.search && !target.hash && !target.username && !target.password) return undefined;
       if (!this.doc.location || opensFreely(target, this.doc.location.hostname)) return undefined;
       return {
         title: t('要打开 {host} 吗？', {host: target.hostname}),
@@ -372,6 +377,17 @@ function isSecret(element: Element): boolean {
   if (element instanceof HTMLInputElement && element.type === 'password') return true;
   const hints = ['autocomplete', 'name', 'id', 'placeholder', 'aria-label'].map(a => element.getAttribute(a) ?? '').join(' ');
   return SECRET_FIELD.test(hints);
+}
+
+/** Only a labelled search in a same-origin GET form is an ordinary look-up. */
+function isSearchSubmit(element: Element, name: string): boolean {
+  if (!(element instanceof HTMLButtonElement || element instanceof HTMLInputElement)) return false;
+  const form = element.form;
+  if (!form || form.method !== 'get' || element.hasAttribute('formaction') || element.hasAttribute('formmethod')) return false;
+  if (new URL(form.action, element.ownerDocument.baseURI).origin !== element.ownerDocument.location.origin) return false;
+  return /^(搜索|搜一下|查询|查找|search|find)$/i.test(name.trim())
+    && !!form.querySelector('input[type="search"], input[name="q"], input[role="searchbox"]')
+    && !form.querySelector('input[type="password"], input[type="email"], textarea, [contenteditable="true"]');
 }
 
 function isSubmit(element: Element): boolean {

@@ -31,7 +31,7 @@
  * said while a task runs or after DSH asked something, as in the staged conversation.
  *
  * With page tools (enablePageTools, the open-source build) the model is given read_page,
- * fill_fields, click and scroll as session_tools and calls them itself for small steps, delegating
+ * fill_fields, click, navigate and scroll as session_tools and calls them itself for small steps, delegating
  * the rest; their results go back as input.text role "tool". Then nothing is handed over for it and
  * nothing it says is held back: what it decides, and says, is AmphionLive's own.
  */
@@ -42,7 +42,7 @@ import {asksUser, bare, covers, isCutShort, isDenial, isFollowUp, isPageRequest,
 import {PcmPlayer, openMicrophone, MicrophoneError, type Microphone} from '../../audio/pcm.js';
 import type {DelegateKind, ToolEvent} from '@littlea/protocol';
 import {dshPass} from '../../dsh-pass.js';
-import {MODEL_PAGE_NOTES, MODEL_PAGE_NOTES_ALONE, MODEL_PAGE_TOOLS, MODEL_TOOL_NAMES} from '../../page/model-tools.js';
+import {MODEL_PAGE_NOTES, MODEL_PAGE_NOTES_ALONE, MODEL_PAGE_TOOLS, BROWSER_MODEL_TOOLS, BROWSER_NOTES, BROWSER_NOTES_ALONE} from '../../page/model-tools.js';
 import type {Decision, FieldSpec, ImplConfig, ImplEnv, ImplFactory, ImplMeta, IssueCode, Recognizer, RecognizerEvent, Speaker, Turn, Understander, Unsubscribe} from '../../types.js';
 
 /** '' in a build without the company's services: a connection link (its gateway) is then needed. */
@@ -336,12 +336,25 @@ export class RealtimeLink {
     if (left.length) this.env.log(`livecode realtime: 4Hz trial, this call up to ${Math.round(Math.min(...left))} s`);
   }
 
+  private get pageTools() {
+    return this.env.browserConversation ? BROWSER_MODEL_TOOLS : MODEL_PAGE_TOOLS;
+  }
+
   /** What the call starts with: the mode, and what the model is told and given. */
   private sessionStart(): Record<string, unknown> {
     const base = {type: 'session.start', voice: this.voice, ...(this.fourhz ? {client_profile: 'littlea'} : {})};
     if (this.pageTool) {
-      const notes = this.delegating ? [...MODEL_PAGE_NOTES, ...(this.computer ? [COMPUTER_NOTE] : [])] : MODEL_PAGE_NOTES_ALONE;
-      return {...base, mode: 'delegation', memories: notes, session_tools: MODEL_PAGE_TOOLS, ...(this.delegating ? {} : {without_tools: ['delegate']})};
+      const browser = this.env.browserConversation;
+      const taskNotes = browser ? BROWSER_NOTES : MODEL_PAGE_NOTES;
+      const soloNotes = browser ? BROWSER_NOTES_ALONE : MODEL_PAGE_NOTES_ALONE;
+      const notes = this.delegating ? [...taskNotes, ...(this.computer ? [COMPUTER_NOTE] : [])] : soloNotes;
+      // New servers use instructions in place of account context. Keep named accounts'
+      // memories and guidelines, and keep the notes as a fallback for older servers.
+      const instructions = browser && (this.direct || browser === 'trial') ? notes.join('\n') : undefined;
+      return {
+        ...base, mode: 'delegation', instructions, memories: notes, session_tools: this.pageTools,
+        ...(this.delegating ? {} : {without_tools: ['delegate']}),
+      };
     }
     if (!this.delegating) return {...base, mode: 'qa'};
     return {...base, mode: 'delegation', memories: this.computer ? [...PAGE_NOTES, COMPUTER_NOTE] : PAGE_NOTES};
@@ -540,7 +553,7 @@ export class RealtimeLink {
         this.current?.finish();
         return;
       case 'tool_call': {
-        if (this.pageTool && event.name && MODEL_TOOL_NAMES.has(event.name)) {
+        if (this.pageTool && event.name && this.pageTools.some(tool => tool.name === event.name)) {
           if (this.held || this.muted) return;
           void this.runPageTool(event.name, event.arguments);
           return;
@@ -785,7 +798,7 @@ function link(config: ImplConfig, env: ImplEnv): RealtimeLink {
   const voice = config.voice?.trim() || 'serena';
   const service = !direct && !key && ticketUrl ? {ticketUrl, accessCode: config.accessCode ?? ''} : undefined;
   const computer = config.computer === '1';
-  const id = `${direct || (fourhz && FOURHZ_APIS[fourhz.region]) || service?.ticketUrl || gateway}\n${direct ? '' : fourhz?.key || key || service?.accessCode}\n${voice}\n${computer}`;
+  const id = `${direct || (fourhz && FOURHZ_APIS[fourhz.region]) || service?.ticketUrl || gateway}\n${direct ? '' : fourhz?.key || key || service?.accessCode}\n${voice}\n${computer}\n${env.browserConversation ?? ''}`;
   let existing = links.get(id);
   if (!existing) {
     existing = new RealtimeLink(gateway, key, voice, env, fourhz ? undefined : service, computer, direct, fourhz);

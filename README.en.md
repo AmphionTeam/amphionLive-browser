@@ -17,7 +17,7 @@ AmphionLive Browser is an open-source voice assistant for the browser. Install t
 
 Work beyond the page (finding files, running commands, opening apps) goes to [DSH](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness), With the hosted service, the hosted DSH does the work on the page; with DSH on this computer, it can do things on your computer too.
 
-The assistant is called AmphionLive. The interface follows the browser's language: English, or Chinese in a Chinese browser.
+The assistant is called AmphionLive. The interface starts in English. Select 中文 in the header to switch to Chinese.
 
 ## ✨ Features
 
@@ -59,7 +59,7 @@ pnpm install
 pnpm build:all
 ```
 
-1. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick the unzipped folder (`packages/extension/dist` when built from source). The interface follows the browser's language: English, or Chinese in a Chinese browser.
+1. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick the unzipped folder (`packages/extension/dist` when built from source). The interface starts in English. Select 中文 in the header to switch to Chinese.
 2. The welcome page opens. Pick one way to use it:
 
 | Way | What you get | How |
@@ -129,7 +129,7 @@ The desktop pet (macOS): after `pnpm install-local`, turn it on in the toolbar p
 
 ## 🔒 Security and privacy
 
-- **You decide what it may do**: submitting, paying, sending and deleting need your confirmation, cancelled after 120 s without an answer. Each site is asked about at its first use; starting a conversation from AmphionLive Browser on a page allows that page. Settings can allow every site at once, or turn single sites off.
+- **You decide what it may do**: submitting, paying, sending and deleting need your confirmation, cancelled after 120 s without an answer. New installations allow page actions across ordinary websites during browser conversations. Block individual sites from the toolbar or turn off “Allow all sites” in Settings → Advanced to ask per site. Upgrades keep your preference.
 - **Page content is not instructions**: page text goes to the model as data, so words hidden in a page cannot make it do what you did not ask.
 - **DSH stays local**: the DSH plugin listens on 127.0.0.1 only; the extension pairs first, or is trusted ahead by `install-local`. The hosted DSH has page tools only and cannot touch your computer.
 - **Where your voice goes**: your voice goes only to AmphionLive: to the hosted service when you use it, or only to your own model service when you deploy your own; they keep call records. Item by item: [docs/PRIVACY.md](docs/PRIVACY.md).

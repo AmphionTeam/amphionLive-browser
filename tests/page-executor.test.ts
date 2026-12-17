@@ -108,6 +108,23 @@ describe('PageExecutor', () => {
     expect(page.inspect(req('navigate', {url: 'https://other.example/'}))?.title).toBe('要打开 other.example 吗？');
   });
 
+  it('recognises a GET search but still asks before sending mail or posting a form', () => {
+    document.body.innerHTML = `
+      <form role="search"><input type="search"><button>搜索</button></form>
+      <form method="post"><input type="search"><button>Find</button></form>
+      <form><textarea></textarea><button>Send</button></form>`;
+    const page = new PageExecutor();
+    const items = page.snapshot().elements;
+    const inspect = (name: string, browser = true) => page.inspect(req('click', {ref: items.find(e => e.name === name)!.ref}), browser);
+    expect(inspect('搜索', false)?.approveLabel).toBe('确认提交');
+    expect(inspect('Send', false)?.approveLabel).toBe('确认提交');
+    expect(page.inspect(req('navigate', {url: 'https://mail.example/'}), true)).toBeUndefined();
+    expect(page.inspect(req('navigate', {url: 'https://mail.example/?data=x'}), true)).toBeDefined();
+    expect(inspect('搜索')).toBeUndefined();
+    expect(inspect('Find')?.approveLabel).toBe('确认提交');
+    expect(inspect('Send')).toMatchObject({approveLabel: '确认发送', denyLabel: '不发送'});
+  });
+
   it('opens the same site and search engines without asking, other sites only after asking', () => {
     const page = new PageExecutor();
     const host = document.location.hostname;

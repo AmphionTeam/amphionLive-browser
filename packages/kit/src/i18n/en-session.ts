@@ -12,6 +12,7 @@ export const EN_SESSION: Record<string, string> = {
   '已在别处处理': 'Answered elsewhere',
   '执行端还没连上，这件事没有开始': 'The executor is not connected, so this did not start',
   '补充的话再交给 {app} 一次': 'Sent the added words to {app} again',
+  '还没发送。请说「确认」或点击发送按钮。': 'Not sent yet. Say “Confirm” or click Send.',
   '确认已超时，未执行': 'No answer in time; not done',
   '已确认：{label}': 'Confirmed: {label}',
   '未执行（{why}）': 'Not done ({why})',

@@ -54,6 +54,8 @@ let unsubscribe: (() => void) | undefined;
 let boundTabId: number | undefined;
 let boundOrigin: string | undefined;
 let boundPermitted = false;
+/** Only toolbar, page, shortcut and side panel starts enter this mode. */
+let browserConversation = false;
 /** The tab in front of the user; the conversation follows it when it can. */
 let activeTab: number | undefined;
 /** Sites allowed in this conversation, and those refused during the current task. */
@@ -146,10 +148,18 @@ async function callPage<T>(call: WithoutId<PageCall>): Promise<T> {
   });
 }
 
-async function permitted(origin: string | undefined): Promise<boolean> {
-  if (!origin) return false;
-  if (granted.has(origin) || standingGranted.has(origin)) return true;
-  return siteAllowed(await loadSettings(), origin);
+async function siteAccess(origin: string, standingOnly = false): Promise<'allowed' | 'denied' | 'ask'> {
+  const settings = await loadSettings();
+  if (!DISTRIBUTION.modelPageTools) {
+    return granted.has(origin) || standingGranted.has(origin) || siteAllowed(settings, origin)
+      ? 'allowed' : refused.has(origin) ? 'denied' : 'ask';
+  }
+  if (settings.blockedSites.includes(origin)) return 'denied';
+  // Neither the desktop pet nor an independent DSH inherits the new browser default.
+  if (settings.legacyAllSites && settings.allSites) return 'allowed';
+  if (standingOnly) return standingGranted.has(origin) || settings.allowedSites.includes(origin) ? 'allowed' : 'ask';
+  if (granted.has(origin) || settings.allowedSites.includes(origin) || (browserConversation && settings.allSites)) return 'allowed';
+  return refused.has(origin) ? 'denied' : 'ask';
 }
 
 /** The bound tab, as the session core sees it. */
@@ -160,7 +170,7 @@ const page: PageBridge = {
     const origin = originOf(tab.url);
     if (!origin) return undefined;
     // Of a site the user has not allowed only the name is passed on: following tabs must not tell what is read where.
-    return (await permitted(origin)) ? {origin, title: tab.title ?? '', url: tab.url ?? '', permitted: true} : {origin, title: '', url: origin, permitted: false};
+    return (await siteAccess(origin, !session?.active)) === 'allowed' ? {origin, title: tab.title ?? '', url: tab.url ?? '', permitted: true} : {origin, title: '', url: origin, permitted: false};
   },
   async catchUp() {
     if (activeTab === undefined || activeTab === boundTabId || !session?.active) return;
@@ -174,7 +184,7 @@ const page: PageBridge = {
   async access() {
     const origin = boundTabId === undefined ? undefined : originOf((await tabInfo(boundTabId)).url);
     if (!origin) return undefined;
-    return {origin, state: (await permitted(origin)) ? 'allowed' : refused.has(origin) ? 'denied' : 'ask'};
+    return {origin, state: await siteAccess(origin)};
   },
   allow(origin, allowed) {
     (allowed ? granted : refused).add(origin);
@@ -182,7 +192,10 @@ const page: PageBridge = {
     if (allowed) void session?.describePage();
   },
   async inspect(request: BrowserRequest) {
-    return callPage<Sensitive | undefined>({type: 'call', method: 'inspect', request}).catch(() => undefined);
+    if (!browserConversation || !session?.active)
+      return callPage<Sensitive | undefined>({type: 'call', method: 'inspect', request}).catch(() => undefined);
+    if (request.action !== 'navigate' && request.action !== 'click') return undefined;
+    return callPage<Sensitive | undefined>({type: 'call', method: 'inspect', request, browserConversation: true});
   },
   async execute(request: BrowserRequest): Promise<BrowserResult> {
     const described = await page.describe();
@@ -223,7 +236,7 @@ async function bind(tabId: number | undefined): Promise<void> {
   boundTabId = tabId;
   looked = false;
   const origin = originOf(tabId !== undefined ? (await tabInfo(tabId)).url : undefined);
-  const allowed = await permitted(origin);
+  const allowed = !!origin && (await siteAccess(origin)) === 'allowed';
   if (boundTabId !== tabId) return; // moved on meanwhile
   boundOrigin = origin;
   boundPermitted = allowed;
@@ -361,17 +374,29 @@ async function startSession(tabId: number | undefined, unasked = false, without?
   }
   const startedOn = originOf(tabId !== undefined ? (await tabInfo(tabId)).url : undefined);
   // Starting it on a page allows that site for this conversation.
+  browserConversation = DISTRIBUTION.modelPageTools && !unasked;
   granted = kept ? new Set(kept) : new Set(startedOn && !unasked ? [startedOn] : []);
   refused = new Set();
   activeTab = tabId;
   await bind(tabId);
-  const env = envHere();
+  const env = {
+    ...envHere(),
+    browserConversation: browserConversation ? (settings.account === '试用' ? 'trial' as const : 'standard' as const) : undefined,
+  };
   // DSH on this computer, when it runs, does the work the service's would, and the computer's too.
   const localConfig = settings.presetConfig['local-dsh'] ?? {};
   const local = settings.preset === 'auto' && settings.preferLocalDsh && slots.executor?.id === 'site-dsh' && (await localDshRunning(env, Number(localConfig.port) || undefined));
-  if (local) {
-    slots.executor = {id: 'local-dsh', config: {...localConfig}};
-    if (duplex) for (const slot of ['recognizer', 'understander', 'speaker'] as const) slots[slot] = {...slots[slot], config: {...slots[slot].config, computer: '1'}} as SlotChoice;
+  if (local) slots.executor = {id: 'local-dsh', config: {...localConfig}};
+  // In auto mode a self-hosted model gets a local executor slot even on a fresh install.
+  // Advertise delegate only when a DSH can actually take the task.
+  if (browserConversation && settings.preset === 'auto' && slots.executor?.id === 'local-dsh'
+      && !local && !(await localDshRunning(env, Number(localConfig.port) || undefined))) {
+    delete slots.executor;
+  }
+  if (duplex && (local || (browserConversation && slots.executor?.id === 'local-dsh'))) {
+    for (const slot of ['recognizer', 'understander', 'speaker'] as const) {
+      slots[slot] = {...slots[slot], config: {...slots[slot].config, computer: '1'}};
+    }
   }
   let recognizer: Recognizer, understander: Understander, speaker: Speaker, executor: Executor | undefined;
   try {
@@ -386,6 +411,7 @@ async function startSession(tabId: number | undefined, unasked = false, without?
   }
   const label_ = (slot: 'recognizer' | 'understander' | 'speaker' | 'executor', id: string) => cat.get(slot, id)?.meta.label ?? id;
   session = new SessionCore({
+    browserConversation,
     recognizer,
     understander,
     speaker,

@@ -45,6 +45,7 @@ export interface SessionParts {
   speaker: Speaker;
   executor?: Executor;
   page: PageBridge;
+  browserConversation?: boolean;
   chain: SessionView['chain'];
   now?: () => number;
   confirmTimeoutMs?: number;
@@ -58,7 +59,11 @@ interface PendingConfirm {
 }
 
 const strip = (text: string) => text.replace(/[\s。．.,，、！!？?；;：:~～…"'“”‘’「」]/g, '').toLowerCase();
+// Match an explicit search scope in the user's words, never text from the page.
+const SITE_SEARCH = /(?:本站|站内|本页|(?:当前|这个|本)(?:网站|网页|页面|站点|邮箱)).{0,12}(?:搜|查找|查询|检索)|(?:搜|查找|查询|检索).{0,8}(?:本站|站内|本页|这个网站|当前页面)|(?:search|find|lookup).{0,32}(?:thissite|thiswebsite|thispage|currentsite|myinbox|mymailbox|thismailbox)/i;
 const CANCEL_WORDS = new Set(['停', '停止', '停下', '停下来', '取消', '别做了', '不做了', '算了', '不用了', 'stop', 'cancel']);
+const APPROVE_SEND = new Set(['发送', '确认发送', '发吧', '发出去', 'send', 'sendit', 'confirmsend']);
+const DECLINE_SEND = new Set(['不发送', '不要发送', '别发送', '先不发', '先别发', '先别发送', '不发', '别发', '别发了', '取消发送', 'dontsend', 'donotsend', 'dontsendit']);
 const APPROVE_WORDS = new Set(['确认', '确定', '可以', '好', '好的', '行', '是', '是的', '同意', '没问题', '确认提交', '提交', '允许', 'yes', 'ok', 'approve',
   // English, as strip() leaves it (lower case, no spaces or punctuation): 「go ahead」 → goahead.
   'yeah', 'yep', 'okay', 'sure', 'confirm', 'goahead', 'doit', 'submit', 'allow', 'agree', 'yesplease', 'open']);
@@ -114,6 +119,7 @@ export class SessionCore {
   /** The last confirmation ended because the user said something new instead of answering. */
   private newWords = false;
   /** What the user said no to, and in which turn: asked for again before they say anything else, it is no again. */
+  private sendAttemptTurn = -1;
   private declined: {target: string; turn: number} | undefined;
   /** The executor's question now on show, and those answered elsewhere (DSH's window, a phone). */
   private executorConfirm: {confirmId: string; pendingId: string | undefined} | undefined;
@@ -369,7 +375,9 @@ export class SessionCore {
    * taken anyway. Taking an echo for a no only means nothing is done; a yes is never let through.
    */
   private refusesPending(text: string): boolean {
-    return !!this.pending && !this.speaking && DENY_WORDS.has(strip(text));
+    if (!this.pending || this.speaking) return false;
+    const word = strip(text);
+    return DENY_WORDS.has(word) || (this.pending.view.approveLabel === t('确认发送') && DECLINE_SEND.has(word));
   }
 
   // ---- turns --------------------------------------------------------------------------------
@@ -384,6 +392,17 @@ export class SessionCore {
     if (isDismissal(word)) return this.dismiss();
 
     if (this.pending) {
+      if (this.pending.view.source === 'page' && this.pending.view.approveLabel === t('确认发送')) {
+        if (APPROVE_SEND.has(word)) return this.settle(true);
+        if (DECLINE_SEND.has(word)) return this.settle(false);
+        // A short, ambiguous transcription is neither consent nor an edit. Keep the same card.
+        if (how === 'voice' && /^确认发.{0,2}$/.test(word)) {
+          const retry = t('还没发送。请说「确认」或点击发送按钮。');
+          this.parts.understander.delegation?.report({kind: 'progress', text: retry});
+          this.say(retry);
+          return;
+        }
+      }
       if (APPROVE_WORDS.has(word)) return this.settle(true);
       if (DENY_WORDS.has(word)) return this.settle(false);
       // A sound, not an answer: asked again.
@@ -597,6 +616,9 @@ export class SessionCore {
 
   /** The user's words as the executor gets them: told when the page is another than the one it last worked on, which it would answer from otherwise. */
   private handOver(text: string): string {
+    if (this.siteSearch()) {
+      text += '\n（仅在当前网站内检索。先用 browser_snapshot 找到站内搜索框，填写关键词、点击搜索，再读结果。找不到入口就告知用户，不要跳转到外部搜索引擎。）';
+    }
     const page = this.pageNow;
     if (!page || this.workedOn === undefined || this.workedOn === page.key) return text;
     return `${text}\n（用户现在看的网页已经换了，当前是 ${page.host}。之前看到的内容是别的页面，请用 browser_snapshot 或 browser_read 重新查看。）`;
@@ -715,8 +737,14 @@ export class SessionCore {
   /** The model's own page tool (read_page, fill_fields, click, scroll): the same checks as DSH's requests. */
   private modelTool(name: string, args: unknown): Promise<string> {
     if (!this.running || this.standby || this.muted) return Promise.resolve(JSON.stringify({error: 'Not now: the user has paused the assistant.'}));
+    if (this.parts.browserConversation && this.pending?.view.approveLabel === t('确认发送'))
+      return Promise.resolve(JSON.stringify({error: 'A send is awaiting confirmation. Wait for the browser result.'}));
     this.log(`model tool: ${name}`);
     return runModelTool(name, args, request => this.actOnPage(request, true));
+  }
+
+  private siteSearch(): boolean {
+    return !!this.parts.browserConversation && SITE_SEARCH.test(strip(this.partial) || this.said.word);
   }
 
   /** One request on the page: the site has to be allowed, and what may submit, pay, send or delete is confirmed first. */
@@ -732,12 +760,32 @@ export class SessionCore {
       this.acted(request, t('{step}（你没有同意）', {step: stepWord(request.action)}), byModel);
       return browserError(request.call_id, 'denied', `The user did not allow the assistant on ${refused}. Do not try another way; tell the user it was not done.`);
     }
-    const sensitive = await this.parts.page.inspect(request).catch(() => undefined);
+    if (request.action === 'navigate' && this.siteSearch()) {
+      const page = await this.parts.page.describe().catch(() => undefined);
+      const url = request.args.url;
+      if (!page || !URL.canParse(url, page.url) || new URL(url, page.url).origin !== page.origin) {
+        this.acted(request, t('{step}（没成功）', {step: stepWord(request.action)}), byModel);
+        return browserError(request.call_id, 'denied', 'The user requested an on-site search. Stay here. Read this page and use its own search box.');
+      }
+    }
+    let sensitive;
+    try {
+      sensitive = await this.parts.page.inspect(request);
+    } catch {
+      this.acted(request, t('{step}（没成功）', {step: stepWord(request.action)}), byModel);
+      return browserError(request.call_id, 'failed', 'Could not check this action. Read the page again before continuing.');
+    }
     if (sensitive) {
+      const send = this.parts.browserConversation && sensitive.approveLabel === t('确认发送');
+      if (send && (this.pending || this.sendAttemptTurn === this.said.turn)) {
+        this.acted(request, t('{step}（没成功）', {step: stepWord(request.action)}), byModel);
+        return browserError(request.call_id, 'denied', 'Send already requested. Wait for the result. Do not send again.');
+      }
       // Said no to this very thing, and nothing since: no again, without asking. So is a submit asked for
       // right after the user's own 「不提交」 (the model takes it for 「提交」 now and then).
       const saidNo =
         (this.declined?.turn === this.said.turn && this.declined.target === sensitive.target) ||
+        (sensitive.approveLabel === t('确认发送') && DECLINE_SEND.has(this.said.word)) ||
         (sensitive.approveLabel === t('确认提交') && REFUSE_SUBMIT.test(this.said.word));
       const approved = saidNo ? false : await this.askFor(byModel, {source: 'page', ...sensitive});
       // Declined then (a plain no, the button, or no answer in time; not new words, which are a request of their own).
@@ -746,6 +794,7 @@ export class SessionCore {
         this.acted(request, t('{step}（你没有同意）', {step: stepWord(request.action)}), byModel);
         return browserError(request.call_id, 'denied', `The user declined: ${sensitive.title} It was NOT done. Do not ask again or try another way; tell the user it was not done.`);
       }
+      if (send) this.sendAttemptTurn = this.said.turn;
     }
     const result = await this.parts.page
       .execute(request)

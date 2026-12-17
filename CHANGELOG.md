@@ -2,6 +2,15 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。扩展的版本号见 `packages/extension/static/manifest.json`。
 
+## 0.1.16
+
+- 新安装时，浏览器对话默认可直接操作普通网页。可以在工具栏禁用单个网站，或在高级设置中恢复逐站询问。升级沿用已有设置。
+  New installations allow page actions across sites during browser conversations. Block individual sites from the toolbar or enable per-site prompts in Advanced settings. Upgrades keep your preferences.
+- 浏览器对话可直接打开网址，检索时优先使用指定网站。自部署时，即使本机 DSH 未连接，也可以使用页面工具。
+  Open URLs directly and search the requested site. Self-hosted conversations can use page tools with local DSH offline.
+- 写邮件和发送分开处理。发送前可说「确认发送」或「先别发」，也可以修改草稿。
+  Draft and send are separate steps. At the send prompt, say “Send” or “Don’t send”, or change the draft.
+
 ## 0.1.15
 
 - 默认用英文：插件和安装页一开始都是英文，在页头点「中文」切换，选择会记住。

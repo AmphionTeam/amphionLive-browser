@@ -58,11 +58,12 @@ function render(): void {
   if (feedBefore) stickToBottom = feedBefore.scrollHeight - feedBefore.scrollTop - feedBefore.clientHeight < 40;
   const origin = bound.origin ?? originOf(activeTab?.url);
   const host = origin ? new URL(origin).host : t('这个页面不能操作');
-  const permitted = origin !== undefined && ((origin === bound.origin && bound.permitted === true) || siteAllowed(sites, origin));
+  const blocked = !!origin && sites.blockedSites.includes(origin);
+  const permitted = !!origin && !blocked && ((origin === bound.origin && bound.permitted === true) || siteAllowed(sites, origin));
   const settingsButton = h('button', {class: 'icon-btn', 'aria-label': t('设置'), title: t('设置'), onclick: () => void toWorker({type: 'open.options'})}, icon('settings'));
   const head = h('div', {class: 'head'},
     h('div', {class: 'site'}, h('b', {}, host),
-      h('span', {}, h('span', {class: `dot ${permitted ? 'ok' : ''}`}), permitted ? (active() ? t('本次对话可操作本站') : t('本站已允许操作')) : active() ? t('第一次用到会先问你') : t('本站未允许操作'))),
+      h('span', {}, h('span', {class: `dot ${permitted ? 'ok' : ''}`}), permitted ? (active() ? t('本次对话可操作本站') : t('本站已允许操作')) : active() && !blocked && origin ? t('第一次用到会先问你') : t('本站未允许操作'))),
     settingsButton);
 
   const chips = h('div', {class: 'chain'});
@@ -94,7 +95,7 @@ function render(): void {
   if (view?.confirm) feed.append(confirmCard(view));
   if (view?.issue) feed.append(issueCard(view.issue, view));
   if (view?.partial) feed.append(h('div', {class: 'cap now'}, h('div', {class: 'cap-head'}, t('你 · 正在说')), h('div', {class: 'cap-text'}, view.partial)));
-  if (active() && origin && !permitted && origin === bound.origin && !view?.confirm) feed.append(siteCard(origin));
+  if (active() && origin && !permitted && origin === bound.origin && !view?.confirm) feed.append(siteCard(origin, blocked));
 
   updateFoot();
   const top = app.querySelector('.top') ?? h('div', {class: 'top', style: 'display: contents'});
@@ -200,10 +201,10 @@ function issueCard(issue: Issue, v: SessionView): HTMLElement {
   return h('div', {class: 'card err', role: 'status'}, h('div', {class: 't'}, icon('alert'), title), h('p', {}, issue.message), retry, h('div', {class: 'row'}, ...actions));
 }
 
-function siteCard(origin: string): HTMLElement {
+function siteCard(origin: string, blocked: boolean): HTMLElement {
   return h('div', {class: 'card warn'},
     h('div', {class: 't'}, icon('shield'), t('这个网站还没允许')),
-    h('p', {}, t('第一次要在 {site} 上查看或操作时，AmphionLive 会先问你。始终允许后不再问，提交和发送仍会先问。', {site: new URL(origin).host})),
+    h('p', {}, blocked ? t('你已关闭本站操作。允许后，AmphionLive 才能读写这个网页。') : t('第一次要在 {site} 上查看或操作时，AmphionLive 会先问你。始终允许后不再问，提交和发送仍会先问。', {site: new URL(origin).host})),
     h('div', {class: 'row'}, h('button', {class: 'btn btn-primary grow', onclick: async () => {
       sites = await saveSettings(allowSite(sites, origin, true));
       render();

@@ -32,7 +32,9 @@ export interface Settings {
   allowedSites: string[];
   /** Every site may be looked at and operated without asking first (submitting, paying… still ask). */
   allSites: boolean;
-  /** Sites the user turned off while allSites is on. */
+  /** Previously saved all-sites grants also covered the desktop pet and standing DSH. */
+  legacyAllSites?: boolean;
+  /** Explicit blocks take precedence over both saved and temporary permissions. */
   blockedSites: string[];
   /** Origins where the floating widget is hidden. */
   hiddenSites: string[];
@@ -77,7 +79,6 @@ export const DEFAULT_SETTINGS: Settings = {
   avatar: DISTRIBUTION.avatar,
   avatarHidden: false,
   allowedSites: [],
-  // On from 0.6.15 in the company's build (the user asked not to allow every site one by one); the open one asks.
   allSites: DISTRIBUTION.allSites,
   blockedSites: [],
   hiddenSites: [],
@@ -97,7 +98,8 @@ export async function loadSettings(read: StoredReader = readLocal): Promise<Sett
   // Up to 0.3.1 a use was picked by name; those are all the automatic choice now.
   // Up to 0.6.4 every save stored the default 'pet'; one nobody picked becomes the new default.
   const avatar = stored?.avatar === 'pet' && !stored.avatarPicked && DEFAULT_SETTINGS.avatar === 'whale' ? DEFAULT_SETTINGS.avatar : stored?.avatar ?? DEFAULT_SETTINGS.avatar;
-  return {...DEFAULT_SETTINGS, ...stored, avatar, preset: stored?.preset === 'custom' ? 'custom' : 'auto', custom: customOf(stored?.custom)};
+  const legacyAllSites = stored?.legacyAllSites ?? (stored?.allSites === true);
+  return {...DEFAULT_SETTINGS, ...stored, legacyAllSites, avatar, preset: stored?.preset === 'custom' ? 'custom' : 'auto', custom: customOf(stored?.custom)};
 }
 
 /** May AmphionLive look at and operate this site without asking first. */
@@ -112,6 +114,7 @@ export const allowSite = (settings: Pick<Settings, 'allowedSites' | 'blockedSite
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
   const next = {...(await loadSettings()), ...patch};
+  if (patch.allSites === false) next.legacyAllSites = false;
   await chrome.storage.local.set({[KEY]: next});
   return next;
 }
