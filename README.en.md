@@ -113,11 +113,11 @@ What needs which service:
 
 The extension and the DSH plugin reach no company-internal service and have no automatic updates. Where your voice, words and page content go in each mode: [docs/PRIVACY.md](docs/PRIVACY.md).
 
-## 🐱 Avatars and the desktop pet
+## 🐋 Avatars and the desktop pet
 
-<p align="center"><img src="docs/images/en/settings.png" width="640" alt="Settings: account and connection, desktop pet, avatars"></p>
+<p align="center"><img src="docs/images/en/whale.png" width="640" alt="Whale girl listening, thinking, working and waiting for confirmation"></p>
 
-Built in: AmphionLive, AmphionLive at night, Fangfang (a robot) and a floating ball. For your own, name pictures after the states (`off.png`, `listening.webp`, `speaking.gif`, …) and run
+Whale girl is the default avatar with the hosted service. You can also choose AmphionLive, its night variant, Fangfang or a floating ball. For your own, name pictures after the states (`off.png`, `listening.webp`, `speaking.gif`, …) and run
 
 ```bash
 node scripts/make-avatar.mjs <folder> my-avatar.json

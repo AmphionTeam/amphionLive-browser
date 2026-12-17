@@ -109,11 +109,11 @@ pnpm build:all
 
 扩展和 DSH 插件都不连任何公司内部服务，也没有自动更新。声音、文字和网页内容在每种模式下去哪里，见 [docs/PRIVACY.md](docs/PRIVACY.md)。
 
-## 🐱 形象与桌面宠物
+## 🐋 形象与桌面宠物
 
-<p align="center"><img src="docs/images/settings.png" width="640" alt="设置页：账号与连接、桌面宠物、形象"></p>
+<p align="center"><img src="docs/images/whale.png" width="640" alt="鲸鱼娘正在聆听、思考、办事和等待确认"></p>
 
-内置 AmphionLive、夜空 AmphionLive、方方、悬浮球。自己的形象：把图片按状态命名（`off.png`、`listening.webp`、`speaking.gif`……），然后
+托管服务默认显示鲸鱼娘。你也可以在设置里选择 AmphionLive、夜空 AmphionLive、方方或悬浮球。自己的形象：把图片按状态命名（`off.png`、`listening.webp`、`speaking.gif`……），然后
 
 ```bash
 node scripts/make-avatar.mjs <图片文件夹> my-avatar.json
