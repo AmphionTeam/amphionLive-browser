@@ -58,7 +58,7 @@ CKPT=… bash scripts/start_server.sh --user-asr   # 识别语言默认自动；
 
 ## 数据去哪儿
 
-用自己部署的 AmphionLive 时，声音和文字只发给你的模型服务，不经过 AmphionLive 托管服务；录不录音、存多久，由你的模型服务决定。完整说明见 [PRIVACY.md](PRIVACY.md)。
+用自己部署的 AmphionLive 时，声音和文字只发给你的模型服务，不经过 AmphionLive 托管服务；录不录音、存多久，由你的模型服务决定。完整说明见 [PRIVACY.md](PRIVACY.zh-CN.md)。
 
 ## 开发者：不用 GPU 也能测
 

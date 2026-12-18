@@ -1,11 +1,13 @@
-# 参与贡献
+# Contributing
 
-欢迎提问题和改进。
+[中文](CONTRIBUTING.zh-CN.md)
 
-- **提问题**：写清楚做了什么、看到了什么、期望看到什么。扩展设置 →「高级」→「复制诊断信息」可以附上（里面有最近几次对话的文字和网站地址，不含密钥；发之前自己看一遍）。
-- **提改动**：先开一个 issue 说要改什么，大的改动先对一下方向。提交前跑 `pnpm check`（类型检查、测试、构建）都要通过，新行为配上测试（`tests/`）。
-- **界面文字**：给普通用户看的，说人话：说结果和下一步，不出现实现细节、英文错误码。
-- **协议**：`packages/protocol` 和 `packages/device` 是别人接入用的，改动要向下兼容；新字段可选，旧的不删。
-- **形象和图片**：只收原创或许可清楚的图片，在 `docs/AVATAR-FORMAT.md` 写明作者和许可。
+Questions and improvements are welcome.
 
-提交的代码按 [Apache License 2.0](LICENSE) 许可发布。
+- **Reporting a problem**: say what you did, what you saw and what you expected. You can attach Settings → Advanced → "Copy diagnostics" (it holds the text of the last few conversations and the site addresses, no keys; read it yourself before sending).
+- **Proposing a change**: open an issue first to say what you want to change; for a large change, agree on the direction first. Before submitting, `pnpm check` (type check, tests, build) must pass, and new behaviour comes with tests (`tests/`).
+- **Interface text**: it is read by everyday users. Say what happened and what to do next; no implementation details or error codes.
+- **Protocols**: `packages/protocol` and `packages/device` are used by others to connect, so changes must stay backward compatible: new fields are optional and old ones are not removed.
+- **Avatars and pictures**: only original pictures or pictures with a clear license, with the author and license stated as `docs/AVATAR-FORMAT.md` describes.
+
+Contributions are released under the [Apache License 2.0](LICENSE).

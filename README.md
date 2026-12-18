@@ -17,7 +17,7 @@ AmphionLive Browser is an open-source voice assistant for the browser. Install t
 
 Work beyond the page (finding files, running commands, opening apps) goes to [DSH](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness), With the hosted service, the hosted DSH does the work on the page; with DSH on this computer, it can do things on your computer too.
 
-The assistant is called AmphionLive. The interface starts in English. Select 中文 in the header to switch to Chinese.
+The assistant is called AmphionLive. The interface starts in English; the language switch in the header changes it to Chinese.
 
 ## ✨ Features
 
@@ -59,7 +59,7 @@ pnpm install
 pnpm build:all
 ```
 
-1. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick the unzipped folder (`packages/extension/dist` when built from source). The interface starts in English. Select 中文 in the header to switch to Chinese.
+1. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick the unzipped folder (`packages/extension/dist` when built from source). The interface starts in English; the language switch in the header changes it to Chinese.
 2. The welcome page opens. Pick one way to use it:
 
 | Way | What you get | How |
@@ -83,7 +83,7 @@ After changing code, run `pnpm check` (type-check, tests, build) and reload the 
 - "Rename the newest PDF in Downloads to invoice." (needs DSH on this computer)
 - "Standby" ends the conversation; click the avatar to start again.
 
-Chinese works the same way (「这页讲了什么？」「确认」「不提交」「退下」).
+Chinese works the same way.
 
 ## 🔌 Services it works with
 
@@ -177,7 +177,7 @@ End-to-end tests run headless in a Chrome profile of their own and never reach t
 
 ## 📌 Status
 
-The first release is accepted on a made-up expense form (`examples/expense`, opened by `node scripts/serve-examples.mjs`). Told 「帮我把这张报销单填好：王一鸣，上海出差，住宿费 2360 元。填好以后提交。」 in full duplex with the server's DSH, all 12 checks pass: filled in, asked before submitting, not submitted on 「不提交」, 「住宿费改成 2400」 while the card waits keeps the old amount from being submitted, submitted once with 2400 after the confirmation, answered from what the page actually shows, asked before another site, not read when refused, interrupted by voice, a lost service said plainly.
+The first release is accepted on a made-up expense form (`examples/expense`, opened by `node scripts/serve-examples.mjs`). Told, in Chinese, "Fill in this expense form for me: Wang Yiming, business trip to Shanghai, accommodation 2360 yuan. Submit it when it is filled in." in full duplex with the server's DSH, all 12 checks pass: filled in, asked before submitting, not submitted on "don't submit", "change the accommodation to 2400" while the card waits keeps the old amount from being submitted, submitted once with 2400 after the confirmation, answered from what the page actually shows, asked before another site, not read when refused, interrupted by voice, a lost service said plainly.
 
 | Realtime voice service | First answer | Stops playing after being interrupted |
 | --- | --- | --- |
@@ -188,7 +188,7 @@ Conditions: macOS 27.2 (Apple Silicon), headless Chrome 159, macOS `say` speech 
 - Tested with Chrome on macOS. Edge, Brave and other Chromium browsers should work but are not specifically tested; Firefox and Safari are not supported.
 - The desktop pet is macOS only.
 - Not in the Chrome Web Store yet: load it as above.
-- The device protocol `xiaoan-device/1` has a reference implementation and a simulated robot, not yet real hardware.
+- The device protocol has a reference implementation and a simulated robot, not yet real hardware.
 
 ## ❓ FAQ
 

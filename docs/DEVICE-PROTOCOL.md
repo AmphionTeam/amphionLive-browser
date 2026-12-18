@@ -1,109 +1,111 @@
-# AmphionLive 设备接入协议 `xiaoan-device/1`
+# AmphionLive device protocol `xiaoan-device/1`
 
-桌面机器人、桌面宠物、带屏设备按同一套约定接入 AmphionLive。参考实现在 `packages/device`。
-状态：参考实现和测试已完成，用模拟机器人接真实语音模型跑通；桌面宠物（`packages/pet`，0.6.0）是第一个真实接入方。没有接过真实硬件，没有对外开放。
+[中文](DEVICE-PROTOCOL.zh-CN.md)
 
-设计的做法：一份自描述清单、一次性配对、工具按风险分级、自动检查通过才算接入；消息用 JSON-RPC 2.0，工具写法同 MCP。
+Desktop robots, desktop pets and devices with a screen connect to AmphionLive by one set of rules. The reference implementation is `packages/device`.
+Status: the reference implementation and its tests are done, and a simulated robot has run against the real voice model; the desktop pet (`packages/pet`, 0.6.0) is the first real device using it. No real hardware has been connected yet, and it is not open to outside devices.
 
-## 1. 最快接入
+The approach: a self-describing manifest, one-time pairing, tools graded by risk, and a device counts as connected only after the automatic checks pass. Messages are JSON-RPC 2.0; tools are written as in MCP.
+
+## 1. Quickest start
 
 ```bash
 cd packages/device
-node bin/serve.mjs                                              # 本机接入服务，打印配对码
-node bin/simulator.mjs http://127.0.0.1:8795 --code XXXX-XXXX-XXXX   # 模拟机器人
-node bin/conformance.mjs                                        # 检查你的设备达到哪一级
+node bin/serve.mjs                                              # local device service, prints a pairing code
+node bin/simulator.mjs http://127.0.0.1:8795 --code XXXX-XXXX-XXXX   # simulated robot
+node bin/conformance.mjs                                        # checks which level your device reaches
 ```
 
-最小的设备约 25 行，见 `examples/minimal-device.mjs`。接真实语音：`XIAOAN_SERVICE_LINK=… node bin/serve.mjs --brain livecode`。
+The smallest device is about 25 lines: `examples/minimal-device.mjs`. With real voice: `XIAOAN_SERVICE_LINK=… node bin/serve.mjs --brain livecode`.
 
-## 2. 四处可插拔
+## 2. Four replaceable parts
 
-| 部分 | 换法 | 已有 |
+| Part | How to replace it | Available |
 | --- | --- | --- |
-| 能力模块 | `host.use({id, offer, attach})`，自定义写成 `x-厂商.名称` | audio、state、express、sensors、tools、confirm |
-| 传输 | `{send, sendBinary?, close}` | WebSocket、管道（Chrome 原生消息格式）、进程内 |
-| 大脑 | 继承 `Brain` | 脚本（离线测试）、AmphionLive 实时语音 |
-| 适配器 | 把已有协议翻成上面的客户端 | 没有，按需写 |
+| Capability modules | `host.use({id, offer, attach})`; custom ones are named `x-vendor.name` | audio, state, express, sensors, tools, confirm |
+| Transport | `{send, sendBinary?, close}` | WebSocket, pipe (Chrome native messaging format), in-process |
+| Brain | Extend `Brain` | Scripted (offline tests), AmphionLive realtime voice |
+| Adapter | Translates an existing protocol into the client above | None yet; write one as needed |
 
-设备和服务端只用双方都有的模块；不认识的模块、通知、状态、字段一律忽略，不认识的请求回 `-32601`。不兼容才升 `xiaoan-device/2`。
+The device and the service use only the modules both have; unknown modules, notifications, states and fields are ignored, and unknown requests get `-32601`. Only an incompatible change moves to `xiaoan-device/2`.
 
-## 3. 接入清单
+## 3. Manifest
 
 ```json
 {
   "schema": "xiaoan-device/1",
-  "id": "desk-robot-01", "name": "桌面机器人", "description": "…", "owner": "…",
+  "id": "desk-robot-01", "name": "Desk robot", "description": "…", "owner": "…",
   "modules": {
     "audio": {"up": {"codecs": ["pcm16"]}, "down": {"codecs": ["pcm16"], "rate": 16000}, "aec": false, "wake": "device"},
     "state": {"captions": true},
     "express": {"faces": ["happy"], "gestures": ["nod"]},
     "sensors": {"events": ["tap"]},
     "confirm": {},
-    "tools": {"items": [{"name": "lamp_set", "description": "打开或关闭台灯", "risk": "write",
+    "tools": {"items": [{"name": "lamp_set", "description": "Turn the desk lamp on or off", "risk": "write",
       "inputSchema": {"type": "object", "properties": {"on": {"type": "boolean"}}, "required": ["on"]}}]}
   }
 }
 ```
 
-`risk`：`read` 只读，`write` 会改变东西，`external` 对外有影响。后两种执行前必须由用户在设备上确认。工具名上线后不要改。
+`risk`: `read` only reads, `write` changes something, `external` has an effect outside. The last two must be confirmed by the user on the device before they run. Do not rename a tool once it is in use.
 
-## 4. 配对和连接
+## 4. Pairing and connecting
 
-1. `GET /.well-known/xiaoan-device.json`：服务端说明自己支持什么。
-2. 管理员生成 12 位配对码（10 分钟、一次性），设备 `POST /pair {code, manifest}` 换到自己的令牌。服务端只存哈希（0600），可单独撤销。
-3. `WS /device`，`Authorization: Bearer <令牌>`，子协议 `xiaoan-device.v1`。带 Origin 的网页一律拒绝。
-4. 第一条消息是 `initialize {manifest}`，回复里 `modules` 是谈好的能力，`ignored` 是没用上的和原因。
+1. `GET /.well-known/xiaoan-device.json`: the service says what it supports.
+2. An administrator creates a 12-character pairing code (valid 10 minutes, single use); the device exchanges it for its own token with `POST /pair {code, manifest}`. The service stores only a hash (0600), and each token can be revoked on its own.
+3. `WS /device` with `Authorization: Bearer <token>` and subprotocol `xiaoan-device.v1`. Web pages (anything with an Origin) are always refused.
+4. The first message is `initialize {manifest}`; in the reply, `modules` lists the agreed capabilities and `ignored` lists what was left out and why.
 
-## 5. 消息
+## 5. Messages
 
-| 方向 | 方法 | 说明 |
+| Direction | Method | Notes |
 | --- | --- | --- |
-| 设备→服务 请求 | `initialize`、`ping` | |
-| 设备→服务 请求 | `session/wake`、`session/sleep`、`session/text` | 唤醒后才占语音席位 |
-| 设备→服务 请求 | `session/stop` | 随时有效：停播、停下、取消 |
-| 设备→服务 通知 | `sensors/event {name, value}` | 只收声明过的；`tap` 切换唤醒 |
-| 服务→设备 通知 | `state/changed`、`state/caption` | 状态与插件一致 |
-| 服务→设备 通知 | `express/play {kind, name, intensity}` | 只说意思，怎么动由设备定 |
-| 服务→设备 通知 | `audio/clear` | 被打断，立刻停播 |
-| 服务→设备 请求 | `tools/call`、`confirm/ask {id, title, detail}` | 两分钟没答按拒绝 |
-| 服务→设备 通知 | `confirm/cancel {id}` | 别处已经回答，或超时：收起这个问题 |
-| 双向 | 二进制帧 | PCM16：上行 16 kHz，下行 16/24/48 kHz。没有二进制帧的传输用 `audio/chunk` |
+| Device → service, request | `initialize`, `ping` | |
+| Device → service, request | `session/wake`, `session/sleep`, `session/text` | A voice seat is taken only after waking |
+| Device → service, request | `session/stop` | Works at any time: stop playing, stop, cancel |
+| Device → service, notification | `sensors/event {name, value}` | Only declared events; `tap` toggles waking |
+| Service → device, notification | `state/changed`, `state/caption` | Same states as the extension |
+| Service → device, notification | `express/play {kind, name, intensity}` | Says only what is meant; the device decides how to move |
+| Service → device, notification | `audio/clear` | Interrupted: stop playing at once |
+| Service → device, request | `tools/call`, `confirm/ask {id, title, detail}` | No answer within two minutes counts as declined |
+| Service → device, notification | `confirm/cancel {id}` | Answered elsewhere, or timed out: put the question away |
+| Both | Binary frames | PCM16: 16 kHz up, 16/24/48 kHz down. Transports without binary frames use `audio/chunk` |
 
-## 6. 服务端替设备把关的
+## 6. What the service checks for the device
 
-- 没唤醒时不听。没有回声消除（`aec: false`）的设备自动半双工。
-- 工具参数按声明转换类型并检查：模型会把 `false` 写成文字 `"false"`，不处理会反着开灯（实测遇到）。不合格的不下发，没声明的参数去掉。
-- 没有 `confirm` 模块的设备，写操作一律不执行。
+- It does not listen until woken. Devices without echo cancellation (`aec: false`) are automatically half duplex.
+- Tool arguments are converted to the declared types and checked: the model writes `false` as the text `"false"`, which would otherwise turn the lamp the wrong way (seen in testing). Invalid calls are not sent, and undeclared arguments are dropped.
+- On a device without the `confirm` module, write actions never run.
 
-## 7. 设备必须自己做到
+## 7. What the device must do itself
 
-- 动作限速、限位、堵转保护在固件里；断线和 `session/stop` 立即停下。
-- 收到 `audio/clear` 200 毫秒内停播；在听时有看得见的提示。
-- `confirm/ask` 真的由人回答。
+- Rate limits, travel limits and stall protection live in the firmware; on disconnect and on `session/stop` it stops at once.
+- It stops playing within 200 ms of `audio/clear`, and shows a visible sign while listening.
+- `confirm/ask` is really answered by a person.
 
-## 8. 等级
+## 8. Levels
 
-| 等级 | 模块 | 例子 |
+| Level | Modules | Example |
 | --- | --- | --- |
-| L0 | audio | 音箱 |
-| L1 | 加 state、express | 带屏设备 |
-| L2 | 加 confirm | 桌面机器人 |
-| L3 | 加 tools、sensors | 能控制灯、机械臂的 |
+| L0 | audio | Speaker |
+| L1 | plus state, express | Device with a screen |
+| L2 | plus confirm | Desktop robot |
+| L3 | plus tools, sensors | One that controls lamps or a robot arm |
 
-`bin/conformance.mjs` 自动检查，线上看不到的列出来人工看。桌面宠物没有声音模块，按模块检查，不套等级。
+`bin/conformance.mjs` checks automatically and lists what cannot be seen over the wire for a person to check. The desktop pet has no audio module, so it is checked by module, not by level.
 
-## 9. 例子：桌面宠物
+## 9. Example: the desktop pet
 
-设备端 `packages/pet/src/pet.ts`，接入方 `packages/extension/src/pet.ts`，传输是 Chrome 原生消息（管道）。没有配对：Chrome 只让固定 ID 的插件启动它。
+Device side `packages/pet/src/pet.ts`, connecting side `packages/extension/src/pet.ts`, over Chrome native messaging (a pipe). There is no pairing: Chrome lets only the extension with the fixed ID start it.
 
-- 用了 `state`、`sensors`（`tap`）、`confirm` 和自己的 `x-xiaoan.pet`（形象 `look`、状态 `status`、菜单动作 `action`）。
-- 接入它时协议补了三处：`confirm/ask` 带 `id` 并可用 `confirm/cancel` 收回（问题可能在网页上先答了）；对话可以从别处开始（大脑发 `awake`）；待机时 `tap` 是唤醒而不是结束（大脑有 `resume` 时）。都是新增，老设备不受影响。
-- 大脑 `end` 可带 `state`，设备能显示「出错」而不只是「结束」。
+- It uses `state`, `sensors` (`tap`), `confirm` and its own `x-xiaoan.pet` (avatar `look`, `status`, menu `action`).
+- Connecting it added three things to the protocol: `confirm/ask` carries an `id` and can be withdrawn with `confirm/cancel` (the question may be answered on the web page first); a conversation can start elsewhere (the brain sends `awake`); in standby `tap` wakes instead of ending (when the brain has `resume`). All are additions; older devices are not affected.
+- The brain's `end` can carry a `state`, so the device can show "error" rather than just "ended".
 
-## 10. 现在没有的
+## 10. Not there yet
 
-- Opus：网关支持，参考实现只做了 PCM16。
-- 机器人派活去操作网页或电脑：`AmphionLiveBrain` 留了 `executor` 接口，没接。
-- 设备走账号登录：现在是配对码，通话用服务端的连接码账号，不是用户本人的账号。**多人用之前必须换**，否则「记住」的内容会串。
-- 真实硬件、ESP32 / ROS 2 / MQTT 适配器。
-- 语音席位共 6 个，与别的业务共用；上线前要定配额。
+- Opus: supported by the gateway; the reference implementation does only PCM16.
+- Robots handing off work on web pages or the computer: `AmphionLiveBrain` has an `executor` hook that is not connected.
+- Devices signing in with an account: today they use a pairing code, and calls use the service's connection-code account rather than the user's own. **This must change before several people use it**, or what it remembers gets mixed up.
+- Real hardware; ESP32 / ROS 2 / MQTT adapters.
+- There are 6 voice seats in all, shared with other work; quotas must be set before launch.

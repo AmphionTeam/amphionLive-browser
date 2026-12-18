@@ -66,4 +66,4 @@ With AmphionLive on your own machine, your voice and words go only to your model
 
 ## How we verified it
 
-On 2026-12-10, with version 0.1.4 of the extension (headless Chrome, a fake microphone playing synthesized speech), connected over an SSH tunnel to an AmphionLive model service started with `--user-asr`: entered the address on the welcome page, connected, allowed the microphone, then started a conversation. The model service recognized "你好，请用一句话介绍一下你自己" ("Hello, please introduce yourself in one sentence") and answered.
+On 2026-12-10, with version 0.1.4 of the extension (headless Chrome, a fake microphone playing synthesized speech), connected over an SSH tunnel to an AmphionLive model service started with `--user-asr`: entered the address on the welcome page, connected, allowed the microphone, then started a conversation. The model service recognized the spoken Chinese request "Hello, please introduce yourself in one sentence" and answered.

@@ -1,9 +1,11 @@
-# 安全问题
+# Security
 
-发现可能被利用的问题（例如网页里的文字能让助手执行用户没要求的操作、绕过确认、读到密码，或者别的程序能冒充扩展连上 DSH），请不要公开提 issue，先私下联系维护者（仓库页面上的安全联系方式），写清复现步骤和影响。我们确认后修复，并在发布说明里致谢（你愿意的话）。
+[中文](SECURITY.zh-CN.md)
 
-设计上的保护，供参考：
+If you find a problem that could be exploited (for example, text on a web page that makes the assistant do something the user did not ask for, bypasses a confirmation or reads a password, or another program that can pose as the extension and connect to DSH), please do not open a public issue. Contact the maintainers privately first (through the security contact on the repository page) with the steps to reproduce it and its impact. Once confirmed, we fix it and, if you wish, credit you in the release notes.
 
-- 页面内容只作为数据交给模型；提交、付款、删除、发送前要用户确认；密码和卡号字段不填。
-- DSH 插件只监听 127.0.0.1；扩展要配对，或由安装脚本预先信任它的 id。
-- 服务端的访问码只走 Authorization 头；DSH 的 WebSocket 用 60 秒一次性票据；服务端 DSH 只有页面工具。
+Protections by design, for reference:
+
+- Page content is handed to the model only as data; submitting, paying, deleting and sending need the user's confirmation; password and card number fields are never filled in.
+- The DSH plugin listens on 127.0.0.1 only; the extension has to pair with it, or its id is trusted in advance by the install script.
+- The server's access code travels only in the Authorization header; DSH's WebSocket uses a one-time ticket valid for 60 seconds; the server's DSH has only the page tools.

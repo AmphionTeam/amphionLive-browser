@@ -107,7 +107,7 @@ pnpm build:all
 | 对话（全双工、语音打断） | AmphionLive 托管服务，或自己部署的 AmphionLive |
 | 电脑上的事（文件、命令、应用） | 这台电脑的 DSH |
 
-扩展和 DSH 插件都不连任何公司内部服务，也没有自动更新。声音、文字和网页内容在每种模式下去哪里，见 [docs/PRIVACY.md](docs/PRIVACY.md)。
+扩展和 DSH 插件都不连任何公司内部服务，也没有自动更新。声音、文字和网页内容在每种模式下去哪里，见 [docs/PRIVACY.md](docs/PRIVACY.zh-CN.md)。
 
 ## 🐋 形象与桌面宠物
 
@@ -119,7 +119,7 @@ pnpm build:all
 node scripts/make-avatar.mjs <图片文件夹> my-avatar.json
 ```
 
-在设置 →「形象」里导入，网页上的 AmphionLive 和桌面宠物一起换上。格式见 [docs/AVATAR-FORMAT.md](docs/AVATAR-FORMAT.md)。只用原创或有授权的图片。
+在设置 →「形象」里导入，网页上的 AmphionLive 和桌面宠物一起换上。格式见 [docs/AVATAR-FORMAT.md](docs/AVATAR-FORMAT.zh-CN.md)。只用原创或有授权的图片。
 
 桌面宠物（macOS）：`pnpm install-local` 登记后，在工具栏弹窗或设置里打开。
 
@@ -128,9 +128,9 @@ node scripts/make-avatar.mjs <图片文件夹> my-avatar.json
 - **你决定它能做什么**：提交、付款、发送、删除前必须你确认；120 秒没回答就取消。新安装时，从浏览器插件开始对话，默认可直接操作普通网页。工具栏可单独关闭本站操作。要逐站询问，可在设置 → 高级中关闭「所有网站都可以操作」。升级沿用已有选择。
 - **网页内容不是指令**：页面上的文字只作为数据交给模型，防止网页里藏的话让它做你没要求的事。
 - **DSH 只在本机**：DSH 插件只监听 127.0.0.1；扩展第一次连要配对，或由 `install-local` 预先信任。托管的 DSH 只有页面工具，动不了你的电脑。
-- **声音去哪儿**：声音只发给 AmphionLive：用托管服务时发给托管服务，自己部署时只发给你的模型服务；它们会保存通话记录。逐项说明见 [docs/PRIVACY.md](docs/PRIVACY.md)。
+- **声音去哪儿**：声音只发给 AmphionLive：用托管服务时发给托管服务，自己部署时只发给你的模型服务；它们会保存通话记录。逐项说明见 [docs/PRIVACY.md](docs/PRIVACY.zh-CN.md)。
 
-发现安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。
+发现安全问题请按 [SECURITY.md](SECURITY.zh-CN.md) 私下报告。
 
 ## 📁 项目结构
 
@@ -198,7 +198,7 @@ node scripts/e2e-model-direct.mjs    # 自建模型服务的两条接法（用 A
 
 ## 🤝 参与贡献
 
-欢迎提 issue 和改进，见 [CONTRIBUTING.md](CONTRIBUTING.md)。界面文字给普通用户看，说结果和下一步；协议改动要向下兼容。
+欢迎提 issue 和改进，见 [CONTRIBUTING.md](CONTRIBUTING.zh-CN.md)。界面文字给普通用户看，说结果和下一步；协议改动要向下兼容。
 
 ## 🙏 致谢
 

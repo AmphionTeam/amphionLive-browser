@@ -1,39 +1,41 @@
-# 数据去向与日志
+# Where data goes, and logs
 
-AmphionLive Browser 自己不收集任何数据，也不连任何开发者的服务器：没有统计、没有自动更新、没有遥测。你的声音、说的话和网页内容去哪里，完全取决于你选的模式和接的服务。下面按模式逐项说明。
+[中文](PRIVACY.zh-CN.md)
 
-## 在这台电脑上的
+AmphionLive Browser itself collects no data and connects to no developer's server: no analytics, no automatic updates, no telemetry. Where your voice, your words and the page content go depends entirely on the mode you choose and the service you connect. Each mode is described below.
 
-| 内容 | 存在哪 | 存多久 | 什么时候离开这台电脑 |
+## On this computer
+
+| What | Where | How long | When it leaves this computer |
 | --- | --- | --- | --- |
-| 设置、自己部署的模型服务地址、登录凭证 | 这个 Chrome 的扩展存储 | 直到你改掉或卸载扩展 | 不会。登录凭证只发给 AmphionLive 托管服务 |
-| 诊断记录（最近几次对话说了什么、显示了什么、出了什么问题） | 同上 | 最多约 1500 行，新的挤掉旧的 | 只在你点设置 →「高级」→「复制诊断信息」时复制到剪贴板。复制前密钥、令牌、带密钥的链接都已抹掉 |
-| 形象包 | 同上 | 直到你删掉 | 不会 |
-| 网站权限 | 同上 | 直到你改掉 | 不会 |
-| 桌面宠物 | 只在本机，和扩展经本机连接通信 | — | 不会 |
+| Settings, the address of your own model service, sign-in credentials | This Chrome's extension storage | Until you change them or remove the extension | Never. Sign-in credentials go only to the AmphionLive hosted service |
+| Diagnostic log (what was said, shown and went wrong in the last few conversations) | Same | About 1500 lines at most; new lines push out old ones | Only when you click Settings → Advanced → "Copy diagnostics", which copies it to the clipboard. Keys, tokens and links carrying keys are removed before copying |
+| Avatar packs | Same | Until you delete them | Never |
+| Site permissions | Same | Until you change them | Never |
+| Desktop pet | Only on this computer, talking to the extension over a local connection | — | Never |
 
-DSH 插件只监听 127.0.0.1，扩展第一次连要配对（或由 `pnpm install-local` 预先信任）。
+The DSH plugin listens on 127.0.0.1 only; the extension pairs with it the first time it connects (or is trusted in advance by `pnpm install-local`).
 
-## 网页内容
+## Page content
 
-新安装后，从浏览器插件发起对话时，默认允许在普通网站上操作。可在工具栏禁用本站，或在设置 → 高级中关闭「所有网站都可以操作」。语音模型或 DSH 调用页面工具时，扩展从对话所关联的标签页读取内容，结果返回给调用方。网页和邮件内容只作数据。密码、银行卡字段不填。
+On a new install, conversations started from the browser extension may act on ordinary websites by default. You can turn off the current site from the toolbar, or switch off "Allow all sites" in Settings → Advanced. When the voice model or DSH calls a page tool, the extension reads the tab linked to the conversation and returns the result to the caller. Page and mail content is treated only as data. Password and bank card fields are never filled in.
 
-## 各模式的声音和文字
+## Voice and text in each mode
 
-| 模式 | 你的声音 | 你说的话（文字）和网页内容 | AmphionLive 的回答 |
+| Mode | Your voice | Your words (text) and page content | AmphionLive's answers |
 | --- | --- | --- | --- |
-| 全双工，AmphionLive 托管服务（试用或账号） | 对话开着时**持续**发送（静音时发的是静音），发到 live.amphiondev.com | 简单的一步由扩展在这个网页上直接做；多步的事交给托管服务上的 DSH（只有页面工具），网页内容按需要发给它 | 由托管服务生成并朗读 |
-| 全双工，自己部署的 AmphionLive | 同上，扩展直接发到你自己的模型服务，不经过托管服务 | 简单的一步由扩展在这个网页上直接做；多步的事要这台电脑的 DSH | 由你的模型服务生成并朗读 |
-| 任意一种，执行端是这台电脑的 DSH | 按上面对应的一行 | 多步的事交给这台电脑的 DSH，再由 DSH 发给它配置的模型 | 按上面对应的一行 |
+| Full duplex, AmphionLive hosted service (trial or account) | Sent **continuously** while the conversation is open (silence while muted), to live.amphiondev.com | A single simple step is done by the extension on this page; tasks of several steps go to the DSH on the hosted service (page tools only), which is sent page content as needed | Generated and spoken by the hosted service |
+| Full duplex, AmphionLive on your own machine | Same, but sent by the extension straight to your own model service, never through the hosted service | A single simple step is done by the extension on this page; tasks of several steps need DSH on this computer | Generated and spoken by your model service |
+| Either, with DSH on this computer doing the work | As in the matching row above | Tasks of several steps go to DSH on this computer, which sends them to the model it is configured with | As in the matching row above |
 
-扩展只用 AmphionLive 对话，不用浏览器自带识别、系统朗读或别的识别、合成服务。
+The extension talks only through AmphionLive: it uses no browser speech recognition, system text-to-speech or other recognition or synthesis service.
 
-## 各服务保存什么
+## What each service keeps
 
-- **这台电脑的 DSH**：按 DSH 自己的设置保存会话。
-- **AmphionLive 托管服务**：通话会录音，按账号保存「记住」的内容和通话记录（免注册试用也是一个独立的账号）；保存多久、怎么删除，以托管服务的说明为准。
-- **自己部署的 AmphionLive**：默认把每次通话（麦克风录音、模型的语音、事件、逐帧记录）存在服务器的 `--record-dir` 里，用来排查问题；设为空就不存。存多久由你决定。
+- **DSH on this computer**: keeps sessions according to its own settings.
+- **AmphionLive hosted service**: calls are recorded; what it remembers and the call history are kept per account (the trial without sign-up is a separate account too). How long they are kept and how to delete them is set by the hosted service.
+- **AmphionLive on your own machine**: by default every call (microphone audio, the model's speech, events, frame-by-frame records) is kept in the server's `--record-dir` for troubleshooting; set it empty to keep nothing. How long is up to you.
 
-## 测试
+## Tests
 
-仓库里的端到端测试都在单独的 Chrome 配置里运行，用 Chrome 的假麦克风（`--use-fake-device-for-media-stream`，要说话的测试再加 `--use-file-for-fake-audio-capture` 放一段录好的声音），不会录到房间里的声音，也不会连到你正在用的 DSH。需要密钥的测试只从文件读取，不打印。
+The repository's end-to-end tests run in a separate Chrome profile with Chrome's fake microphone (`--use-fake-device-for-media-stream`; tests that speak add `--use-file-for-fake-audio-capture` with a recorded clip), so they never record the room and never connect to the DSH you are using. Tests that need keys read them only from files and never print them.
