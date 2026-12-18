@@ -1,33 +1,30 @@
-# 开源桌面语音助手：AmphionLive + AmphionLive Browser
+# Open desktop voice assistant: AmphionLive + AmphionLive Browser
 
-对着电脑说一句话，让它办电脑上的事，也能操作你面前的网页。三样东西装在一起：
+Say what you want: it works on your computer and on the page in front of you. Three parts, installed together:
 
-- **DSH 桌面版**（DeepSeek Harness）：真正干活的智能体
-- **[AmphionLive](https://github.com/AmphionTeam/AmphionLive) 的 DSH 插件**：语音、桌面宠物
-- **AmphionLive Browser**（本仓库）：让 DSH 能读、能操作 Chrome 里的网页
+- **DSH desktop** (DeepSeek Harness): the agent that does the work
+- **The DSH plugin of [AmphionLive](https://github.com/AmphionTeam/AmphionLive)**: voice and the desktop pet
+- **AmphionLive Browser** (this repository): lets DSH read and operate pages in Chrome
 
-[English](DESKTOP-ASSISTANT.en.md)
+[中文](DESKTOP-ASSISTANT.zh-CN.md)
 
-## 需要什么
+## You need
 
-- macOS（Apple 芯片）。AmphionLive 也支持 Windows 和 Linux，但下面的组合只在 macOS 上试过
-- Chrome 120 及以上
-- Node.js 22.19 及以上、pnpm 9 及以上、Rust（AmphionLive 从源码构建音频引擎要用）
-- DSH 桌面版，打开过一次，并在「设置 → 模型」里配好一个模型（语音交办的任务由它执行，用量算在它上面）
-- 一个语音服务：AmphionLive 托管服务的个人密钥（在 live.amphiondev.com「设置 → 账号 → API / SK」创建），或自己部署的 AmphionLive-1.0 模型服务
+- macOS on Apple silicon (AmphionLive also runs on Windows and Linux; this combination has only been tried on macOS)
+- Chrome 120+, Node.js 22.19+, pnpm 9+, Rust (AmphionLive builds its audio engine from source)
+- DSH desktop, opened once, with a model set up under Settings → Models: tasks given by voice run on it
+- A voice service: a personal key (SK) of the hosted AmphionLive service (live.amphiondev.com, Settings → Account → API / SK), or your own AmphionLive-1.0 model server
 
-## 装
+## Install
 
-**1. AmphionLive 的 DSH 插件**
+**1. AmphionLive's DSH plugin**
 
 ```bash
 git clone https://github.com/AmphionTeam/AmphionLive.git && cd AmphionLive
-./scripts/install.sh --host dsh        # 加 --dry-run 可以先看会做什么
+./scripts/install.sh --host dsh        # --dry-run shows what it would do
 ```
 
-**2. 选语音服务**
-
-默认用 ChatGPT 语音登录。要用 AmphionLive，按它的[文档](https://github.com/AmphionTeam/AmphionLive/blob/main/docs/get-started/hosts/web.md#use-a-hosted-front-end-from-your-own-computer)在本机配置页（运行 `amphionlive`）里填服务地址和密钥。等价的两个文件是：
+**2. Choose the voice service.** The default is the ChatGPT voice login. For AmphionLive, enter the server address and key on its local settings page (run `amphionlive`; [guide](https://github.com/AmphionTeam/AmphionLive/blob/main/docs/get-started/hosts/web.md#use-a-hosted-front-end-from-your-own-computer)). It amounts to:
 
 ```jsonc
 // ~/.config/livecode/config.json
@@ -35,11 +32,11 @@ git clone https://github.com/AmphionTeam/AmphionLive.git && cd AmphionLive
 ```
 
 ```bash
-# ~/.config/livecode/.env（只放你自己能读的地方）
-LIVECODE_REALTIME_API_KEY=<你的密钥>
+# ~/.config/livecode/.env (readable by you only)
+LIVECODE_REALTIME_API_KEY=<your key>
 ```
 
-自建模型服务把地址换成 `ws://…:8765`，不用密钥。
+For your own model server use its `ws://…:8765` address; no key.
 
 **3. AmphionLive Browser**
 
@@ -48,37 +45,37 @@ git clone https://github.com/amphionspace/amphionLive-browser.git && cd amphionL
 pnpm install && pnpm build:all
 ```
 
-在 `chrome://extensions` 打开「开发者模式」，「加载已解压的扩展程序」选 `packages/extension/dist`。然后：
+In `chrome://extensions`, turn on Developer mode and load `packages/extension/dist` unpacked. Then:
 
 ```bash
-pnpm install-local       # 把浏览器插件装进 DSH，并让 DSH 信任这个扩展
+pnpm install-local       # the browser plugin into DSH, trusting this extension
 ```
 
-**4. 完全退出 DSH，再打开。**
+**4. Quit DSH fully and open it again.**
 
-## 用
+## Use
 
-1. 在 Chrome 里打开要操作的网页。
-2. 在 DSH 里打开任意一个会话，点桌面宠物、输入框旁的麦克风，或执行 `/live`。
-3. 说，比如：「把当前网页上的金额填成三百二」。
-4. 第一次用某个网站、以及提交、付款、发送、删除之前，DSH 会弹出审批，你点了才做。
+1. Open the page you want to work on in Chrome.
+2. Open any conversation in DSH and click the pet or the microphone button, or run `/live`.
+3. Say, for example, "Fill in 320 as the amount on this page".
+4. The first use of a site, and anything that submits, pays, sends or deletes, is asked through DSH's approval first.
 
-不用执行任何 `/browser-link` 命令：没在网页里和扩展对话时，你在哪个会话里交办，那个会话就能操作面前的网页。某个网站允许过一次后，DSH 的其他会话（包括定时任务）读它、填它不再询问；提交类操作仍然每次问。
+No `/browser-link` command is needed: while you are not talking to the extension on the page, whichever session you give a task in can operate the page in front. Once a site has been allowed, other DSH sessions (scheduled ones included) read and fill it without asking; submitting still asks every time.
 
-## 两个一起用要注意
+## Using both
 
-- **只开一只宠物。** 用 AmphionLive 的；本扩展的桌面宠物默认关闭，保持关闭。
-- **同一时间只和一边说话。** DSH 里开着语音时，不要再在网页里和扩展对话，两边会互相收音。网页里开着对话时，DSH 的会话也用不了页面工具。
+- **One pet.** Use AmphionLive's; the extension's own desktop pet is off by default, leave it off.
+- **One conversation at a time.** With voice on in DSH, do not also talk to the extension on the page: they would hear each other. While you talk on the page, DSH sessions have no page tools.
 
-## 常见问题
+## Troubleshooting
 
-| 现象 | 处理 |
+| Symptom | What to do |
 | --- | --- |
-| DSH 说没有网页工具 | 确认扩展版本和本仓库一致（0.1.3 及以上）、已执行 `pnpm install-local` 并重启过 DSH；扩展设置里「允许 DSH 使用这台电脑的浏览器」是开着的；Chrome 开着 |
-| 扩展连不上 DSH | 端口 47613 被另一个带浏览器插件的 DSH 占着时，只保留一个 |
-| 说话没反应 | 见 AmphionLive 的[故障排查](https://github.com/AmphionTeam/AmphionLive/blob/main/docs/get-started/troubleshooting.md) |
+| DSH says it has no page tools | Check the version is 0.1.3 or later, `pnpm install-local` was run and DSH restarted, the extension's switch that lets DSH use this browser is on, and Chrome is open |
+| The extension cannot reach DSH | If another DSH with a browser plugin holds port 47613, keep only one |
+| Voice does nothing | See AmphionLive's [troubleshooting](https://github.com/AmphionTeam/AmphionLive/blob/main/docs/get-started/troubleshooting.md) |
 
-## 试过什么、没试过什么
+## What has and has not been tried
 
-- 试过：网页版 DSH（命令行 0.2.2-rc.5）里同时装两个插件；合成语音经 AmphionLive 托管服务识别后交给 DSH，网页被填好（0.1.1，当时要先执行 `/browser-link on`）；打字交办时不执行命令就能操作网页（0.1.3）。办事模型用的是测试脚本。
-- 没试过：DSH 桌面版、真人麦克风、桌面宠物、用真实模型完成多步任务、本页的安装步骤在一台全新电脑上走一遍。
+- Tried: both plugins in DSH's web profile (CLI 0.2.2-rc.5); synthesized speech recognized by the hosted AmphionLive service, handed to DSH, the page filled (0.1.1, which needed `/browser-link on`); a typed task operating the page with no command (0.1.3). The working model was a test script.
+- Not tried: the DSH desktop app, a real microphone, the desktop pet, multi-step tasks on a real model, these steps on a clean computer.

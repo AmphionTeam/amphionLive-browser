@@ -124,8 +124,8 @@
   The account sign-in shows only where the hosted service offers it.
 - 界面换成 AmphionLive 的样式：顶部品牌栏、蓝色主色；欢迎页左边介绍、右边选择用法。
   The pages take AmphionLive's look: its header and blue; the first page has the introduction on one side and the ways in on the other.
-- 新的接入说明：[接入自己部署的 AmphionLive](docs/SELF-HOSTING.md)。
-  New guide: [Using AmphionLive on your own machine](docs/SELF-HOSTING.en.md).
+- 新的接入说明：[接入自己部署的 AmphionLive](docs/SELF-HOSTING.zh-CN.md)。
+  New guide: [Using AmphionLive on your own machine](docs/SELF-HOSTING.md).
 
 ## 0.1.3
 
@@ -134,8 +134,8 @@ No change in the extension; the browser's DSH plugin changed (run `pnpm install-
 
 - 没在网页里对话时，每个开始一轮任务的 DSH 会话都能操作面前的网页，不用再执行 `/browser-link on`。提交类操作仍先经 DSH 审批。
   While nobody is talking to it on the page, every DSH session that starts a turn can operate the page in front; `/browser-link on` is no longer needed. Submitting is still asked through DSH's approval.
-- 新增[开源桌面语音助手安装指南](docs/DESKTOP-ASSISTANT.md)（与 AmphionLive 一起用）。
-  New [guide to the open desktop voice assistant](docs/DESKTOP-ASSISTANT.en.md), used together with AmphionLive.
+- 新增[开源桌面语音助手安装指南](docs/DESKTOP-ASSISTANT.zh-CN.md)（与 AmphionLive 一起用）。
+  New [guide to the open desktop voice assistant](docs/DESKTOP-ASSISTANT.md), used together with AmphionLive.
 
 ## 0.1.2
 
@@ -174,7 +174,7 @@ First open-source release under Apache-2.0, as AmphionLive's browser application
 - 固定扩展 ID `ebbeahiaogfijhgjkehgabildkpieoac`（`manifest.json` 的 `key`）：托管服务只认这个 ID。
 - 桌面宠物（macOS）、自定义形象包、设备协议 `xiaoan-device/1`。
 - 示例：虚构的差旅报销单 `examples/expense`（`node scripts/serve-examples.mjs`）。
-- 文档：中英文 README、[自己部署](docs/SELF-HOSTING.md)、[数据去向与日志](docs/PRIVACY.md)、[形象格式](docs/AVATAR-FORMAT.md)、[设备协议](docs/DEVICE-PROTOCOL.md)。
+- 文档：中英文 README、[自己部署](docs/SELF-HOSTING.zh-CN.md)、[数据去向与日志](docs/PRIVACY.md)、[形象格式](docs/AVATAR-FORMAT.md)、[设备协议](docs/DEVICE-PROTOCOL.md)。
 
 ### 验收 / Acceptance
 

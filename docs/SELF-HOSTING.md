@@ -1,69 +1,69 @@
-# 接入自己部署的 AmphionLive
+# Using AmphionLive on your own machine
 
-AmphionLive Browser 有两种用法：
+There are two ways to use AmphionLive Browser:
 
-- **用 AmphionLive 托管服务**：装好就能用。欢迎页点「开始试用」，不用注册，每天有一定时长。什么都不用部署。
-- **用自己部署的 AmphionLive**：在你自己的 GPU 机器上启动 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 模型服务，扩展直接连它。不用账号，没有时长限制，声音只发给你自己的机器。
+- **The AmphionLive hosted service**: works once installed. Press "Start the trial" on the welcome page: no sign-up, a limited number of minutes a day. Nothing to deploy.
+- **AmphionLive on your own machine**: start the [AmphionLive](https://github.com/AmphionTeam/AmphionLive) model service on a GPU machine of your own and the extension connects to it directly. No account, no time limit, and your voice goes only to your own machine.
 
-这篇讲第二种。
+This guide covers the second.
 
-## 1. 启动模型服务
+## 1. Start the model service
 
-按 AmphionLive 的 [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) 准备好 GPU 机器和模型权重，然后启动：
+Prepare the GPU machine and the model weights as AmphionLive's [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) describes, then start it:
 
 ```bash
-CKPT=… bash scripts/start_server.sh --user-asr   # 识别语言默认自动；要固定就加 --asr-language zh-CN 或 en-US
+CKPT=… bash scripts/start_server.sh --user-asr   # language is detected; add --asr-language en-US or zh-CN to fix it
 ```
 
-**一定要加 `--user-asr`。** 不加的话，扩展收不到你说的话的文字：说「确认」「不提交」不会生效，侧边栏里也看不到你说了什么。
+**`--user-asr` is required.** Without it the extension never gets your words as text: saying "confirm" or "don't submit" does nothing, and the side panel does not show what you said.
 
-模型服务默认只在本机 `127.0.0.1:8765` 监听，第一次加载要 5–15 分钟，日志出现 `listening on ws://127.0.0.1:8765` 才算好。一个 `start_server.sh` 启动的服务同时只接一个通话，要多人用就按 AmphionLive 的说明多开或用 batched server。显存不够时按它的「Choose settings for your GPU」选模型大小。
+By default the model service listens on `127.0.0.1:8765` on its own machine only. The first load takes 5–15 minutes; it is ready when the log prints `listening on ws://127.0.0.1:8765`. A service started with `start_server.sh` takes one call at a time: for more people, start more as AmphionLive's guide says, or use its batched server. With little free GPU memory, pick a model size from its "Choose settings for your GPU".
 
-通话默认会录到 `runs/recordings`（用来排查问题）；不想留就加 `--record-dir ''`。
+Calls are recorded to `runs/recordings` by default (for troubleshooting); add `--record-dir ''` to keep nothing.
 
-## 2. 让浏览器连得到它
+## 2. Make it reachable from the browser
 
-| 模型服务在哪 | 扩展里填的地址 |
+| Where the model service runs | Address to enter in the extension |
 | --- | --- |
-| 就在这台电脑上 | `ws://127.0.0.1:8765` |
-| 在另一台机器上（推荐用 SSH 隧道） | 先在这台电脑上运行 `ssh -N -L 8765:127.0.0.1:8765 你的用户名@GPU机器`，然后填 `ws://127.0.0.1:8765` |
-| 放在你自己的 HTTPS 反向代理后面 | `wss://你的域名/路径` |
+| On this computer | `ws://127.0.0.1:8765` |
+| On another machine (an SSH tunnel is recommended) | First run `ssh -N -L 8765:127.0.0.1:8765 your-user@gpu-machine` on this computer, then enter `ws://127.0.0.1:8765` |
+| Behind an HTTPS reverse proxy of your own | `wss://your.host/path` |
 
-模型服务本身不认账号，谁能连上谁就能用。不要把它直接暴露在公网上；要用反向代理的话，自己在代理上加访问控制（比如只允许内网，或者加一层登录）。
+The model service has no accounts of its own: anyone who can reach it can use it. Do not expose it directly to the internet; if you use a reverse proxy, add access control there yourself (allow only your internal network, say, or put a sign-in in front).
 
-## 3. 在扩展里填地址
+## 3. Enter the address in the extension
 
-- **第一次**：装好扩展后会打开欢迎页。点「其他方式：自己部署的 AmphionLive」，在「用自己部署的 AmphionLive」里填地址，点「连接」，再允许麦克风。
-- **以后改**：扩展设置 →「高级」→「自己部署的 AmphionLive」→「自建模型服务地址」，改完点「保存高级设置」。清空这一项就回到托管服务。
+- **The first time**: once the extension is installed, the welcome page opens. Click "Other ways: your own AmphionLive", enter the address under "Use AmphionLive on your own machine", click "Connect", then allow the microphone.
+- **Later**: extension settings → "Advanced" → "Your own AmphionLive (optional)" → "Your own model service"; when done, click "Save advanced settings". Clear the field to go back to the hosted service.
 
-填了地址后，对话一律直连你的模型服务。地址不是 `ws://` 或 `wss://` 开头时，欢迎页会直接提示。
+With an address entered, conversations always connect straight to your model service. If the address does not start with `ws://` or `wss://`, the welcome page says so right away.
 
-## 4. 确认通了
+## 4. Check that it works
 
-打开任意网页，点右下角的形象，说一句「你好，介绍一下你自己」：
+Open any page, click the avatar in the bottom-right corner and say "Hello, tell me about yourself":
 
-- AmphionLive 的状态变成「在听」，说明连上了模型服务；
-- 侧边栏里出现你说的话（文字），说明 `--user-asr` 生效了；
-- 接着出现并播放 AmphionLive 的回答。
+- AmphionLive's status changes to "Listening": it has reached the model service;
+- your words appear as text in the side panel: `--user-asr` is working;
+- then AmphionLive's answer appears and plays.
 
-| 现象 | 原因和办法 |
+| What you see | Cause and fix |
 | --- | --- |
-| 一直连不上，提示服务不可用 | 地址或端口不对，或者 SSH 隧道断了。在这台电脑上用 `nc -z 127.0.0.1 8765` 看端口通不通 |
-| 有回答，但侧边栏看不到你说的话；说「确认」不管用 | 模型服务没加 `--user-asr`，加上后重启 |
-| 提示正忙 | 模型服务同时接的通话满了：等别人挂断，或者多起一个服务 |
+| It never connects and says the service is unavailable | The address or port is wrong, or the SSH tunnel dropped. On this computer, check the port with `nc -z 127.0.0.1 8765` |
+| It answers, but your words do not appear in the side panel; saying "confirm" does nothing | The model service was started without `--user-asr`: add it and restart |
+| It says the service is busy | The model service is taking as many calls as it can: wait for another call to end, or start another service |
 
-## 办事和电脑上的事
+## Getting things done, and work on the computer
 
-模型自己就能做简单的一步：读网页、填一两个字段、点按钮、滚动。多步骤的任务和电脑上的事（文件、命令、应用）要委派给 DSH，需要在这台电脑上装 DSH，见 [开源桌面语音助手](DESKTOP-ASSISTANT.md) 和 README 的「快速开始」。没装 DSH 时，AmphionLive 会说明它做不了哪一步。
+The model takes a single small step by itself: reading the page, filling in one or two fields, clicking a button, scrolling. Tasks of several steps and work on the computer (files, commands, apps) are delegated to DSH, which has to be installed on this computer: see [the open desktop voice assistant](DESKTOP-ASSISTANT.md) and "Quick start" in the README. Without DSH, AmphionLive says which step it cannot do.
 
-## 数据去哪儿
+## Where your data goes
 
-用自己部署的 AmphionLive 时，声音和文字只发给你的模型服务，不经过 AmphionLive 托管服务；录不录音、存多久，由你的模型服务决定。完整说明见 [PRIVACY.md](PRIVACY.md)。
+With AmphionLive on your own machine, your voice and words go only to your model service, never through the AmphionLive hosted service; whether calls are recorded, and for how long, is up to your model service. The full account: [PRIVACY.md](PRIVACY.md).
 
-## 开发者：不用 GPU 也能测
+## Developers: testing without a GPU
 
-`node scripts/e2e-model-direct.mjs` 用 AmphionLive 仓库里的模拟服务代替模型，检查扩展直连这条路（用法见脚本开头）。
+`node scripts/e2e-model-direct.mjs` stands AmphionLive's mock service in for the model and checks the extension's direct connection (usage at the top of the script).
 
-## 我们怎么验证的
+## How we verified it
 
-2026-12-10，用 0.1.4 版扩展（无界面 Chrome，假麦克风播放一段合成语音），经 SSH 隧道连一台用 `--user-asr` 启动的 AmphionLive 模型服务：在欢迎页填地址、连接、允许麦克风，然后开始对话。模型服务识别出「你好，请用一句话介绍一下你自己」，并作了回答。
+On 2026-12-10, with version 0.1.4 of the extension (headless Chrome, a fake microphone playing synthesized speech), connected over an SSH tunnel to an AmphionLive model service started with `--user-asr`: entered the address on the welcome page, connected, allowed the microphone, then started a conversation. The model service recognized "你好，请用一句话介绍一下你自己" ("Hello, please introduce yourself in one sentence") and answered.

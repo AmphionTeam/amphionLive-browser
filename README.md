@@ -1,6 +1,6 @@
 <h1 align="center">AmphionLive Browser</h1>
 
-<p align="center"><b>用说话让 AI 替你操作浏览器：它看得懂你面前的网页，也会在动手之前先问你。</b></p>
+<p align="center"><b>Talk, and an AI operates your browser for you: it understands the page in front of you, and asks before it acts.</b></p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
@@ -9,47 +9,49 @@
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white">
 </p>
 
-<p align="center">中文 | <a href="README.en.md">English</a></p>
+<p align="center"><a href="README.zh-CN.md">中文</a> | English</p>
 
-<p align="center"><img src="docs/images/confirm.png" width="540" alt="AmphionLive 替用户填好报销单，点「提交」之前在页面上高亮按钮并弹出确认卡"></p>
+<p align="center"><img src="docs/images/en/confirm.png" width="540" alt="The assistant has filled in an expense form; before clicking Submit it highlights the button and shows a confirmation card"></p>
 
-AmphionLive Browser 是一个开源的语音浏览器助手。装上 Chrome 扩展，点网页右下角的形象，直接说「帮我把这张表填好」「这页讲了什么」「点一下订阅」，它就读当前网页、填表、点按钮、跳转、滚动。提交、付款、删除这类改不回来的操作，它会先高亮那个按钮、问你确认。
+AmphionLive Browser is an open-source voice assistant for the browser. Install the Chrome extension, click the assistant in the corner of any page and just say "fill in this form", "what is this page about" or "click subscribe": it reads the current page, fills in forms, clicks, navigates and scrolls. Before anything that cannot be undone (submitting, paying, deleting) it highlights the button and asks you first.
 
-网页之外的事（找文件、运行命令、打开应用）交给 [DSH](https://www.npmjs.com/package/@deepseek-ai/dsh)（DeepSeek Harness）。用托管服务时由托管的 DSH 办网页上的事；装了这台电脑的 DSH，电脑上的事也能办。
+Work beyond the page (finding files, running commands, opening apps) goes to [DSH](https://www.npmjs.com/package/@deepseek-ai/dsh) (DeepSeek Harness), With the hosted service, the hosted DSH does the work on the page; with DSH on this computer, it can do things on your computer too.
 
-## ✨ 特点
+The assistant is called AmphionLive. The interface starts in English. Select 中文 in the header to switch to Chinese.
 
-- **说话就能办事**：全双工，边听边说、随时打断。对话只用 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 实时语音模型：托管服务或你自建的模型服务。
-- **看得懂面前的网页**：6 个页面工具：看清单、读内容、点击、填写、打开网址、滚动。网页上的文字只当作数据交给模型，不当作指令。
-- **动手之前先问**：提交、付款、发送、删除前弹确认卡（也可以直接说「确认」「不提交」）；密码、银行卡字段不填；可以按网站开关。
-- **电脑上的事交给 DSH**：本机 DSH 能处理文件、命令、应用；任务、进度、确认在浏览器和 DSH 两边同步，DSH 也能反过来用这个浏览器。
-- **装上就能用**：欢迎页点「开始试用」，不用注册、不用装 DSH、不用自己的服务器。
-- **可以自己部署**：在自己的 GPU 机器上部署 AmphionLive，扩展直接连它，不用账号。
-- **办事的地方能换**：托管的 DSH，或者这台电脑的 DSH。
-- **形象自己定**：内置几个形象，也能用自己的图片做形象包；macOS 上还有桌面宠物，切到别的程序也看得见。
+## ✨ Features
 
-## 🧭 工作原理
+- **Get things done by talking**: full duplex, talking and listening at once, interrupting at any time. Conversation is [AmphionLive](https://github.com/AmphionTeam/AmphionLive)'s realtime voice model only: its hosted service or a model service of your own.
+- **Understands the page in front of you**: six page tools: snapshot, read, click, fill in, open a URL, scroll. Page text goes to the model as data, never as instructions.
+- **Asks before it acts**: a confirmation card before submitting, paying, sending or deleting (or just say "confirm" / "don't"); password and card fields are never filled; per-site switches.
+- **The computer is DSH's job**: DSH on your computer handles files, commands and apps; tasks, progress and confirmations stay in step between the browser and DSH, and DSH can use this browser in turn.
+- **Works once installed**: press "Start the trial" on the welcome page: no sign-up, no DSH install, no server of your own.
+- **Self-hostable**: deploy AmphionLive on a GPU machine of your own and the extension connects to it directly, no account needed.
+- **Choose where the work is done**: the hosted DSH, or DSH on this computer.
+- **Your own look**: built-in avatars, or a pack made from your own pictures; on macOS a desktop pet stays visible over other apps.
+
+## 🧭 How it works
 
 ```
-  你说话 ⇄ AmphionLive 实时语音模型（听、想、说一起）
-              │                         │
-     简单的一步：自己调页面工具      多步的事：委派
-              │                         ▼
-              │          DSH（托管的，或这台电脑的）
-              │                         │  6 个页面工具
-              ▼                         ▼
-        你面前的网页（扩展执行；敏感操作先在页面上问你）
+  you speak ⇄ AmphionLive realtime voice model (hears, thinks, speaks)
+                   │                              │
+   a single small step: its own page tools   several steps: delegated
+                   │                              ▼
+                   │              DSH (hosted, or on this computer)
+                   │                              │  6 page tools
+                   ▼                              ▼
+     the page in front of you (run by the extension; sensitive steps confirmed on the page)
 ```
 
-扩展负责收音、播放和在网页上执行；模型决定直接回答、自己动一步网页，还是委派给 DSH；DSH 负责多步骤的任务，需要动网页时调用扩展提供的页面工具。
+The extension records, plays and acts on the page; the model decides whether to answer, take a small step on the page itself, or delegate to DSH; DSH carries out multi-step tasks and calls the extension's page tools when the page has to change.
 
-## 🚀 快速开始
+## 🚀 Quick start
 
-需要 Chrome 120 及以上。
+Needs Chrome 120+.
 
-**直接安装**（Windows、macOS、Linux）：在 [browser.amphiondev.com](https://browser.amphiondev.com/) 下载安装包，拖到 `chrome://extensions` 上（先打开右上角「开发者模式」），不用解压；页面上有图文步骤。也可以到 [Releases](https://github.com/amphionspace/amphionLive-browser/releases) 下载 `amphionlive-browser-<版本>-chrome.zip`，解压后按下面第 1 步加载。
+**Install directly** (Windows, macOS, Linux): download the package from [browser.amphiondev.com](https://browser.amphiondev.com/en.html) and drop it on `chrome://extensions` (turn on Developer mode at the top right first); no unzipping, and the page shows the steps. Or download `amphionlive-browser-<version>-chrome.zip` from [Releases](https://github.com/amphionspace/amphionLive-browser/releases), unzip it and load it as in step 1 below.
 
-**从源码构建**（还需要 Node 20 及以上、pnpm 9 及以上；桌面宠物需要 macOS 和 Xcode 命令行工具；要用这台电脑的 DSH 或桌面宠物，就从源码装）：
+**Build from source** (also needs Node 20+ and pnpm 9+; the desktop pet needs macOS and the Xcode command line tools; DSH on this computer and the desktop pet are set up from source):
 
 ```bash
 git clone https://github.com/amphionspace/amphionLive-browser.git && cd amphionLive-browser
@@ -57,155 +59,157 @@ pnpm install
 pnpm build:all
 ```
 
-1. 打开 `chrome://extensions`，打开右上角「开发者模式」，点「加载已解压的扩展程序」，选解压出来的文件夹（从源码构建的选 `packages/extension/dist`）。首次打开默认英文，可在页头选择「中文」。
-2. 扩展会打开欢迎页，选一种用法：
+1. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick the unzipped folder (`packages/extension/dist` when built from source). The interface starts in English. Select 中文 in the header to switch to Chinese.
+2. The welcome page opens. Pick one way to use it:
 
-| 用法 | 能用到什么 | 怎么做 |
+| Way | What you get | How |
 | --- | --- | --- |
-| **A. AmphionLive 托管服务**（默认） | 全双工；网页上的事由托管的 DSH 去办。不用注册就能试用，每天的时长有限 | 欢迎页点「开始试用」，允许麦克风。想用得更久：在设置 →「账号与连接」里找到「账号编号」，发邮件到 dev-team@anfeiweng.com（设置里点这个邮箱地址，会打开写好账号编号的邮件），或发到 [Amphion 的 Discord 社区](https://discord.com/invite/drhW7ajqAG)，开通后不用做任何操作 |
-| **B. 自己部署的 AmphionLive** | 不限时长：用你自己的 GPU，声音只发给你的机器 | 部署 AmphionLive 模型服务（一定要加 `--user-asr`），欢迎页「其他方式」→「用自己部署的 AmphionLive」填 `ws://…:8765`。步骤和排错见 [接入自己部署的 AmphionLive](docs/SELF-HOSTING.md) |
+| **A. The AmphionLive hosted service** (default) | Full duplex, with the hosted DSH doing the work on the page. Try it without signing up, with limited minutes a day | Press "Start the trial" on the welcome page and allow the microphone. For more time: find the "Account number" under Settings → Account and connection and email it to dev-team@anfeiweng.com (clicking that address in Settings opens a mail with the number already in it) or post it on the [Amphion Discord](https://discord.com/invite/drhW7ajqAG); once it is granted there is nothing more to do |
+| **B. AmphionLive on your own machine** | No time limits: your own GPU, and your voice goes only to your machine | Deploy the AmphionLive model service (with `--user-asr`, always), then on the welcome page "Other ways" → "Use AmphionLive on your own machine" enter `ws://…:8765`. Steps and troubleshooting: [Using AmphionLive on your own machine](docs/SELF-HOSTING.md) |
 
-想让 AmphionLive 也办电脑上的事（文件、命令、应用），再装这台电脑的 DSH：装好 DSH 桌面版并打开过一次，运行 `pnpm install-local`（装 DSH 插件、信任这个扩展、登记桌面宠物），重启 DSH。也可以在 DSH 会话里执行 `/browser-link pair`，把 6 位配对码填到扩展设置里。没在网页里对话时，你在 DSH 哪个会话里交办事情，那个会话就能操作面前的网页。
+For AmphionLive to do work on the computer as well (files, commands, apps), add DSH on this computer: install the DSH desktop app and open it once, run `pnpm install-local` (installs the DSH plugin, trusts this extension, registers the desktop pet), restart DSH. Or run `/browser-link pair` in a DSH session and enter the 6-digit code in the extension's settings. While you are not talking to it on the page, whichever DSH session you give a task in can operate the page in front.
 
-想对着电脑说话、让它办事兼操作网页，和 AmphionLive 一起装：[开源桌面语音助手](docs/DESKTOP-ASSISTANT.md)。
+To speak to your computer and have it work on the page too, install it together with AmphionLive: [the open desktop voice assistant](docs/DESKTOP-ASSISTANT.md).
 
-修改代码后运行 `pnpm check`（类型检查、测试、构建），在 `chrome://extensions` 里刷新扩展。
+After changing code, run `pnpm check` (type-check, tests, build) and reload the extension in `chrome://extensions`.
 
-<p align="center"><img src="docs/images/welcome.png" width="640" alt="欢迎页：免注册试用，或用自己部署的 AmphionLive"></p>
+<p align="center"><img src="docs/images/en/welcome.png" width="640" alt="Welcome page: try it without signing up, or use AmphionLive on your own machine"></p>
 
-## 💬 试试这样说
+## 💬 Try saying
 
-- 「这页讲了什么？」「这个价格包含运费吗？」
-- 「帮我在搜索框里输入上海」「往下滚动一点」「打开第二个结果」
-- 「把报销单填好：申请人李明，金额三百二」，然后它会问你要不要提交
-- 「把下载文件夹里最新的 PDF 改名成发票」（需要这台电脑的 DSH）
-- 「退下」结束对话，点一下形象再开始
+- "What is this page about?" "Does this price include shipping?"
+- "Type Shanghai into the search box." "Scroll down a bit." "Open the second result."
+- "Fill in the expense form: the applicant is Li Ming, the amount is 320." It asks before submitting; say "confirm" or "don't submit".
+- "Rename the newest PDF in Downloads to invoice." (needs DSH on this computer)
+- "Standby" ends the conversation; click the avatar to start again.
 
-## 🔌 能接的服务
+Chinese works the same way (「这页讲了什么？」「确认」「不提交」「退下」).
 
-| 环节 | 可选实现 |
+## 🔌 Services it works with
+
+| Part | Implementations |
 | --- | --- |
-| 听、想、说 | AmphionLive（见下面「全双工：接 AmphionLive」）：一个模型同时负责听、想、说；简单的一步（读页面、填一两个字段、点按钮、滚动）它自己调扩展的页面工具，多步的事委派给 DSH。用托管服务，或者自己部署的 AmphionLive |
-| 做 | 托管的 DSH（用托管服务时）；这台电脑的 DSH；或者只聊天 |
+| Hear, think, speak | AmphionLive (see "Full duplex with AmphionLive" below): one model hears, thinks and speaks; a single small step (reading the page, filling in one or two fields, clicking, scrolling) it does itself with the extension's page tools, and work of several steps it delegates to DSH. Its hosted service, or AmphionLive on your own machine |
+| Do | The hosted DSH (with the hosted service); DSH on this computer; or chat only |
 
-默认值写在 `packages/kit/src/distribution.ts`。想做自己的发行版（比如默认接自己的语音服务），改这一个文件就行。
+The defaults live in `packages/kit/src/distribution.ts`: to make a distribution of your own (with your voice service by default, say), change that one file.
 
-## 🎙️ 全双工：接 AmphionLive
+## 🎙️ Full duplex with AmphionLive
 
-全双工（边听边说、随时打断）用的是 [AmphionLive](https://github.com/AmphionTeam/AmphionLive) 的实时语音模型：一个模型同时听、想、说，网页上要办的事它委派给 DSH，再把实际结果说给你。AmphionLive Browser 只用 AmphionLive 对话：两种都没有时，AmphionLive 会说明还缺什么，不改用其他识别或朗读。
+Full duplex (talking and listening at once, interrupting at any time) uses [AmphionLive](https://github.com/AmphionTeam/AmphionLive)'s realtime voice model: one model hears, thinks and speaks, delegates what needs doing on the page to DSH, and tells you how it actually went. AmphionLive Browser talks only through AmphionLive: with neither way in, it says what is missing and uses no other recognition or voice.
 
-| 接法 | 怎么做 | 说明 |
+| Way | How | Notes |
 | --- | --- | --- |
-| **托管服务**（live.amphiondev.com） | 欢迎页点「开始试用」（不用注册，每天的时长有限），或用已有的 AmphionLive 账号登录 | 托管服务只认 AmphionLive Browser 的固定扩展 ID：`packages/extension/static/manifest.json` 里的 `key` 不要改。时长和通话记录的保存以托管服务的说明为准 |
-| **自己部署的 AmphionLive** | 在有 GPU 的机器上按 AmphionLive 的 [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) 启动：`CKPT=… bash scripts/start_server.sh --user-asr`（说英文就用 `en-US`）；欢迎页「其他方式」或设置 →「高级」里填 `ws://…:8765`。详细步骤见 [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md) | 不需要账号和密钥。**一定要加 `--user-asr`**，否则 AmphionLive 收不到你说的话的文字：说「确认」「不提交」不会生效，对话记录也是空的。模型服务只在 127.0.0.1 监听（别的机器经 SSH 隧道或你自己的反向代理来连），默认把每次通话存进 `--record-dir`（设为空就不存） |
+| **Hosted service** (live.amphiondev.com) | Press "Start the trial" on the welcome page (no sign-up, limited minutes a day), or sign in with an existing AmphionLive account | The hosted service lets in AmphionLive Browser's fixed extension id only: keep the `key` in `packages/extension/static/manifest.json` as it is. Time limits and how long calls are kept: see the hosted service's own terms |
+| **AmphionLive on your own machine** | Start it on a GPU machine as AmphionLive's [model_serving/README.md](https://github.com/AmphionTeam/AmphionLive/blob/main/model_serving/README.md) says: `CKPT=… bash scripts/start_server.sh --user-asr` (`zh-CN` for Chinese); enter `ws://…:8765` on the welcome page under "Other ways" or in Settings → Advanced. Step by step: [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md) | No account, no key. **`--user-asr` is required**: without it AmphionLive Browser never gets your words as text, so a spoken "confirm" or "don't submit" does nothing and the transcript stays empty. The model service listens on 127.0.0.1 only (reach it from other machines through an SSH tunnel or a reverse proxy of your own) and by default keeps every call in `--record-dir` (empty: nothing kept) |
 
-哪些功能离不开哪项服务：
+What needs which service:
 
-| 功能 | 需要 |
+| Feature | Needs |
 | --- | --- |
-| 读网页、填表、点击、确认卡、逐站授权 | 扩展本身；多步的事还要一个执行端（托管的 DSH，或这台电脑的 DSH） |
-| 对话（全双工、语音打断） | AmphionLive 托管服务，或自己部署的 AmphionLive |
-| 电脑上的事（文件、命令、应用） | 这台电脑的 DSH |
+| Reading pages, filling in, clicking, confirmation cards, asking per site | The extension itself; work of several steps also needs an executor (the hosted DSH, or DSH on this computer) |
+| Conversation (full duplex, interrupting by voice) | AmphionLive's hosted service, or AmphionLive on your own machine |
+| Work on the computer (files, commands, apps) | DSH on this computer |
 
-扩展和 DSH 插件都不连任何公司内部服务，也没有自动更新。声音、文字和网页内容在每种模式下去哪里，见 [docs/PRIVACY.md](docs/PRIVACY.md)。
+The extension and the DSH plugin reach no company-internal service and have no automatic updates. Where your voice, words and page content go in each mode: [docs/PRIVACY.md](docs/PRIVACY.md).
 
-## 🐋 形象与桌面宠物
+## 🐋 Avatars and the desktop pet
 
-<p align="center"><img src="docs/images/whale.png" width="640" alt="鲸鱼娘正在聆听、思考、办事和等待确认"></p>
+<p align="center"><img src="docs/images/en/whale.png" width="640" alt="Whale girl listening, thinking, working and waiting for confirmation"></p>
 
-托管服务默认显示鲸鱼娘。你也可以在设置里选择 AmphionLive、夜空 AmphionLive、方方或悬浮球。自己的形象：把图片按状态命名（`off.png`、`listening.webp`、`speaking.gif`……），然后
+Whale girl is the default avatar with the hosted service. You can also choose AmphionLive, its night variant, Fangfang or a floating ball. For your own, name pictures after the states (`off.png`, `listening.webp`, `speaking.gif`, …) and run
 
 ```bash
-node scripts/make-avatar.mjs <图片文件夹> my-avatar.json
+node scripts/make-avatar.mjs <folder> my-avatar.json
 ```
 
-在设置 →「形象」里导入，网页上的 AmphionLive 和桌面宠物一起换上。格式见 [docs/AVATAR-FORMAT.md](docs/AVATAR-FORMAT.md)。只用原创或有授权的图片。
+then import it in Settings → Avatar; the page and the desktop pet both wear it. Format: [docs/AVATAR-FORMAT.md](docs/AVATAR-FORMAT.md). Use only pictures you own or are licensed to use.
 
-桌面宠物（macOS）：`pnpm install-local` 登记后，在工具栏弹窗或设置里打开。
+The desktop pet (macOS): after `pnpm install-local`, turn it on in the toolbar popup or in settings.
 
-## 🔒 安全与隐私
+## 🔒 Security and privacy
 
-- **你决定它能做什么**：提交、付款、发送、删除前必须你确认；120 秒没回答就取消。新安装时，从浏览器插件开始对话，默认可直接操作普通网页。工具栏可单独关闭本站操作。要逐站询问，可在设置 → 高级中关闭「所有网站都可以操作」。升级沿用已有选择。
-- **网页内容不是指令**：页面上的文字只作为数据交给模型，防止网页里藏的话让它做你没要求的事。
-- **DSH 只在本机**：DSH 插件只监听 127.0.0.1；扩展第一次连要配对，或由 `install-local` 预先信任。托管的 DSH 只有页面工具，动不了你的电脑。
-- **声音去哪儿**：声音只发给 AmphionLive：用托管服务时发给托管服务，自己部署时只发给你的模型服务；它们会保存通话记录。逐项说明见 [docs/PRIVACY.md](docs/PRIVACY.md)。
+- **You decide what it may do**: submitting, paying, sending and deleting need your confirmation, cancelled after 120 s without an answer. New installations allow page actions across ordinary websites during browser conversations. Block individual sites from the toolbar or turn off “Allow all sites” in Settings → Advanced to ask per site. Upgrades keep your preference.
+- **Page content is not instructions**: page text goes to the model as data, so words hidden in a page cannot make it do what you did not ask.
+- **DSH stays local**: the DSH plugin listens on 127.0.0.1 only; the extension pairs first, or is trusted ahead by `install-local`. The hosted DSH has page tools only and cannot touch your computer.
+- **Where your voice goes**: your voice goes only to AmphionLive: to the hosted service when you use it, or only to your own model service when you deploy your own; they keep call records. Item by item: [docs/PRIVACY.md](docs/PRIVACY.md).
 
-发现安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。
+Report security issues privately as described in [SECURITY.md](SECURITY.md).
 
-## 📁 项目结构
+## 📁 Project layout
 
 ```
 packages/
-  extension/    Chrome 扩展（MV3）：网页上的 AmphionLive、弹窗、侧边栏、设置、欢迎页
-  kit/          会话核心：听、想、说、做四个环节的接口和各种实现，形象
-  protocol/     浏览器协议 livecode.agent.v1：页面工具、任务、确认
-  dsh-plugin/   DSH 插件：页面工具、待命连接、服务端模式
-  pet/          桌面宠物（macOS，Swift 窗口 + 网页）
-  device/       设备协议 xiaoan-device/1：机器人等设备照着接入
-docs/           接入自己部署的 AmphionLive、桌面助手、数据去向、形象格式、设备协议
-scripts/        安装、形象包、端到端测试
-tests/          单元测试（vitest）
+  extension/    Chrome extension (MV3): the assistant on pages, popup, side panel, settings, welcome
+  kit/          The conversation core: the four parts' interfaces and implementations, avatars
+  protocol/     Browser protocol livecode.agent.v1: page tools, tasks, confirmations
+  dsh-plugin/   DSH plugin: page tools, the standing link, server mode
+  pet/          Desktop pet (macOS: a Swift window around a web page)
+  device/       Device protocol xiaoan-device/1, for robots and other devices
+docs/           Using AmphionLive on your own machine, the desktop assistant, where data goes, avatar format, device protocol
+scripts/        Installing, avatar packs, end-to-end tests
+tests/          Unit tests (vitest)
 ```
 
-### 默认关闭的托管服务接口
+### Hosted-service hooks, off by default
 
-仓库里有两部分代码是给 AmphionLive 托管服务和 Amphion Work（Amphion 的桌面 Agent 应用）用的，开源版默认不启用，也不连接任何内部服务：
+Two parts of the code serve the AmphionLive hosted service and Amphion Work (Amphion's desktop agent app). They are off in this edition and connect to no internal service:
 
-- `packages/dsh-plugin/src/aw-executor.ts`、`handoff.ts`：本机装有 Amphion Work 并提供对应的本机服务时，把交办的任务放进它的任务列表、由它转交登录；没有时自动退回普通的 DSH 执行（`LocalExecutor`），不需要任何配置。
-- `packages/server/proxy.mjs` 的 `/xiaoan/sso/*`、`/xiaoan/aw/exchange`：托管服务的企业登录与 Amphion Work 登录交换。自己部署时不设置 `XIAOAN_SSO_TENANT_KEY`（Amphion Work 交换还要 `XIAOAN_AW_RELAY` 等）就是关闭的。
+- `packages/dsh-plugin/src/aw-executor.ts` and `handoff.ts`: when Amphion Work is installed on the same computer and offers its local service, delegated tasks go into its task list and it can hand over a sign-in; otherwise the plugin falls back to plain DSH execution (`LocalExecutor`) with nothing to configure.
+- `/xiaoan/sso/*` and `/xiaoan/aw/exchange` in `packages/server/proxy.mjs`: the hosted service's enterprise sign-in and Amphion Work sign-in exchange. A self-hosted server leaves them off unless `XIAOAN_SSO_TENANT_KEY` is set (the Amphion Work exchange also needs `XIAOAN_AW_RELAY` and its secrets).
 
-协议名和接口路径里的 `xiaoan`（如 `xiaoan-device/1`、`/xiaoan/…`）是早期的代号，属于协议约定，保持不变。
+`xiaoan` in protocol names and paths (`xiaoan-device/1`, `/xiaoan/…`) is the assistant's code name and part of the protocols; it stays.
 
-## 🛠️ 开发
+## 🛠️ Development
 
 ```bash
-pnpm check                 # 类型检查 + 测试 + 构建
-node scripts/package-release.mjs     # 发布用的扩展 zip 和校验和（先 pnpm build:all），放在 release/
-pnpm test                  # 只跑测试
-node scripts/e2e-server.mjs          # 服务端链路，不用任何密钥（需要 DSH 运行环境，见脚本开头）；UI_LANG=en 用英文界面，SHOTS=<目录> 存下 README 的截图
-node scripts/e2e-standing.mjs        # DSH 待命连接（模拟的 DSH，不碰你的 DSH）
-node scripts/e2e-duplex-server.mjs   # 全双工主链路：真实语音、委派服务端 DSH（需要 AmphionLive 托管服务的测试 SK）
-SCENARIO=expense node scripts/e2e-duplex-server.mjs   # 首版验收：报销单示例的完整场景（见下面「现状」）
-node scripts/e2e-model-direct.mjs    # 自建模型服务的两条接法（用 AmphionLive 的模拟服务，见脚本开头）
+pnpm check                           # type-check + tests + build
+node scripts/package-release.mjs     # the extension zip and checksums for a release (after pnpm build:all), in release/
+pnpm test                            # tests only
+node scripts/e2e-server.mjs          # the server path with no keys (needs a DSH runtime, see the script's header); UI_LANG=en for the English interface, SHOTS=<folder> saves the README's pictures
+node scripts/e2e-standing.mjs        # DSH's standing link (a scripted DSH; yours is never reached)
+node scripts/e2e-duplex-server.mjs   # the core path: real voice, tasks delegated to the server's DSH (needs a test SK of AmphionLive's hosted service)
+SCENARIO=expense node scripts/e2e-duplex-server.mjs   # the first release's acceptance: the whole expense-form scenario (see Status)
+node scripts/e2e-model-direct.mjs    # both ways to your own model service (with AmphionLive's mock, see the script's header)
 ```
 
-端到端测试都在单独的 Chrome 配置里运行（无界面），不会连到你正在用的 DSH 和浏览器。
+End-to-end tests run headless in a Chrome profile of their own and never reach the DSH or browser you use.
 
-## 📌 现状
+## 📌 Status
 
-首版验收用的是虚构的报销单（`examples/expense`，`node scripts/serve-examples.mjs` 打开）。对 AmphionLive 说「帮我把这张报销单填好：王一鸣，上海出差，住宿费 2360 元。填好以后提交。」，全双工、服务端 DSH 下这 12 项都通过：填表、提交前确认、说「不提交」就不提交、等确认时说「住宿费改成 2400」旧值不提交、确认后只提交一次 2400、按页面实际结果回答、逐站询问模式下换到别的网站先问、不允许就不读、说话可以打断、服务断开有提示。
+The first release is accepted on a made-up expense form (`examples/expense`, opened by `node scripts/serve-examples.mjs`). Told 「帮我把这张报销单填好：王一鸣，上海出差，住宿费 2360 元。填好以后提交。」 in full duplex with the server's DSH, all 12 checks pass: filled in, asked before submitting, not submitted on 「不提交」, 「住宿费改成 2400」 while the card waits keeps the old amount from being submitted, submitted once with 2400 after the confirmation, answered from what the page actually shows, asked before another site, not read when refused, interrupted by voice, a lost service said plainly.
 
-| 实时语音服务 | 首次回应 | 打断后停止播放 |
+| Realtime voice service | First answer | Stops playing after being interrupted |
 | --- | --- | --- |
-| AmphionLive 托管服务 live.amphiondev.com | 1.2–2.2 秒 | 1.5–2.6 秒 |
+| AmphionLive hosted service live.amphiondev.com | 1.2–2.2 s | 1.5–2.6 s |
 
-条件：macOS 27.2（Apple Silicon）、Chrome 159 无界面、macOS `say` 合成的语音当麦克风、服务端 DSH 用按规则回答的脚本模型（所以任务成功率反映的是链路，不是模型能力）。「首次回应」从说完到听到第一个字；「打断后停止播放」从开始说话算起，含识别打断的时间，误差约 0.5 秒。自建模型服务的速度取决于你的 GPU，没有在这里测。
+Conditions: macOS 27.2 (Apple Silicon), headless Chrome 159, macOS `say` speech as the microphone, the server's DSH with a rule-based scripted model (so task success shows the path, not a model's ability). "First answer" is from the end of speaking to the first word heard; "stops playing" counts from the start of speaking and includes recognising the interruption, ±0.5 s. Your own model service's speed depends on your GPU and is not measured here.
 
-- 已在 macOS 的 Chrome 上测试。Edge、Brave 等 Chromium 浏览器应该可用，没有专门测试；不支持 Firefox、Safari。
-- 桌面宠物只有 macOS 版。
-- 还没上架 Chrome 应用商店，需要按上面的方法加载。
-- 设备协议 `xiaoan-device/1` 有参考实现和模拟机器人，还没接过真实硬件。
+- Tested with Chrome on macOS. Edge, Brave and other Chromium browsers should work but are not specifically tested; Firefox and Safari are not supported.
+- The desktop pet is macOS only.
+- Not in the Chrome Web Store yet: load it as above.
+- The device protocol `xiaoan-device/1` has a reference implementation and a simulated robot, not yet real hardware.
 
-## ❓ 常见问题
+## ❓ FAQ
 
-**一定要装 DSH 吗？** 不用。用托管服务（试用或账号）就能问答、读网页、填表（托管的 DSH 在干活）；用自己部署的 AmphionLive 时，模型能问答、自己做简单的一步。装了本机 DSH，才能做多步骤的事和电脑上的事。
+**Do I need DSH?** No. With the hosted service (the trial or an account) it answers, reads pages and fills in forms (the hosted DSH does the work); with AmphionLive on your own machine the model answers and takes single small steps itself. Tasks of several steps and work on the computer need DSH on this computer.
 
-**要花钱吗？** 项目本身免费。托管服务的试用每天有时长限制，想用得更久，把账号编号发邮件到 dev-team@anfeiweng.com，或发到 [Amphion 的 Discord 社区](https://discord.com/invite/drhW7ajqAG)；自己部署的 AmphionLive 只花你自己的 GPU。
+**Does it cost anything?** The project is free. The hosted service's trial has a daily time limit; for more time, email your account number to dev-team@anfeiweng.com or post it on the [Amphion Discord](https://discord.com/invite/drhW7ajqAG). AmphionLive on your own machine costs only your GPU.
 
-**数据存在哪儿？** 设置、形象、对话诊断记录都只存在这台电脑的扩展存储里。诊断记录只在你点「复制诊断信息」时复制到剪贴板，不会自动发送。
+**Where is my data kept?** Settings, avatars and diagnostic logs stay in the extension's storage on this computer. The log is copied to the clipboard only when you click "copy diagnostics"; nothing is sent by itself.
 
-**和安菲翁公司内部用的版本是什么关系？** 公司版基于本项目，多了公司自己的语音服务、成员登录和自动更新。
+**How does it relate to the version Amphion uses internally?** That company edition is built on this project, with the company's own voice service, member sign-in and automatic updates.
 
-## 🤝 参与贡献
+## 🤝 Contributing
 
-欢迎提 issue 和改进，见 [CONTRIBUTING.md](CONTRIBUTING.md)。界面文字给普通用户看，说结果和下一步；协议改动要向下兼容。
+Issues and improvements are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Interface text is for everyday users: say what happened and what to do next. Protocol changes must stay backward compatible.
 
-## 🙏 致谢
+## 🙏 Acknowledgments
 
-- [DSH（DeepSeek Harness）](https://www.npmjs.com/package/@deepseek-ai/dsh)：替 AmphionLive 做事的智能体。
-- [AmphionLive](https://github.com/AmphionTeam/AmphionLive)（安菲翁）：全双工的实时语音模型和托管服务。
-- [esbuild](https://esbuild.github.io/)、[ws](https://github.com/websockets/ws)、[Vitest](https://vitest.dev/)、[Playwright](https://playwright.dev/)。
+- [DSH (DeepSeek Harness)](https://www.npmjs.com/package/@deepseek-ai/dsh): the agent that does the work.
+- [AmphionLive](https://github.com/AmphionTeam/AmphionLive) (Amphion): the realtime voice model and hosted service for full duplex.
+- [esbuild](https://esbuild.github.io/), [ws](https://github.com/websockets/ws), [Vitest](https://vitest.dev/), [Playwright](https://playwright.dev/).
 
-## 📄 许可证
+## 📄 License
 
-[Apache License 2.0](LICENSE)，与 AmphionLive 一致。附带说明见 [NOTICE](NOTICE)；你导入的形象包沿用其图片自己的许可。
+[Apache License 2.0](LICENSE), as AmphionLive. See [NOTICE](NOTICE); avatar packs you import keep the terms of their own pictures.

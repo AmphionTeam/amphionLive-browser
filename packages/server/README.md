@@ -1,6 +1,6 @@
 # 服务端
 
-在服务器上跑一个受限的 DSH（服务器模式，每个访客一个会话，只有页面工具）和它前面的代理，一起启动。环境变量见 `start.mjs`、`proxy.mjs` 开头和变量旁的注释；自己部署 AmphionLive 模型服务、让扩展连上它，见 [docs/SELF-HOSTING.md](../../docs/SELF-HOSTING.md)。
+在服务器上跑一个受限的 DSH（服务器模式，每个访客一个会话，只有页面工具）和它前面的代理，一起启动。环境变量见 `start.mjs`、`proxy.mjs` 开头和变量旁的注释；自己部署 AmphionLive 模型服务、让扩展连上它，见 [docs/SELF-HOSTING.md](../../docs/SELF-HOSTING.zh-CN.md)。
 
 ```bash
 mkdir runtime && cp runtime-package.json runtime/package.json && (cd runtime && npm install --omit=dev --legacy-peer-deps)
