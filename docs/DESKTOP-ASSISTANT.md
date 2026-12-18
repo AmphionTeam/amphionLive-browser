@@ -41,7 +41,7 @@ For your own model server use its `ws://…:8765` address; no key.
 **3. AmphionLive Browser**
 
 ```bash
-git clone https://github.com/amphionspace/amphionLive-browser.git && cd amphionLive-browser
+git clone https://github.com/AmphionTeam/amphionLive-browser.git && cd amphionLive-browser
 pnpm install && pnpm build:all
 ```
 
