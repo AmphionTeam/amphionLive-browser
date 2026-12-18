@@ -49,7 +49,7 @@ The extension records, plays and acts on the page; the model decides whether to 
 
 Needs Chrome 120+.
 
-**Install directly** (Windows, macOS, Linux): download the package from [browser.amphiondev.com](https://browser.amphiondev.com/en.html) and drop it on `chrome://extensions` (turn on Developer mode at the top right first); no unzipping, and the page shows the steps. Or download `amphionlive-browser-<version>-chrome.zip` from [Releases](https://github.com/AmphionTeam/amphionLive-browser/releases), unzip it and load it as in step 1 below.
+**Install directly** (Windows, macOS, Linux): download the package from [browser.fourhz.ai](https://browser.fourhz.ai/en.html) and drop it on `chrome://extensions` (turn on Developer mode at the top right first); no unzipping, and the page shows the steps. Or download `amphionlive-browser-<version>-chrome.zip` from [Releases](https://github.com/AmphionTeam/amphionLive-browser/releases), unzip it and load it as in step 1 below.
 
 **Build from source** (also needs Node 20+ and pnpm 9+; the desktop pet needs macOS and the Xcode command line tools; DSH on this computer and the desktop pet are set up from source):
 
